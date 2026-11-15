@@ -170,6 +170,42 @@
         android:scrollbars="vertical"
         android:visibility="gone" />
 
+    <!-- 图片附件：只显示“已识别”，识别正文不塞进输入框 -->
+    <LinearLayout
+        android:id="@+id/imageChip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_mode_chip"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/txtImage"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/chip_selected_text"
+            android:textSize="12.5sp" />
+
+        <ImageButton
+            android:id="@+id/btnImageClear"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="移除图片"
+            android:padding="7dp"
+            android:src="@drawable/ic_close"
+            app:tint="@color/chip_selected_text" />
+    </LinearLayout>
+
     <!-- 底部固定：提示 + 大输入框 -->
     <TextView
         android:id="@+id/txtModeHint"

@@ -283,7 +283,9 @@ object ChatController {
         tools: Tools,
         confirmer: ToolConfirmer,
         systemPromptProvider: () -> String,
-        urlOpenMode: Boolean = false
+        urlOpenMode: Boolean = false,
+        /** 只在发给模型时附带，不显示在气泡里（比如照片的识别结果） */
+        hiddenContext: String = ""
     ) {
         val text = userText.trim()
         if (text.isEmpty() || busy) return
@@ -303,7 +305,8 @@ object ChatController {
         lastTurnAnswerChars = 0
 
         addItem(ChatItem.User(nextKey(), text))
-        apiMessages.add(ApiMessage(role = "user", content = text))
+        val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
+        apiMessages.add(ApiMessage(role = "user", content = payload))
 
         // system 消息每次发送都刷新，保证当前网址等信息是最新的
         val systemText = systemPromptProvider()

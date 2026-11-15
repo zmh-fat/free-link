@@ -96,6 +96,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     private lateinit var inAppCapsule: TaskCapsule
 
     private var lastBackPressAt = 0L
+    private var pendingImageDesc: String? = null
 
     // ------------------------------------------------------------------ 生命周期
 
@@ -192,12 +193,26 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     fun sendToAgent(message: String) {
         // 发出去就收键盘，把地方还给对话
         hideIme()
+        val hidden = pendingImageDesc
+        // 只发了图、没写字：给个默认问法，别让发送按钮变成哑巴
+        val text = message.trim().ifEmpty {
+            if (hidden != null) "帮我看看这张照片" else ""
+        }
+        if (text.isEmpty()) return
+        pendingImageDesc = null
+        startPage.setAttachment(null)
         ChatController.send(
-            userText = message,
+            userText = text,
             tools = buildTools(),
             confirmer = toolConfirmer(),
-            systemPromptProvider = { buildSystemPrompt() }
+            systemPromptProvider = { buildSystemPrompt() },
+            hiddenContext = hidden.orEmpty()
         )
+    }
+
+    /** 用户点了附件条上的 ✕。 */
+    fun detachImage() {
+        pendingImageDesc = null
     }
 
     fun currentMode(): ChatMode = ChatModeStore.current(this)
@@ -263,8 +278,12 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
                 }
             }
             desc.onSuccess {
-                startPage.appendInput(it)
-                toast("识别完成，补一句你的问题再发送")
+                pendingImageDesc = it
+                val n = Regex("识别到 (\\d+) 个物体").find(it)?.groupValues?.get(1)
+                startPage.setAttachment(
+                    if (n != null) "已识别 $n 个物体" else "照片已识别"
+                )
+                toast("识别完成，说句话我再一起发出去")
             }.onFailure {
                 toast("识别失败：${it.message}")
             }

@@ -83,6 +83,7 @@ class StartPage(
         input.init()
 
         b.btnStartDrawer.setOnClickListener { host.toggleDrawer() }
+        b.btnImageClear.setOnClickListener { clearAttachment() }
         b.setupCard.setOnClickListener {
             host.startActivity(android.content.Intent(host, AiProfileActivity::class.java))
         }
@@ -117,6 +118,21 @@ class StartPage(
         syncState()
     }
 
+
+    /** 图片附件：只显示一句概括，识别正文不写进输入框。 */
+    fun setAttachment(summary: String?) {
+        if (summary.isNullOrBlank()) {
+            b.imageChip.visibility = View.GONE
+        } else {
+            b.imageChip.visibility = View.VISIBLE
+            b.txtImage.text = "📷 " + summary + " · 会一起发给 AI"
+        }
+    }
+
+    fun clearAttachment() {
+        b.imageChip.visibility = View.GONE
+        host.detachImage()
+    }
 
     fun refreshMode() {
         input.setModeLabel(ChatModeStore.current(host).label)
