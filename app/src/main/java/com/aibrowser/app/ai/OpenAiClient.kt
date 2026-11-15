@@ -53,7 +53,8 @@ class OpenAiClient(private val profile: AiProfile) {
         messages: List<ApiMessage>,
         toolSchemas: JSONArray?,
         stream: Boolean,
-        modelOverride: String? = null
+        modelOverride: String? = null,
+        thinkingOverride: Boolean? = null
     ): JSONObject {
         val body = JSONObject()
         body.put("model", modelOverride ?: profile.model)
@@ -64,6 +65,13 @@ class OpenAiClient(private val profile: AiProfile) {
         val arr = JSONArray()
         messages.forEach { arr.put(it.toJson()) }
         body.put("messages", arr)
+
+        // 智谱 4.5+ 默认会“先思考再回答”，闲聊场景能拖到 20 秒以上。
+        // 这里显式关掉，只在你明确要求（GenX 长任务）时才开。
+        if (profile.model.startsWith("glm-")) {
+            val think = thinkingOverride ?: profile.thinking
+            body.put("thinking", JSONObject().put("type", if (think) "enabled" else "disabled"))
+        }
 
         if (toolSchemas != null && toolSchemas.length() > 0 && profile.supportsTools) {
             body.put("tools", toolSchemas)
@@ -102,14 +110,21 @@ class OpenAiClient(private val profile: AiProfile) {
     ): StreamResult {
         val endpoint = profile.chatEndpoint()
         if (endpoint.isBlank()) throw AiException("接口地址为空，请到「设置 → AI 接口配置」里填写")
-        return try {
-            perform(endpoint, messages, toolSchemas, onDelta, onReasoning, null)
-        } catch (e: AiException) {
-            // 模型被限流 / 没权限 / 不存在 → 换备选模型再试一次
-            val fallback = fallbackModelFor(profile.model)
-            if (fallback == null || !isRetryable(e)) throw e
-            perform(endpoint, messages, toolSchemas, onDelta, onReasoning, fallback)
+        var lastError: AiException? = null
+        for (model in listOf<String?>(null) + fallbackChain(profile.model)) {
+            try {
+                // 换了备选模型就顺手关掉思考：降级的目的就是“快”
+                return perform(
+                    endpoint, messages, toolSchemas, onDelta, onReasoning,
+                    model, if (model == null) null else false
+                )
+            } catch (e: AiException) {
+                if (!isRetryable(e)) throw e
+                lastError = e
+                // 限流 / 无权限 / 模型不存在 → 换下一个备选
+            }
         }
+        throw lastError ?: AiException("请求失败")
     }
 
     /** 哪些错误值得换个模型重试。 */
@@ -120,12 +135,14 @@ class OpenAiClient(private val profile: AiProfile) {
                 m.contains("1211") || m.contains("不存在") || m.contains("模型")
     }
 
-    /** 备选模型：flash 系列降一级，保证还能用。 */
-    private fun fallbackModelFor(model: String): String? = when {
-        model.startsWith("glm-4.7") -> "glm-4.5-flash"
-        model.startsWith("glm-4.6") -> "glm-4.5-flash"
-        model == "glm-4.5" -> "glm-4.5-flash"
-        else -> null
+    /**
+     * 降级链。按实测：glm-4-flash 最快最稳（1-2 秒），4.7/4.5 要么限流要么抖动到 30 秒。
+     */
+    private fun fallbackChain(model: String): List<String> = when {
+        model.startsWith("glm-4.7") -> listOf("glm-4.5-flash", "glm-4-flash")
+        model.startsWith("glm-4.6") -> listOf("glm-4.5-flash", "glm-4-flash")
+        model.startsWith("glm-4.5") -> listOf("glm-4-flash")
+        else -> emptyList()
     }
 
     private suspend fun perform(
@@ -134,10 +151,11 @@ class OpenAiClient(private val profile: AiProfile) {
         toolSchemas: JSONArray?,
         onDelta: ((String) -> Unit)?,
         onReasoning: ((String) -> Unit)?,
-        modelOverride: String?
+        modelOverride: String?,
+        thinkingOverride: Boolean? = null
     ): StreamResult = withContext(Dispatchers.IO) {
         val wantStream = profile.stream
-        val body = buildBody(messages, toolSchemas, wantStream, modelOverride)
+        val body = buildBody(messages, toolSchemas, wantStream, modelOverride, thinkingOverride)
         val request = newRequest(endpoint, body, "POST")
 
         val call = http.newCall(request)

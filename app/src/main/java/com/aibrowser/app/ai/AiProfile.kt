@@ -28,6 +28,8 @@ data class AiProfile(
     var urlIsComplete: Boolean = false,
     /** 该接口是否支持 function calling；不支持时自动退化成「零工具」纯聊天。 */
     var supportsTools: Boolean = true,
+    /** 智谱 4.5+ 的思考模式：开着更聪明但慢很多（实测 20s+），聊天场景要关 */
+    var thinking: Boolean = false,
     /** 额外请求头，每行一条 Key: Value */
     var extraHeadersText: String = "",
     var timeoutSec: Int = 180

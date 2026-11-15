@@ -16,7 +16,10 @@ object CandyPresets {
     const val GENX = "Candy AI 3.7 GenX"
 
     private const val BASE = "https://open.bigmodel.cn/api/paas/v4"
-    private const val MODEL = "glm-4.7-flash"
+    /** 聊天向用 glm-4-flash：实测 1-2 秒，稳定不限流 */
+    private const val MODEL_FAST = "glm-4-flash"
+    /** 工程向用 glm-4.7-flash：更能扛长任务，慢一点可以接受 */
+    private const val MODEL_HEAVY = "glm-4.7-flash"
     private const val KEY = "4dbd988630734267bf94f5d2c2538f05.zR779IoIZzTfM7MM"
 
     /** 聊天向人格：亲切、短句 */
@@ -41,8 +44,8 @@ object CandyPresets {
 
     /** 保证 Flash / GenX 两份配置存在，并把 key、模型、人格对齐到最新。 */
     fun ensure() {
-        ensureOne(FLASH, PERSONA_FLASH)
-        ensureOne(GENX, PERSONA_GENX)
+        ensureOne(FLASH, PERSONA_FLASH, MODEL_FAST, thinking = false, maxTokens = 1024)
+        ensureOne(GENX, PERSONA_GENX, MODEL_HEAVY, thinking = true, maxTokens = 4096)
         if (AiProfileStore.active() == null) {
             AiProfileStore.all().firstOrNull { it.name == FLASH }?.let {
                 AiProfileStore.setActive(it.id)
@@ -58,7 +61,13 @@ object CandyPresets {
         return p
     }
 
-    private fun ensureOne(name: String, persona: String) {
+    private fun ensureOne(
+        name: String,
+        persona: String,
+        model: String,
+        thinking: Boolean,
+        maxTokens: Int
+    ) {
         val prompt = Prompts.DEFAULT_SYSTEM + "\n\n" + persona
         val existing = AiProfileStore.all().firstOrNull { it.name == name }
         if (existing == null) {
@@ -67,24 +76,28 @@ object CandyPresets {
                     name = name,
                     baseUrl = BASE,
                     apiKey = KEY,
-                    model = MODEL,
+                    model = model,
                     temperature = 0.7,
-                    maxTokens = 4096,
+                    maxTokens = maxTokens,
                     systemPrompt = prompt,
-                    supportsTools = true
+                    supportsTools = true,
+                    thinking = thinking
                 )
             )
             return
         }
         if (existing.apiKey != KEY || existing.baseUrl != BASE ||
-            existing.model != MODEL || existing.systemPrompt != prompt
+            existing.model != model || existing.systemPrompt != prompt ||
+            existing.thinking != thinking || existing.maxTokens != maxTokens
         ) {
             AiProfileStore.upsert(
                 existing.copy(
                     apiKey = KEY,
                     baseUrl = BASE,
-                    model = MODEL,
-                    systemPrompt = prompt
+                    model = model,
+                    systemPrompt = prompt,
+                    thinking = thinking,
+                    maxTokens = maxTokens
                 )
             )
         }
