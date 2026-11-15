@@ -14,6 +14,7 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        installCrashHandler()
         instance = this
 
         // 跟随用户设置应用日/夜模式（必须在任何 Activity 之前生效）。
@@ -33,4 +34,31 @@ class App : Application() {
         val prefs: SharedPreferences
             get() = instance.getSharedPreferences("settings", Context.MODE_PRIVATE)
     }
+
+    /**
+     * 崩溃兜底：把堆栈写进本机文件（不含聊天内容），下次启动时可以导出给开发者。
+     * 不接任何第三方崩溃 SDK —— 隐私政策里承诺过不接统计/广告 SDK。
+     */
+    private fun installCrashHandler() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val dir = java.io.File(filesDir, "crash")
+                if (!dir.exists()) dir.mkdirs()
+                val f = java.io.File(dir, "last.txt")
+                f.writeText(
+                    buildString {
+                        append("时间: ").append(java.util.Date()).append("\n")
+                        append("版本: ").append(BuildConfig.VERSION_NAME)
+                        append(" (").append(BuildConfig.VERSION_CODE).append(")\n")
+                        append("线程: ").append(thread.name).append("\n\n")
+                        append(android.util.Log.getStackTraceString(error))
+                    },
+                    Charsets.UTF_8
+                )
+            }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
 }
