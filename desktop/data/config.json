@@ -1,0 +1,15 @@
+{
+  "baseUrl": "http://127.0.0.1:8799/v1",
+  "apiKey": "sk-mock",
+  "model": "mock-model",
+  "managerModel": "mock-model",
+  "temperature": 0.7,
+  "maxTokens": 4096,
+  "extraHeaders": "",
+  "workspace": "",
+  "lanAccess": false,
+  "token": "",
+  "port": 8788,
+  "customize": {},
+  "allowShell": false
+}

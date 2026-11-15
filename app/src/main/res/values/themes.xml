@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Theme.AIBrowser" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="brandColor">@color/brand_primary</item>
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/brand_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/brand_on_primary_container</item>
+        <item name="colorSecondary">@color/brand_secondary</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorSurfaceVariant">@color/surface_variant</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+        <item name="android:windowBackground">@color/surface</item>
+    </style>
+
+    <style name="Theme.AIBrowser.Translucent" parent="Theme.AIBrowser">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    </style>
+
+    <style name="Theme.AIBrowser.Confirm" parent="Theme.AIBrowser">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
+
+    <style name="Theme.AIBrowser.Splash" parent="Theme.AIBrowser">
+        <item name="android:windowBackground">@color/surface</item>
+    </style>
+
+    <style name="Widget.AIBrowser.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">@color/surface</item>
+        <item name="titleTextAppearance">@style/TextAppearance.AIBrowser.Title</item>
+    </style>
+
+    <style name="TextAppearance.AIBrowser.Title" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">@color/on_surface</item>
+    </style>
+
+    <style name="Widget.AIBrowser.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">@color/surface_variant</item>
+    </style>
+
+    <!-- 配色方案 -->
+    <style name="Theme.AIBrowser.Blue" parent="Theme.AIBrowser">
+        <item name="brandColor">#4A6CFF</item>
+    </style>
+    <style name="Theme.AIBrowser.Purple" parent="Theme.AIBrowser">
+        <item name="brandColor">#7C4DFF</item>
+    </style>
+    <style name="Theme.AIBrowser.Teal" parent="Theme.AIBrowser">
+        <item name="brandColor">#00BFA5</item>
+    </style>
+    <style name="Theme.AIBrowser.Orange" parent="Theme.AIBrowser">
+        <item name="brandColor">#FF8F00</item>
+    </style>
+    <style name="Theme.AIBrowser.Pink" parent="Theme.AIBrowser">
+        <item name="brandColor">#EC407A</item>
+    </style>
+    <style name="Theme.AIBrowser.Green" parent="Theme.AIBrowser">
+        <item name="brandColor">#2E9E5B</item>
+    </style>
+</resources>

@@ -1,0 +1,408 @@
+package com.aibrowser.app.ui
+
+import android.content.Intent
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.os.Bundle
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.appcompat.widget.SwitchCompat
+import androidx.core.content.ContextCompat
+import com.aibrowser.app.BuildConfig
+import com.aibrowser.app.R
+import com.aibrowser.app.accessibility.AutoAccessibilityService
+import com.aibrowser.app.ai.AiProfileStore
+import com.aibrowser.app.data.AppTheme
+import com.aibrowser.app.data.Settings
+import com.aibrowser.app.databinding.ActivitySettingsBinding
+import com.aibrowser.app.overlay.CapsuleOverlayService
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import android.provider.Settings as AndroidSettings
+
+/**
+ * 设置页。选项较多，用代码拼装成"分组卡片"，比一整个大 XML 更好维护，
+ * 视觉上也比一堆裸行更整齐。
+ */
+class SettingsActivity : BaseActivity() {
+
+    private lateinit var binding: ActivitySettingsBinding
+
+    /** 当前分组卡片；addRow / addSwitch 都往它里面塞。 */
+    private var group: LinearLayout? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivitySettingsBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        binding.btnBack.setOnClickListener { finish() }
+        build()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        build()
+    }
+
+    // ------------------------------------------------------------------ 页面装配
+
+    private fun build() {
+        binding.container.removeAllViews()
+        group = null
+
+        // ---------------- AI 接口 ----------------
+        section("AI 接口")
+        val active = AiProfileStore.active()
+        addRow(
+            title = "接口配置",
+            summary = "可以保存多套配置随时切换",
+            value = active?.name ?: "未配置",
+            onClick = { startActivity(Intent(this, AiProfileActivity::class.java)) }
+        )
+        addSwitch(
+            title = "操控手机前需要我确认",
+            summary = "关闭后 AI 执行点击、发短信等操作将不再询问",
+            get = { Settings.confirmDeviceActions },
+            set = { Settings.confirmDeviceActions = it }
+        )
+        addRow(
+            title = "Agent 最大步数",
+            summary = "一次提问里 AI 最多连续执行多少步操作",
+            value = Settings.agentMaxSteps.toString(),
+            onClick = {
+                askNumber("Agent 最大步数", Settings.agentMaxSteps, 1, 60) {
+                    Settings.agentMaxSteps = it
+                    build()
+                }
+            }
+        )
+        addRow(
+            title = "每步之间的等待时间",
+            summary = "让页面 / 界面稳定下来再继续，单位毫秒",
+            value = "${Settings.agentSettleMs} ms",
+            onClick = {
+                askNumber("等待时间（毫秒）", Settings.agentSettleMs, 0, 5000) {
+                    Settings.agentSettleMs = it
+                    build()
+                }
+            }
+        )
+
+        // ---------------- 手机操控 ----------------
+        section("手机操控权限")
+        val accOn = AutoAccessibilityService.isEnabled()
+        addRow(
+            title = "无障碍服务",
+            summary = if (accOn) {
+                "已开启，AI 可以读屏、点击、滑动、输入。每次改变手机状态的操作都会先问你。"
+            } else {
+                "未开启。开启后 AI 才能操作手机上的其它应用。"
+            },
+            value = if (accOn) "已开启" else "去开启",
+            onClick = { openAccessibilitySettings() }
+        )
+
+        val overlayOn = CapsuleOverlayService.canOverlay(this)
+        addRow(
+            title = "悬浮任务胶囊",
+            summary = if (overlayOn) {
+                "已授权。AI 在微信等其它应用里操作时，屏幕顶部会显示实时进度，可随时喊停。"
+            } else {
+                "未授权。授权后即使 AI 切到别的应用，你也能看到它在做什么。"
+            },
+            value = if (overlayOn) "已开启" else "去授权",
+            onClick = { CapsuleOverlayService.openPermissionPage(this) }
+        )
+
+        // ---------------- 外观 ----------------
+        section("外观")
+        val themeModes = listOf(
+            AppTheme.MODE_SYSTEM to "跟随系统",
+            AppTheme.MODE_LIGHT to "浅色",
+            AppTheme.MODE_DARK to "深色"
+        )
+        val curMode = AppTheme.mode(this)
+        addRow(
+            title = "主题",
+            summary = "深色 / 浅色 / 跟随系统",
+            value = themeModes.firstOrNull { it.first == curMode }?.second ?: "跟随系统",
+            onClick = {
+                val labels = themeModes.map { it.second }.toTypedArray()
+                val checked = themeModes.indexOfFirst { it.first == curMode }.coerceAtLeast(0)
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("主题")
+                    .setSingleChoiceItems(labels, checked) { d, which ->
+                        AppTheme.setMode(this, themeModes[which].first)
+                        d.dismiss()
+                    }
+                    .show()
+            }
+        )
+        addRow(
+            title = "配色方案",
+            summary = "整个 App 的主色，按钮、图标、胶囊一起变",
+            value = AppTheme.paletteName(),
+            onClick = {
+                val items = AppTheme.PALETTES.map { it.second }.toTypedArray()
+                val checked = AppTheme.PALETTES
+                    .indexOfFirst { it.first == AppTheme.palette(this) }.coerceAtLeast(0)
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("配色方案")
+                    .setSingleChoiceItems(items, checked) { d, which ->
+                        AppTheme.setPalette(this, AppTheme.PALETTES[which].first)
+                        d.dismiss()
+                        recreate()
+                    }
+                    .show()
+            }
+        )
+
+        // ---------------- 关于 ----------------
+        section("关于")
+        addRow(
+            title = "版本号",
+            summary = "构建号 " + BuildConfig.VERSION_CODE + " · " + BuildConfig.BUILD_TYPE,
+            value = BuildConfig.VERSION_NAME
+        )
+        addRow(
+            title = "安装标识",
+            summary = "排查问题时可以提供给开发者",
+            value = Settings.installId.take(8)
+        )
+    }
+
+
+    // ------------------------------------------------------------------ 分组与行
+
+    private fun section(title: String) {
+        val tv = TextView(this).apply {
+            text = title
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(this@SettingsActivity.brandColor())
+            setPadding(dp(22), dp(22), dp(22), dp(8))
+        }
+        binding.container.addView(tv)
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(this@SettingsActivity, R.drawable.bg_section_card)
+            clipToOutline = true
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginStart = dp(12)
+                marginEnd = dp(12)
+            }
+        }
+        binding.container.addView(card)
+        group = card
+    }
+
+    private fun addRow(
+        title: String,
+        summary: String? = null,
+        value: String? = null,
+        onClick: (() -> Unit)? = null,
+        trailing: View? = null
+    ) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(13), dp(14), dp(13))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            if (onClick != null) {
+                isClickable = true
+                isFocusable = true
+                setBackgroundDrawable(selectableBackground())
+                setOnClickListener { onClick() }
+            }
+        }
+
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        column.addView(TextView(this).apply {
+            text = title
+            textSize = 15f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.on_surface))
+        })
+        if (!summary.isNullOrBlank()) {
+            column.addView(TextView(this).apply {
+                text = summary
+                textSize = 12f
+                setPadding(0, dp(3), 0, 0)
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.on_surface_variant))
+            })
+        }
+        row.addView(column)
+
+        if (value != null) {
+            row.addView(TextView(this).apply {
+                text = value
+                textSize = 13f
+                setPadding(dp(10), 0, dp(4), 0)
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.on_surface_variant))
+            })
+        }
+        if (trailing != null) row.addView(trailing)
+
+        appendToGroup(row)
+        addDivider()
+    }
+
+    private fun addSwitch(
+        title: String,
+        summary: String? = null,
+        get: () -> Boolean,
+        set: (Boolean) -> Unit
+    ) {
+        val switch = SwitchCompat(this).apply {
+            isChecked = get()
+            setOnCheckedChangeListener { _, value -> set(value) }
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(10), dp(14), dp(10))
+            isClickable = true
+            setBackgroundDrawable(selectableBackground())
+            setOnClickListener { switch.isChecked = !switch.isChecked }
+        }
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        column.addView(TextView(this).apply {
+            text = title
+            textSize = 15f
+            setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.on_surface))
+        })
+        if (!summary.isNullOrBlank()) {
+            column.addView(TextView(this).apply {
+                text = summary
+                textSize = 12f
+                setPadding(0, dp(3), dp(8), 0)
+                setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.on_surface_variant))
+            })
+        }
+        row.addView(column)
+        row.addView(switch)
+        appendToGroup(row)
+        addDivider()
+    }
+
+    private fun appendToGroup(view: View) {
+        val target = group ?: binding.container
+        target.addView(view)
+    }
+
+    private fun addDivider() {
+        val target = group ?: binding.container
+        val divider = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1)
+            ).apply {
+                marginStart = dp(16)
+                marginEnd = dp(16)
+            }
+            setBackgroundColor(ContextCompat.getColor(this@SettingsActivity, R.color.outline))
+            alpha = 0.3f
+        }
+        target.addView(divider)
+    }
+
+    private fun selectableBackground(): Drawable? {
+        val out = TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, out, true)
+        return if (out.resourceId != 0) ContextCompat.getDrawable(this, out.resourceId) else null
+    }
+
+    // ------------------------------------------------------------------ 输入对话框
+
+    private fun askText(title: String, current: String, hint: String, onSet: (String) -> Unit) {
+        val input = EditText(this).apply {
+            setText(current)
+            this.hint = hint
+            setSingleLine(true)
+        }
+        val box = LinearLayout(this).apply {
+            setPadding(dp(20), dp(4), dp(20), 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setView(box)
+            .setPositiveButton("保存") { _, _ -> onSet(input.text?.toString().orEmpty()) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun askMultiline(title: String, current: String, hint: String, onSet: (String) -> Unit) {
+        val input = EditText(this).apply {
+            setText(current)
+            this.hint = hint
+            minLines = 4
+            gravity = Gravity.TOP
+            setInputType(
+                android.text.InputType.TYPE_CLASS_TEXT or
+                        android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            )
+        }
+        val box = LinearLayout(this).apply {
+            setPadding(dp(20), dp(4), dp(20), 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setView(box)
+            .setPositiveButton("保存") { _, _ -> onSet(input.text?.toString().orEmpty()) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun askNumber(title: String, current: Int, min: Int, max: Int, onSet: (Int) -> Unit) {
+        val input = EditText(this).apply {
+            setText(current.toString())
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+        }
+        val box = LinearLayout(this).apply {
+            setPadding(dp(20), dp(4), dp(20), 0)
+            addView(input)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(title)
+            .setMessage("范围 $min ~ $max")
+            .setView(box)
+            .setPositiveButton("保存") { _, _ ->
+                val v = input.text?.toString()?.toIntOrNull()
+                if (v == null || v < min || v > max) toast("请输入 $min ~ $max 之间的整数")
+                else onSet(v)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+
+
+    private fun openAccessibilitySettings() {
+        runCatching {
+            startActivity(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
+        }.onFailure { toast("无法打开无障碍设置") }
+    }
+
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+}

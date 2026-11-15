@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Free net 工作台</title>
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<div class="app">
+
+  <!-- 左侧导航 -->
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">✦</div>
+      <div class="brand-text">
+        <b>Free net</b>
+        <span>工作台</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="chat"><i>💬</i><span>对话</span></button>
+      <button class="nav-item" data-view="company"><i>🏢</i><span>虚拟公司</span></button>
+      <button class="nav-item" data-view="plugins"><i>🧩</i><span>插件</span></button>
+      <button class="nav-item" data-view="customize"><i>🎛</i><span>自定义</span></button>
+      <button class="nav-item" data-view="settings"><i>⚙️</i><span>设置</span></button>
+    </nav>
+
+    <div class="side-foot">
+      <div class="dot" id="connDot"></div>
+      <span id="connText">连接中…</span>
+    </div>
+  </aside>
+
+  <!-- 主体 -->
+  <main class="main">
+
+    <!-- ============ 对话 ============ -->
+    <section class="view active" id="view-chat">
+      <header class="view-head">
+        <h1>对话</h1>
+        <div class="head-right">
+          <select id="modelBadge" class="pill" title="当前模型"></select>
+          <button class="ghost" id="btnNewChat">新对话</button>
+        </div>
+      </header>
+
+      <div class="chat-body" id="chatBody">
+        <div class="empty" id="chatEmpty">
+          <div class="empty-logo">✦</div>
+          <h2>这台电脑上的 AI 工作台</h2>
+          <p>它能读写工作区文件、调用你装的插件，也能把活儿派给「虚拟公司」里的同事。</p>
+          <div class="chips">
+            <button class="chip" data-prompt="看看工作区里现在有什么文件">看看工作区</button>
+            <button class="chip" data-prompt="在工作区里建一个 notes 目录，写一份项目说明">建个目录写说明</button>
+            <button class="chip" data-prompt="介绍一下你能做什么">你能做什么</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <textarea id="chatInput" rows="1" placeholder="说点什么，Enter 发送，Shift+Enter 换行"></textarea>
+        <button class="send" id="btnSend" title="发送">↑</button>
+      </div>
+    </section>
+
+    <!-- ============ 虚拟公司 ============ -->
+    <section class="view" id="view-company">
+      <header class="view-head">
+        <h1>虚拟 AI 公司</h1>
+        <div class="head-right">
+          <span class="phase" id="companyPhase">空闲</span>
+          <button class="ghost" id="btnResetCompany">清空</button>
+        </div>
+      </header>
+
+      <div class="company">
+        <!-- 左：2D 办公室 -->
+        <div class="office-wrap">
+          <div class="goal-bar">
+            <input id="goalInput" placeholder="给公司下一个目标，例如：给这个项目写一份产品说明书" />
+            <button class="primary" id="btnAssign">下达命令</button>
+          </div>
+
+          <div class="office" id="office">
+            <div class="floor-grid"></div>
+            <div class="desks" id="desks"></div>
+          </div>
+
+          <div class="log-strip" id="companyLog"></div>
+        </div>
+
+        <!-- 右：任务 + 报告 -->
+        <div class="company-side">
+          <div class="panel">
+            <div class="panel-head">
+              <span>任务看板</span>
+              <span class="mini" id="planCount">0 步</span>
+            </div>
+            <ol class="plan" id="planList">
+              <li class="plan-empty">还没下命令</li>
+            </ol>
+          </div>
+
+          <div class="panel grow">
+            <div class="panel-head"><span>验收报告</span></div>
+            <div class="report" id="reportBox">
+              <div class="plan-empty">公司干完活后，经理的验收报告会出现在这里。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 插件 ============ -->
+    <section class="view" id="view-plugins">
+      <header class="view-head">
+        <h1>插件（MCP）</h1>
+        <div class="head-right">
+          <button class="ghost" id="btnCustomPlugin">自定义安装</button>
+          <button class="ghost" id="btnRefreshPlugins">刷新</button>
+        </div>
+      </header>
+
+      <div class="plugins-body">
+        <h3 class="sec-title">已安装</h3>
+        <div class="plugin-list" id="pluginList"></div>
+
+        <h3 class="sec-title">插件市场</h3>
+        <div class="market-list" id="marketList"></div>
+      </div>
+    </section>
+
+    <!-- ============ 自定义 ============ -->
+    <section class="view" id="view-customize">
+      <header class="view-head">
+        <h1>自定义</h1>
+        <div class="head-right">
+          <button class="ghost" id="btnResetAll">全部恢复默认</button>
+          <button class="primary" id="btnSaveCustomize">保存</button>
+        </div>
+      </header>
+
+      <div class="settings-body">
+        <div class="card">
+          <h3>公司参数</h3>
+          <div class="row3">
+            <label>最多拆几步<input id="czMaxSteps" type="number" min="1" max="10" /></label>
+            <label>每步工具轮数<input id="czCompanyRounds" type="number" min="1" max="10" /></label>
+            <label>每步间隔（秒）<input id="czDelay" type="number" step="0.1" min="0" /></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>员工（职位）</h3>
+          <p class="mini">改名称、职责、emoji、颜色；也可以给某个职位单独指定模型和专属提示词。停用后经理不会给它派活。</p>
+          <div id="empList" class="emp-list"></div>
+          <button class="ghost" id="btnAddEmp" style="margin-top:12px">+ 新增职位</button>
+        </div>
+
+        <div class="card">
+          <h3>提示词</h3>
+          <p class="mini">支持占位符 —— 经理：<code>{roster}</code> <code>{ids}</code>；
+            员工：<code>{name}</code> <code>{desc}</code> <code>{run}</code>；验收：<code>{outputs}</code></p>
+          <label>对话系统提示词<textarea id="czChatPrompt" rows="4"></textarea></label>
+          <label>经理拆解提示词<textarea id="czManagerPrompt" rows="9"></textarea></label>
+          <label>员工通用提示词（没填专属提示词的职位都用它）<textarea id="czWorkerPrompt" rows="5"></textarea></label>
+          <label>验收提示词<textarea id="czReviewPrompt" rows="8"></textarea></label>
+          <button class="ghost" id="btnResetPrompts">提示词恢复默认</button>
+        </div>
+
+        <div class="card">
+          <h3>对话</h3>
+          <label>最大工具轮数（一次回答里最多调几次工具）<input id="czChatRounds" type="number" min="1" max="20" /></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 设置 ============ -->
+    <section class="view" id="view-settings">
+      <header class="view-head">
+        <h1>设置</h1>
+        <div class="head-right"><button class="primary" id="btnSaveConfig">保存</button></div>
+      </header>
+
+      <div class="settings-body">
+        <div class="card">
+          <h3>模型接口（OpenAI 兼容）</h3>
+          <label>Base URL<input id="cfgBaseUrl" placeholder="https://api.deepseek.com/v1" /></label>
+          <label>API Key<input id="cfgApiKey" type="password" placeholder="sk-..." /></label>
+          <div class="row2">
+            <label>模型<input id="cfgModel" placeholder="deepseek-chat" /></label>
+            <label>经理模型（可留空）<input id="cfgManagerModel" placeholder="同上面的模型" /></label>
+          </div>
+          <div class="row3">
+            <label>温度<input id="cfgTemperature" type="number" step="0.1" min="0" max="2" /></label>
+            <label>最大输出<input id="cfgMaxTokens" type="number" step="256" /></label>
+            <label>额外请求头<textarea id="cfgExtraHeaders" rows="2" placeholder="X-Foo: bar"></textarea></label>
+          </div>
+          <div class="card-actions">
+            <button class="ghost" id="btnFetchModels">获取模型列表</button>
+            <span class="mini" id="modelHint"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>工作区</h3>
+          <label>目录（留空用默认）<input id="cfgWorkspace" placeholder="D:\\work" /></label>
+          <p class="mini">AI 只能在这个目录里读写文件。当前：<code id="workspacePath">-</code></p>
+          <label class="switch">
+            <input type="checkbox" id="cfgAllowShell" />
+            <span>允许 AI 执行命令（有风险，默认关闭）</span>
+          </label>
+        </div>
+
+        <div class="card">
+          <h3>局域网访问</h3>
+          <label class="switch">
+            <input type="checkbox" id="cfgLanAccess" />
+            <span>允许局域网里的设备访问（手机 App 连电脑就靠这个）</span>
+          </label>
+          <div class="row2">
+            <label>访问令牌（留空则不校验）<input id="cfgToken" placeholder="随便设一串，手机端要填同一个" /></label>
+            <label>端口<input id="cfgPort" type="number" /></label>
+          </div>
+          <p class="mini">局域网地址：<code id="lanUrl">-</code></p>
+        </div>
+
+        <div class="card">
+          <h3>关于</h3>
+          <p class="mini" id="aboutText">-</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

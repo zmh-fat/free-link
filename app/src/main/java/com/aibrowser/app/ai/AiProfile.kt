@@ -1,0 +1,158 @@
+package com.aibrowser.app.ai
+
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import com.aibrowser.app.App
+import com.aibrowser.app.data.Settings
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import java.io.File
+import java.util.UUID
+
+/**
+ * 一套自定义 AI 接口配置。用户想加几套就加几套，随时切换。
+ */
+data class AiProfile(
+    var id: String = UUID.randomUUID().toString(),
+    var name: String = "默认配置",
+    /** 基础地址，例如 https://api.openai.com/v1 */
+    var baseUrl: String = "https://api.openai.com/v1",
+    var apiKey: String = "",
+    var model: String = "gpt-4o-mini",
+    var temperature: Double = 0.3,
+    var maxTokens: Int = 4096,
+    /** 留空则使用内置的 Agent 系统提示词。 */
+    var systemPrompt: String = "",
+    var stream: Boolean = true,
+    /** true 表示 baseUrl 已经是完整的 chat/completions 端点。 */
+    var urlIsComplete: Boolean = false,
+    /** 该接口是否支持 function calling；不支持时自动退化成「零工具」纯聊天。 */
+    var supportsTools: Boolean = true,
+    /** 额外请求头，每行一条 Key: Value */
+    var extraHeadersText: String = "",
+    var timeoutSec: Int = 180
+) {
+
+    fun chatEndpoint(): String {
+        val b = baseUrl.trim().trimEnd('/')
+        if (b.isEmpty()) return ""
+        if (urlIsComplete || b.endsWith("/chat/completions")) return b
+        // 已带版本段（/v1 /v2 /v4 …）就直接接 chat/completions
+        // 智谱的 https://open.bigmodel.cn/api/paas/v4 不能再补一个 /v1
+        if (Regex("/v\\d+$").containsMatchIn(b) || b.contains("/v1/")) return "$b/chat/completions"
+        return "$b/v1/chat/completions"
+    }
+
+    fun modelsEndpoint(): String {
+        val b = baseUrl.trim().trimEnd('/')
+        if (b.isEmpty()) return ""
+        if (b.endsWith("/chat/completions")) return b.removeSuffix("/chat/completions") + "/models"
+        if (Regex("/v\\d+$").containsMatchIn(b) || b.contains("/v1/")) return "$b/models"
+        return "$b/v1/models"
+    }
+
+    fun extraHeaders(): Map<String, String> {        if (extraHeadersText.isBlank()) return emptyMap()
+        val out = LinkedHashMap<String, String>()
+        extraHeadersText.lineSequence().forEach { line ->
+            val t = line.trim()
+            if (t.isEmpty() || t.startsWith("#")) return@forEach
+            val i = t.indexOf(':')
+            if (i > 0) {
+                out[t.substring(0, i).trim()] = t.substring(i + 1).trim()
+            }
+        }
+        return out
+    }
+
+    /** 展示用摘要，永远不显示完整 Key。 */
+    fun maskedKey(): String {
+        if (apiKey.isBlank()) return "未填写"
+        if (apiKey.length <= 10) return "••••"
+        return apiKey.substring(0, 6) + "…" + apiKey.takeLast(4)
+    }
+
+    fun isValid(): Boolean = baseUrl.isNotBlank() && model.isNotBlank()
+}
+
+object AiProfileStore {
+
+    private val gson = Gson()
+    private val lock = Any()
+
+    private val _live = MutableLiveData<List<AiProfile>>(emptyList())
+    val live: LiveData<List<AiProfile>> get() = _live
+
+    private var cache: MutableList<AiProfile>? = null
+
+    private val file: File get() = File(App.ctx.filesDir, "ai_profiles.json")
+
+    private fun load(): MutableList<AiProfile> {
+        cache?.let { return it }
+        val list: MutableList<AiProfile> = runCatching {
+            if (file.exists()) {
+                gson.fromJson<MutableList<AiProfile>>(
+                    file.readText(),
+                    object : TypeToken<MutableList<AiProfile>>() {}.type
+                ) ?: mutableListOf()
+            } else mutableListOf()
+        }.getOrElse { mutableListOf() }
+        cache = list
+        return list
+    }
+
+    private fun persist() {
+        runCatching {
+            file.writeText(
+                gson.toJson(
+                    load(),
+                    object : TypeToken<MutableList<AiProfile>>() {}.type
+                )
+            )
+        }
+        _live.postValue(load().toList())
+    }
+
+    fun all(): List<AiProfile> = synchronized(lock) { load().toList() }
+
+    fun get(id: String): AiProfile? = synchronized(lock) { load().firstOrNull { it.id == id } }
+
+    fun upsert(profile: AiProfile) = synchronized(lock) {
+        val list = load()
+        val idx = list.indexOfFirst { it.id == profile.id }
+        if (idx >= 0) list[idx] = profile else list.add(profile)
+        persist()
+    }
+
+    fun delete(id: String) = synchronized(lock) {
+        load().removeAll { it.id == id }
+        persist()
+        if (Settings.activeProfileId == id) {
+            Settings.activeProfileId = load().firstOrNull()?.id ?: ""
+        }
+    }
+
+    fun duplicate(id: String): AiProfile? = synchronized(lock) {
+        val src = load().firstOrNull { it.id == id } ?: return null
+        val copy = src.copy(id = UUID.randomUUID().toString(), name = src.name + " 副本")
+        load().add(copy)
+        persist()
+        copy
+    }
+
+    /** 当前生效的配置；没有则返回第一个；再没有就返回 null。 */
+    fun active(): AiProfile? = synchronized(lock) {
+        val list = load()
+        if (list.isEmpty()) return null
+        val id = Settings.activeProfileId
+        list.firstOrNull { it.id == id } ?: list.first().also { Settings.activeProfileId = it.id }
+    }
+
+    fun setActive(id: String) {
+        Settings.activeProfileId = id
+        _live.postValue(all())
+    }
+
+    fun refresh() {
+        _live.postValue(all())
+    }
+}

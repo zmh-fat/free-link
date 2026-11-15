@@ -1,0 +1,19 @@
+﻿# Gradle / Android
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 产物（用 Releases 分发，不进版本库）
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# 系统
+.DS_Store
+Thumbs.db

@@ -1,0 +1,16 @@
+package com.aibrowser.app.ui
+
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import com.aibrowser.app.data.AppTheme
+
+/**
+ * 所有界面的基类：先把「配色方案」对应的主题套上，再走正常生命周期。
+ */
+abstract class BaseActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(AppTheme.styleRes(this))
+        super.onCreate(savedInstanceState)
+    }
+}

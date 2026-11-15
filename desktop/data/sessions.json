@@ -1,0 +1,47 @@
+[
+  {
+    "id": "s1792313653249",
+    "title": "hello",
+    "messages": [
+      {
+        "role": "user",
+        "content": "hello"
+      },
+      {
+        "role": "assistant",
+        "content": "我是本地假模型。你现在测试的是 Free net 工作台的链路，真实模型需要在设置里填 Base URL 和 API Key。"
+      }
+    ],
+    "updatedAt": 1792840741846
+  },
+  {
+    "id": "s1792309986363",
+    "title": "你好",
+    "messages": [
+      {
+        "role": "user",
+        "content": "你好"
+      },
+      {
+        "role": "assistant",
+        "content": "我是本地假模型。你现在测试的是 Free net 工作台的链路，真实模型需要在设置里填 Base URL 和 API Key。"
+      }
+    ],
+    "updatedAt": 1792309986426
+  },
+  {
+    "id": "s1792309851480",
+    "title": "你好，介绍一下你自己",
+    "messages": [
+      {
+        "role": "user",
+        "content": "你好，介绍一下你自己"
+      },
+      {
+        "role": "assistant",
+        "content": "我是本地假模型。你现在测试的是 Free net 工作台的链路，真实模型需要在设置里填 Base URL 和 API Key。"
+      }
+    ],
+    "updatedAt": 1792309851525
+  }
+]

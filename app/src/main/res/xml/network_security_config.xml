@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 「无访问限制」：不启用任何域名/内容过滤，同时允许明文 HTTP
+     （方便连接局域网里的 Ollama / LM Studio 等自建 AI 接口）。 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

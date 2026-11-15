@@ -1,0 +1,52 @@
+{
+  "runId": "",
+  "goal": "",
+  "status": "idle",
+  "phase": "空闲",
+  "plan": [],
+  "currentStep": -1,
+  "employees": {
+    "manager": {
+      "status": "idle",
+      "bubble": "",
+      "done": 0,
+      "total": 0
+    },
+    "pm": {
+      "status": "idle",
+      "bubble": "",
+      "done": 0,
+      "total": 0
+    },
+    "arc": {
+      "status": "idle",
+      "bubble": "",
+      "done": 0,
+      "total": 0
+    },
+    "dev": {
+      "status": "idle",
+      "bubble": "",
+      "done": 0,
+      "total": 0
+    },
+    "qa": {
+      "status": "idle",
+      "bubble": "",
+      "done": 0,
+      "total": 0
+    },
+    "copy": {
+      "status": "idle",
+      "bubble": "",
+      "done": 0,
+      "total": 0
+    }
+  },
+  "log": [],
+  "artifacts": [],
+  "report": "",
+  "startedAt": 0,
+  "finishedAt": 0,
+  "error": ""
+}

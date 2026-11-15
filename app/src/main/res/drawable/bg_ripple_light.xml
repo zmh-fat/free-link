@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 胶囊上的图标按钮用的涟漪。刻意不依赖主题属性：
+     这个布局也会在 Service（悬浮窗）上下文里 inflate，那里的主题属性解析不到。 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="#40FFFFFF" />

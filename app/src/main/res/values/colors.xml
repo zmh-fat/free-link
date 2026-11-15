@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+
+    <color name="brand_primary">#FF3D5AFE</color>
+    <color name="brand_primary_container">#FFDDE1FF</color>
+    <color name="brand_on_primary_container">#FF00105C</color>
+    <color name="brand_secondary">#FF00BFA5</color>
+
+    <color name="surface">#FFFDFCFF</color>
+    <color name="surface_variant">#FFEEF0F6</color>
+    <color name="on_surface">#FF1A1C1E</color>
+    <color name="on_surface_variant">#FF44474E</color>
+    <color name="outline">#FFC4C6CF</color>
+
+    <color name="scrim">#99000000</color>
+    <color name="transparent">#00000000</color>
+
+    <!-- 对话气泡 -->
+    <color name="bubble_user">#FF3D5AFE</color>
+    <color name="bubble_user_text">#FFFFFFFF</color>
+    <color name="bubble_ai">#FFEEF0F6</color>
+    <color name="bubble_ai_text">#FF1A1C1E</color>
+    <color name="tool_card_bg">#FFFFF4E5</color>
+    <color name="tool_card_text">#FF6B4B00</color>
+    <color name="error_red">#FFB3261E</color>
+    <color name="success_green">#FF1B7F4B</color>
+
+    <!-- 任务胶囊：始终深色底 + 白字，保证悬浮在任何 App 上方都清晰可读 -->
+    <color name="capsule_bg">#F01A1C1E</color>
+    <color name="capsule_bg_wait">#F03A2A00</color>
+    <color name="capsule_stroke">#26FFFFFF</color>
+    <color name="capsule_text">#FFFFFFFF</color>
+    <color name="capsule_text_dim">#B3FFFFFF</color>
+
+    <!-- 面板 / 起始页 -->
+    <color name="panel_bg">#FFFDFCFF</color>
+    <color name="field_bg">#FFEEF0F6</color>
+    <color name="field_stroke">#00000000</color>
+    <color name="chip_selected">#FFDDE1FF</color>
+    <color name="chip_selected_text">#FF00105C</color>
+    <color name="top_site_bg">#FFEEF0F6</color>
+    <color name="bar_bg">#FFF7F8FC</color>
+    <color name="bar_stroke">#14000000</color>
+    <color name="section_card">#FFF4F5FA</color>
+    <color name="skill_icon_bg">#FFEDF0FF</color>
+</resources>

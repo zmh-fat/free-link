@@ -1,0 +1,306 @@
+package com.aibrowser.app.ui
+
+import android.os.Handler
+import android.os.Looper
+import android.text.util.Linkify
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.RecyclerView
+import com.aibrowser.app.R
+import com.aibrowser.app.ai.ChatController
+import com.aibrowser.app.ai.ChatItem
+import com.aibrowser.app.ai.ChatObserver
+
+/**
+ * 对话气泡适配器。直接监听 ChatController 的增量事件，
+ * 流式输出时只刷新变化的那一条，不会整表重绘。
+ */
+class ChatAdapter(
+    private val onCopy: (String) -> Unit
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>(), ChatObserver {
+
+    companion object {
+        private const val TYPE_USER = 0
+        private const val TYPE_AI = 1
+        private const val TYPE_TOOL = 2
+        private const val TYPE_NOTE = 3
+    }
+
+    private val items: List<ChatItem> get() = ChatController.items
+
+    private val blinkHandler = Handler(Looper.getMainLooper())
+    private var blinkOn = true
+    private var blinking = false
+
+    private val blinkRunnable = object : Runnable {
+        override fun run() {
+            blinkOn = !blinkOn
+            val idx = items.indexOfFirst { it is ChatItem.Assistant && it.streaming }
+            if (idx >= 0) notifyItemChanged(idx)
+            blinkHandler.postDelayed(this, 520L)
+        }
+    }
+
+    class UserHolder(v: View) : RecyclerView.ViewHolder(v) {
+        val text: TextView = v.findViewById(R.id.txtUser)
+    }
+
+    class AiHolder(v: View) : RecyclerView.ViewHolder(v) {
+        val avatar: ImageView = v.findViewById(R.id.imgAvatar)
+        val text: TextView = v.findViewById(R.id.txtAi)
+        val artifacts: android.widget.LinearLayout = v.findViewById(R.id.artifactRow)
+        val meta: TextView = v.findViewById(R.id.txtMeta)
+        val actionRow: android.widget.LinearLayout = v.findViewById(R.id.actionRow)
+        val btnCopy: TextView = v.findViewById(R.id.btnCopy)
+        val btnSelectAll: TextView = v.findViewById(R.id.btnSelectAll)
+        val btnSelect: TextView = v.findViewById(R.id.btnSelect)
+    }
+
+    class ToolHolder(v: View) : RecyclerView.ViewHolder(v) {
+        val card: View = v.findViewById(R.id.toolCard)
+        val icon: ImageView = v.findViewById(R.id.imgToolState)
+        val title: TextView = v.findViewById(R.id.txtToolTitle)
+        val state: TextView = v.findViewById(R.id.txtToolState)
+        val args: TextView = v.findViewById(R.id.txtToolArgs)
+        val result: TextView = v.findViewById(R.id.txtToolResult)
+    }
+
+    class NoteHolder(v: View) : RecyclerView.ViewHolder(v) {
+        val text: TextView = v.findViewById(R.id.txtNote)
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    override fun getItemViewType(position: Int): Int = when (items.getOrNull(position)) {
+        is ChatItem.User -> TYPE_USER
+        is ChatItem.Assistant -> TYPE_AI
+        is ChatItem.ToolUse -> TYPE_TOOL
+        else -> TYPE_NOTE
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return when (viewType) {
+            TYPE_USER -> UserHolder(inflater.inflate(R.layout.item_chat_user, parent, false))
+            TYPE_AI -> AiHolder(inflater.inflate(R.layout.item_chat_ai, parent, false))
+            TYPE_TOOL -> ToolHolder(inflater.inflate(R.layout.item_chat_tool, parent, false))
+            else -> NoteHolder(inflater.inflate(R.layout.item_chat_note, parent, false))
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        val item = items.getOrNull(position) ?: return
+        val ctx = holder.itemView.context
+
+        when (holder) {
+            is UserHolder -> {
+                val m = item as? ChatItem.User ?: return
+                holder.text.text = m.text
+                holder.text.setOnLongClickListener {
+                    onCopy(m.text)
+                    true
+                }
+            }
+
+            is AiHolder -> {
+                val m = item as? ChatItem.Assistant ?: return
+                // 连续多条 AI 消息只在第一条上显示头像，视觉上更干净
+                holder.text.setTextIsSelectable(false)
+                val prev = items.getOrNull(position - 1)
+                holder.avatar.visibility =
+                    if (prev is ChatItem.Assistant) View.INVISIBLE else View.VISIBLE
+
+                // 「AI 思考 N 秒」：纯文字 + 闪烁点，不解析 Markdown，也不挂按钮
+                if (m.thinking) {
+                    holder.text.text = m.text + if (blinkOn) " ·" else "  "
+                    holder.meta.visibility = View.GONE
+                    holder.actionRow.visibility = View.GONE
+                    holder.artifacts.visibility = View.GONE
+                    return
+                }
+
+                // 代码块不直接铺在聊天里：抽出来做成预览卡
+                val split = if (m.streaming) (m.text to emptyList<CodeArtifact>())
+                else Artifacts.split(m.text)
+                val arts = split.second
+                val shown = split.first
+                val rendered = Markdown.render(
+                    shown,
+                    ctx.brandColor(),
+                    ContextCompat.getColor(ctx, R.color.tool_card_text)
+                )
+                holder.text.text = rendered
+                holder.text.movementMethod = android.text.method.LinkMovementMethod.getInstance()
+                holder.text.linksClickable = true
+                Linkify.addLinks(holder.text, Linkify.WEB_URLS)
+                if (m.streaming) {
+                    holder.text.append(if (blinkOn) " ▌" else "  ")
+                }
+                holder.text.setOnLongClickListener {
+                    onCopy(m.text)
+                    true
+                }
+                // 每个代码块一张卡：可渲染的给预览，其它进代码查看窗
+                // 底部小字 + 复制按钮
+                holder.meta.text = m.meta
+                holder.meta.visibility = if (m.meta.isBlank()) View.GONE else View.VISIBLE
+                holder.actionRow.visibility = if (m.streaming) View.GONE else View.VISIBLE
+                holder.btnCopy.setOnClickListener { onCopy(m.text) }
+                holder.btnSelectAll.setOnClickListener {
+                    holder.text.setTextIsSelectable(true)
+                    holder.text.movementMethod = null
+                    holder.text.requestFocus()
+                    val s = holder.text.text
+                    if (s is android.text.Spannable) {
+                        android.text.Selection.selectAll(s)
+                    }
+                    holder.text.invalidate()
+                }
+                holder.btnSelect.setOnClickListener {
+                    holder.text.setTextIsSelectable(true)
+                    holder.text.movementMethod = null
+                    holder.text.requestFocus()
+                    android.widget.Toast.makeText(
+                        ctx, "按住文字拖动，就能选一段", android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                }
+
+                holder.artifacts.removeAllViews()
+                holder.artifacts.visibility = if (arts.isEmpty()) View.GONE else View.VISIBLE
+                if (arts.isNotEmpty()) {
+                    val pad = (ctx.resources.displayMetrics.density * 12).toInt()
+                    val gap = (ctx.resources.displayMetrics.density * 6).toInt()
+                    arts.forEach { a ->
+                        val chip = TextView(ctx).apply {
+                            text = a.action() + "　" + a.label()
+                            textSize = 12.5f
+                            setTextColor(ContextCompat.getColor(ctx, R.color.chip_selected_text))
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                            background = ContextCompat.getDrawable(ctx, R.drawable.bg_mode_chip)
+                            setPadding(pad, gap, pad, gap)
+                            val lp = android.widget.LinearLayout.LayoutParams(
+                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { bottomMargin = gap }
+                            layoutParams = lp
+                            isClickable = true
+                            setOnClickListener {
+                                if (a.isRenderable) {
+                                    HtmlPreviewActivity.start(ctx, a.code, a.label())
+                                } else {
+                                    HtmlPreviewActivity.startCode(ctx, a.code, a.lang.ifBlank { "代码" })
+                                }
+                            }
+                        }
+                        holder.artifacts.addView(chip)
+                    }
+                }
+            }
+
+            is ToolHolder -> {
+                val m = item as? ChatItem.ToolUse ?: return
+                holder.title.text = m.title
+                holder.args.text = m.argsSummary
+                holder.args.visibility = if (m.argsSummary.isBlank()) View.GONE else View.VISIBLE
+                when (m.status) {
+                    ChatItem.ToolUse.STATUS_RUNNING -> {
+                        holder.state.text = "进行中"
+                        holder.icon.setImageResource(R.drawable.ic_refresh)
+                        holder.icon.setColorFilter(
+                            ContextCompat.getColor(ctx, R.color.tool_card_text)
+                        )
+                    }
+                    ChatItem.ToolUse.STATUS_OK -> {
+                        holder.state.text = "完成"
+                        holder.icon.setImageResource(R.drawable.ic_check_circle)
+                        holder.icon.setColorFilter(
+                            ContextCompat.getColor(ctx, R.color.success_green)
+                        )
+                    }
+                    ChatItem.ToolUse.STATUS_DENIED -> {
+                        holder.state.text = "已拒绝"
+                        holder.icon.setImageResource(R.drawable.ic_close)
+                        holder.icon.setColorFilter(
+                            ContextCompat.getColor(ctx, R.color.on_surface_variant)
+                        )
+                    }
+                    else -> {
+                        holder.state.text = "失败"
+                        holder.icon.setImageResource(R.drawable.ic_error_circle)
+                        holder.icon.setColorFilter(ContextCompat.getColor(ctx, R.color.error_red))
+                    }
+                }
+                val hasResult = m.result.isNotBlank()
+                holder.result.visibility = View.GONE
+                if (hasResult) {
+                    holder.result.text = m.result.take(2000)
+                    holder.card.setOnClickListener {
+                        holder.result.visibility =
+                            if (holder.result.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                    }
+                } else {
+                    holder.card.setOnClickListener(null)
+                }
+                holder.card.setOnLongClickListener {
+                    if (hasResult) onCopy(m.result)
+                    true
+                }
+            }
+
+            is NoteHolder -> {
+                val m = item as? ChatItem.Note ?: return
+                holder.text.text = m.text
+                holder.text.setTextColor(
+                    ContextCompat.getColor(
+                        ctx,
+                        if (m.error) R.color.error_red else R.color.on_surface_variant
+                    )
+                )
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ 观察者回调
+
+    override fun onItemsReset() {
+        notifyDataSetChanged()
+        syncBlink()
+    }
+
+    override fun onItemInserted(index: Int) {
+        if (index in 0 until itemCount) notifyItemInserted(index) else notifyDataSetChanged()
+        syncBlink()
+    }
+
+    override fun onItemChanged(index: Int) {
+        if (index in 0 until itemCount) notifyItemChanged(index) else notifyDataSetChanged()
+        syncBlink()
+    }
+
+    override fun onBusyChanged(busy: Boolean) = Unit
+
+    override fun onStatusChanged(text: String) = Unit
+
+    // ------------------------------------------------------------ 光标闪烁
+
+    private fun syncBlink() {
+        val shouldBlink = items.any { it is ChatItem.Assistant && it.streaming }
+        if (shouldBlink && !blinking) {
+            blinking = true
+            blinkOn = true
+            blinkHandler.postDelayed(blinkRunnable, 520L)
+        } else if (!shouldBlink && blinking) {
+            blinking = false
+            blinkHandler.removeCallbacks(blinkRunnable)
+        }
+    }
+
+    fun release() {
+        blinking = false
+        blinkHandler.removeCallbacks(blinkRunnable)
+    }
+}

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Free net悦联</string>
+
+    <!-- 云空间 -->
+    <string name="cloud_title">云空间</string>
+    <string name="cloud_change_address">修改地址</string>
+    <string name="cloud_connecting">正在连接 NAS…</string>
+    <string name="cloud_online">在线</string>
+    <string name="cloud_offline">离线</string>
+    <string name="cloud_upload">上传文件</string>
+    <string name="cloud_new_folder">新建文件夹</string>
+    <string name="cloud_empty">这个目录是空的</string>
+    <string name="cloud_up">上一级</string>
+
+    <!-- 主界面 -->
+    <string name="hint_url">搜索或输入网址</string>
+    <string name="action_back">后退</string>
+    <string name="action_forward">前进</string>
+    <string name="action_home">主页</string>
+    <string name="action_tabs">标签页</string>
+    <string name="action_menu">菜单</string>
+    <string name="action_ai">AI 助手</string>
+    <string name="action_close">关闭</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_ok">确定</string>
+    <string name="action_save">保存</string>
+    <string name="action_delete">删除</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_new_tab">新建标签页</string>
+    <string name="action_close_tab">关闭标签页</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_stop">停止</string>
+    <string name="action_share">分享</string>
+    <string name="action_copy_link">复制链接</string>
+    <string name="action_open_new_tab">在新标签页打开</string>
+
+    <!-- 标题 -->
+    <string name="title_settings">设置</string>
+    <string name="title_ai_profiles">AI 接口配置</string>
+    <string name="title_tabs">标签页</string>
+    <string name="title_library">书签与历史</string>
+    <string name="title_confirm">AI 请求操控手机</string>
+    <string name="title_chat">AI 助手</string>
+
+    <!-- 无障碍 -->
+    <string name="accessibility_service_label">Free net悦联 手机操控</string>
+    <string name="accessibility_service_summary">允许 AI 助手读取屏幕内容并执行点击、滑动、输入等操作</string>
+    <string name="accessibility_service_description">开启后，Free net悦联 的 AI 助手才可以「看见」当前屏幕并模拟点击、滑动、输入文字，从而替你操作手机上的其它应用。\n\n每一次会改变手机状态的操作都会先弹窗征得你的同意，你也可以随时在设置中关闭本服务。本服务不会主动上传任何屏幕内容，只有在你在对话中要求 AI 操作手机时，屏幕结构才会作为上下文发送给你自己配置的 AI 接口。</string>
+
+    <!-- AI -->
+    <string name="ai_input_hint">问点什么，或让 AI 操作手机…</string>
+    <string name="ai_send">发送</string>
+    <string name="ai_stop">停止</string>
+    <string name="ai_new_chat">新对话</string>
+    <string name="ai_thinking">思考中…</string>
+    <string name="ai_no_profile">还没有配置 AI 接口，去「设置 → AI 接口配置」添加一个吧</string>
+
+    <!-- 设置 -->
+    <string name="settings_category_ai">AI 接口</string>
+    <string name="settings_category_search">搜索</string>
+    <string name="settings_category_browser">浏览器</string>
+    <string name="settings_category_privacy">隐私与拦截</string>
+    <string name="settings_category_device">手机操控</string>
+    <string name="settings_category_about">关于</string>
+
+    <string name="settings_default_search_engine">默认搜索引擎</string>
+    <string name="settings_custom_search_url">自定义搜索地址</string>
+    <string name="settings_homepage">主页</string>
+    <string name="settings_desktop_mode">桌面版网站（全局）</string>
+    <string name="settings_javascript">启用 JavaScript</string>
+    <string name="settings_images">加载图片</string>
+    <string name="settings_cookies">接受 Cookie</string>
+    <string name="settings_adblock">广告与追踪拦截</string>
+    <string name="settings_adblock_lists">拦截规则列表</string>
+    <string name="settings_dnt">发送「请勿追踪」</string>
+    <string name="settings_clear_data">清除浏览数据</string>
+    <string name="settings_ignore_ssl">忽略 SSL 证书错误（不安全）</string>
+    <string name="settings_doh">安全 DNS (DoH)</string>
+    <string name="settings_accessibility">手机操控权限（无障碍服务）</string>
+    <string name="settings_accessibility_on">已开启</string>
+    <string name="settings_accessibility_off">未开启 —— 点此开启</string>
+    <string name="settings_confirm_device">AI 操控手机前需我确认</string>
+    <string name="settings_agent_max_steps">Agent 最大步数</string>
+    <string name="settings_about_version">版本</string>
+
+    <!-- 确认弹窗 -->
+    <string name="confirm_device_action">AI 想要执行一个会改变手机状态的操作</string>
+    <string name="confirm_allow">允许一次</string>
+    <string name="confirm_allow_always">本次对话都允许</string>
+    <string name="confirm_deny">拒绝</string>
+
+    <string name="mode_ask">询问</string>
+    <string name="mode_chat">聊天</string>
+    <string name="mode_full">完全权限</string>
+    <string name="mode_access">无障碍</string>
+
+    <!-- 统一输入 / 起始页 -->
+    <string name="unified_hint">问我任何事…</string>
+    <string name="url_hint">输入网址，或直接问 AI</string>
+    <string name="mode_ai">AI</string>
+    <string name="mode_search">搜索</string>
+    <string name="mode_auto_ai">回车交给 AI</string>
+    <string name="mode_auto_search">回车搜索网页</string>
+    <string name="start_headline">有什么可以帮你的？</string>
+    <string name="start_sub">问问题、查资料、上网、打开网页，或者让我帮你操作手机 —— 一句话就行。</string>
+    <string name="start_recent">继续上次对话</string>
+    <string name="start_top_sites">最近看过的网页</string>
+
+    <!-- 任务胶囊 -->
+    <string name="capsule_stop">停止</string>
+    <string name="capsule_thinking">正在思考…</string>
+    <string name="capsule_waiting">等待你确认…</string>
+    <string name="settings_capsule">悬浮任务胶囊</string>
+</resources>

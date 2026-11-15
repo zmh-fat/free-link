@@ -1,0 +1,9 @@
+[
+  {
+    "id": "memory",
+    "name": "长期记忆",
+    "command": "npx -y @modelcontextprotocol/server-memory",
+    "enabled": true,
+    "installedAt": 1792310308
+  }
+]

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="ai_profiles.xml" />
+        <exclude domain="sharedpref" path="ai_secrets.xml" />
+        <exclude domain="file" path="chat" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="ai_profiles.xml" />
+        <exclude domain="sharedpref" path="ai_secrets.xml" />
+        <exclude domain="file" path="chat" />
+    </device-transfer>
+</data-extraction-rules>

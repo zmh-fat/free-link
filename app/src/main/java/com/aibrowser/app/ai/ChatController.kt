@@ -1,0 +1,654 @@
+package com.aibrowser.app.ai
+
+import com.aibrowser.app.data.CreditsStore
+import android.util.Log
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+// ------------------------------------------------------------------ 界面条目模型
+
+sealed class ChatItem {
+    abstract val key: String
+
+    class User(override val key: String, val text: String) : ChatItem()
+
+    class Assistant(
+        override val key: String,
+        var text: String,
+        var streaming: Boolean = false,
+        /** 底部那行小字：模型 + Credits / tokens */
+        var meta: String = "",
+        /** 等待首个字时的「AI 思考 N 秒」占位 */
+        var thinking: Boolean = false
+    ) : ChatItem()
+
+    class ToolUse(
+        override val key: String,
+        val toolName: String,
+        val title: String,
+        val argsSummary: String,
+        var status: Int = STATUS_RUNNING,
+        var result: String = ""
+    ) : ChatItem() {
+        companion object {
+            const val STATUS_RUNNING = 0
+            const val STATUS_OK = 1
+            const val STATUS_FAILED = 2
+            const val STATUS_DENIED = 3
+        }
+    }
+
+    class Note(
+        override val key: String,
+        val text: String,
+        val error: Boolean = false
+    ) : ChatItem()
+}
+
+/** 任务胶囊要显示的东西。 */
+data class TaskState(
+    val visible: Boolean = false,
+    val title: String = "",
+    val detail: String = "",
+    val step: Int = 0,
+    val maxSteps: Int = 0,
+    val waitingConfirm: Boolean = false
+)
+
+/** 对话界面的观察者。用增量通知，避免流式输出时反复整表刷新。 */
+interface ChatObserver {
+    fun onItemsReset()
+    fun onItemInserted(index: Int)
+    fun onItemChanged(index: Int)
+    fun onBusyChanged(busy: Boolean)
+    fun onStatusChanged(text: String)
+
+    /** 任务胶囊用；不关心的话不用实现。 */
+    fun onTaskChanged(state: TaskState) {}
+}
+
+/**
+ * 整个 AI 对话的调度中心（进程级单例）。
+ *
+ * 之所以用单例而不是 ViewModel：MainActivity 声明了 configChanges，
+ * 旋转/分屏不会重建界面，单例既能跨界面共享，又省掉一堆生命周期样板。
+ */
+object ChatController {
+
+    private const val TAG = "ChatController"
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private val _items = ArrayList<ChatItem>()
+    val items: List<ChatItem> get() = _items
+
+    private val observers = java.util.concurrent.CopyOnWriteArrayList<ChatObserver>()
+
+    private var running: Job? = null
+
+    var busy: Boolean = false
+        private set
+
+    var statusText: String = ""
+        private set
+
+    private var session: ChatSession = ChatStore.create()
+    val currentSessionId: String get() = session.id
+
+    /** 不含 system 消息的对话历史，会持久化。 */
+    private val apiMessages = ArrayList<ApiMessage>()
+
+    private var keyCounter = 0
+    private fun nextKey(): String = "k${keyCounter++}"
+
+    // ------------------------------------------------------------------ 观察者
+
+    /** 注册并立刻同步一次当前状态。 */
+    fun attach(o: ChatObserver) {
+        if (!observers.contains(o)) observers.add(o)
+        o.onItemsReset()
+        o.onBusyChanged(busy)
+        o.onStatusChanged(statusText)
+        o.onTaskChanged(taskState)
+    }
+
+    /** 只注册，不触发初始回调（界面自己已经渲染过一遍时用）。 */
+    fun attachObserver(o: ChatObserver) {
+        if (!observers.contains(o)) observers.add(o)
+    }
+
+    fun detach(o: ChatObserver) {
+        observers.remove(o)
+    }
+
+    fun detachObserver(o: ChatObserver) {
+        observers.remove(o)
+    }
+
+    private fun notifyReset() {
+        observers.forEach { it.onItemsReset() }
+    }
+
+    private fun notifyInsert(index: Int) {
+        observers.forEach { it.onItemInserted(index) }
+    }
+
+    private fun notifyChange(index: Int) {
+        observers.forEach { it.onItemChanged(index) }
+    }
+
+    private fun notifyBusy(b: Boolean) {
+        observers.forEach { it.onBusyChanged(b) }
+    }
+
+    private fun notifyStatus(s: String) {
+        observers.forEach { it.onStatusChanged(s) }
+    }
+
+    private fun notifyTask(state: TaskState) {
+        observers.forEach { it.onTaskChanged(state) }
+    }
+
+    // ------------------------------------------------------------------ 任务胶囊状态
+
+    var taskState: TaskState = TaskState()
+        private set
+
+    // ------------------------------------------------------------------ 本轮是否只是"帮用户打开网址"
+
+    /** 最近一轮是不是由"用户敲了个网址"触发的。 */
+    var lastTurnWasUrlOpen: Boolean = false
+        private set
+
+    /** 最近一轮里 AI 是否真的调用了 browser_open_url。 */
+    var lastTurnOpenedUrl: Boolean = false
+        private set
+
+    /** 最近一轮 AI 最终回答的字数。 */
+    var lastTurnAnswerChars: Int = 0
+        private set
+
+    /**
+     * 用户只是想让 AI 帮忙打开一个网址时，面板应该让位给页面本身。
+     * 条件：本轮是网址触发 + 确实打开了 + 回答很短（没有长篇内容会被藏掉）。
+     */
+    fun shouldYieldToPage(): Boolean =
+        lastTurnWasUrlOpen && lastTurnOpenedUrl && lastTurnAnswerChars <= 60
+
+    private fun setTask(state: TaskState) {
+        taskState = state
+        notifyTask(state)
+    }
+
+    /** AI 正卡在确认弹窗上等用户点按钮。 */
+    fun noteWaitingConfirm(toolName: String) {
+        setTask(
+            taskState.copy(
+                visible = true,
+                title = "等待你确认",
+                detail = friendlyTitle(toolName),
+                waitingConfirm = true
+            )
+        )
+    }
+
+    fun clearWaitingConfirm() {
+        if (taskState.waitingConfirm) {
+            setTask(taskState.copy(waitingConfirm = false))
+        }
+    }
+
+    // ------------------------------------------------------------------ 会话
+
+    fun newSession(): ChatSession {
+        stop()
+        session = ChatStore.create()
+        apiMessages.clear()
+        _items.clear()
+        keyCounter = 0
+        setStatus("")
+        notifyReset()
+        return session
+    }
+
+    fun loadSession(id: String) {
+        val loaded = ChatStore.get(id) ?: return
+        stop()
+        session = loaded
+        apiMessages.clear()
+        loaded.messages.forEach { apiMessages.add(it) }
+        rebuildItemsFromMessages()
+        setStatus("")
+    }
+
+    fun deleteSession(id: String) {
+        ChatStore.delete(id)
+        if (id == session.id) newSession()
+    }
+
+    fun clearAllSessions() {
+        stop()
+        ChatStore.clear()
+        newSession()
+    }
+
+    /** 把历史消息还原成界面气泡（不还原工具调用的细节文本，只保留摘要）。 */
+    private fun rebuildItemsFromMessages() {
+        _items.clear()
+        keyCounter = 0
+        for (m in apiMessages) {
+            when (m.role) {
+                "user" -> _items.add(ChatItem.User(nextKey(), m.content.orEmpty()))
+                "assistant" -> {
+                    if (!m.content.isNullOrBlank()) {
+                        _items.add(ChatItem.Assistant(nextKey(), m.content!!, false))
+                    }
+                    m.toolCalls?.forEach { call ->
+                        _items.add(
+                            ChatItem.ToolUse(
+                                key = nextKey(),
+                                toolName = call.name,
+                                title = call.name,
+                                argsSummary = call.arguments.take(200),
+                                status = ChatItem.ToolUse.STATUS_OK,
+                                result = "（历史记录，结果未保存）"
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        notifyReset()
+    }
+
+    private fun persist() {
+        // system 提示词不入库，每次发送重新生成
+        session.messages = ArrayList(apiMessages.filter { it.role != "system" })
+        if (apiMessages.any { it.role == "user" }) {
+            session.title = session.derivedTitle()
+        }
+        ChatStore.save(session)
+    }
+
+    // ------------------------------------------------------------------ 发送
+
+    fun send(
+        userText: String,
+        tools: Tools,
+        confirmer: ToolConfirmer,
+        systemPromptProvider: () -> String,
+        urlOpenMode: Boolean = false
+    ) {
+        val text = userText.trim()
+        if (text.isEmpty() || busy) return
+
+        val profile = AiProfileStore.active()
+        if (profile == null) {
+            addItem(ChatItem.Note(nextKey(), "还没有配置 AI 接口。请到「设置 → AI 接口配置」添加一个。", true))
+            return
+        }
+        if (!profile.isValid()) {
+            addItem(ChatItem.Note(nextKey(), "当前的 AI 接口配置不完整（缺少地址或模型名），请先去补全。", true))
+            return
+        }
+
+        lastTurnWasUrlOpen = urlOpenMode
+        lastTurnOpenedUrl = false
+        lastTurnAnswerChars = 0
+
+        addItem(ChatItem.User(nextKey(), text))
+        apiMessages.add(ApiMessage(role = "user", content = text))
+
+        // system 消息每次发送都刷新，保证当前网址等信息是最新的
+        val systemText = systemPromptProvider()
+        if (apiMessages.isNotEmpty() && apiMessages[0].role == "system") {
+            apiMessages[0] = ApiMessage(role = "system", content = systemText)
+        } else {
+            apiMessages.add(0, ApiMessage(role = "system", content = systemText))
+        }
+
+        persist()
+
+        running = scope.launch {
+            setBusy(true)
+            setStatus("正在请求 ${profile.name}…")
+            startThinking()
+            val engine = AgentEngine(tools, confirmer, listener)
+            val outcome = try {
+                engine.run(profile, apiMessages)
+            } catch (e: CancellationException) {
+                RunOutcome.Cancelled
+            } catch (e: Throwable) {
+                Log.e(TAG, "Agent 运行失败", e)
+                RunOutcome.Failed(e.message ?: e.javaClass.simpleName)
+            }
+
+            when (outcome) {
+                is RunOutcome.Failed -> {
+                    addItem(ChatItem.Note(nextKey(), "请求失败：${outcome.message}", true))
+                }
+                RunOutcome.Cancelled -> {
+                    addItem(ChatItem.Note(nextKey(), "已停止生成。", false))
+                }
+                else -> Unit
+            }
+
+            dropThinking()
+            setBusy(false)
+            setStatus("")
+            persist()
+        }
+    }
+
+    fun stop() {
+        running?.cancel()
+        running = null
+        setBusy(false)
+        setStatus("")
+    }
+
+    // ------------------------------------------------------------------ 内部工具
+
+    private fun addItem(item: ChatItem) {
+        _items.add(item)
+        notifyInsert(_items.size - 1)
+    }
+
+    private fun setBusy(b: Boolean) {
+        if (busy == b) return
+        busy = b
+        notifyBusy(b)
+        if (!b) setTask(TaskState())
+    }
+
+    private fun setStatus(s: String) {
+        statusText = s
+        notifyStatus(s)
+    }
+
+    private fun currentIndexOf(key: String): Int = _items.indexOfFirst { it.key == key }
+
+    private fun notifyChanged(key: String) {
+        val i = currentIndexOf(key)
+        if (i >= 0) notifyChange(i)
+    }
+
+    // ------------------------------------------------------------------ Agent 回调
+
+    private var thinkingKey: String? = null
+    private val listener = object : AgentListener {
+
+        private var assistantKey: String? = null
+        private var assistantBuffer = StringBuilder()
+        private var toolKey: String? = null
+        private var deltaAccum = 0
+
+        override fun onRoundStart(round: Int, maxRounds: Int) {
+            setStatus("第 $round / $maxRounds 步")
+            setTask(taskState.copy(visible = true, step = round, maxSteps = maxRounds))
+        }
+
+        override fun onAssistantStart() {
+            assistantKey = null
+            assistantBuffer = StringBuilder()
+            toolKey = null
+            deltaAccum = 0
+            setTask(
+                taskState.copy(
+                    visible = true,
+                    title = "正在思考…",
+                    detail = "",
+                    waitingConfirm = false
+                )
+            )
+        }
+
+        override fun onAssistantDelta(text: String) {
+            dropThinking()
+            val key = assistantKey
+            if (key == null) {
+                val item = ChatItem.Assistant(nextKey(), text, true)
+                assistantKey = item.key
+                _items.add(item)
+                notifyInsert(_items.size - 1)
+            } else {
+                val i = currentIndexOf(key)
+                if (i >= 0) {
+                    val item = _items[i] as? ChatItem.Assistant
+                    if (item != null) {
+                        item.text += text
+                        notifyChange(i)
+                        // 胶囊里同步滚动显示正在生成的内容（节流，避免每个 token 都刷）
+                        deltaAccum += text.length
+                        if (deltaAccum >= 24) {
+                            deltaAccum = 0
+                            setTask(
+                                taskState.copy(
+                                    title = "正在回答…",
+                                    detail = item.text.takeLast(70).replace('\n', ' ')
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        override fun onReasoningDelta(text: String) {
+            // 思维链直接拼到状态栏，避免污染对话气泡
+            val preview = text.trim().replace('\n', ' ')
+            if (preview.isNotEmpty()) {
+                setStatus("思考中… " + preview.takeLast(60))
+            }
+        }
+
+        override fun onAssistantEnd(fullText: String) {
+            dropThinking()
+            if (fullText.isNotBlank()) lastTurnAnswerChars = fullText.length
+            // 内置 Candy AI 按次扣 Credits（本地台账）
+            val activeProfile = AiProfileStore.active()
+            val isCandy = activeProfile?.name?.startsWith("Candy AI") == true
+            if (isCandy) runCatching { CreditsStore.spend(com.aibrowser.app.App.ctx, 1) }
+            val meta = buildMeta(activeProfile?.name, fullText.length, isCandy)
+            val key = assistantKey
+            if (key != null) {
+                val i = currentIndexOf(key)
+                if (i >= 0) {
+                    val item = _items[i] as? ChatItem.Assistant
+                    if (item != null) {
+                        item.streaming = false
+                        item.meta = meta
+                        if (item.text.isBlank() && fullText.isNotBlank()) item.text = fullText
+                        if (item.text.isBlank()) {
+                            // 没有任何文字（纯工具调用轮），移除空气泡
+                            _items.removeAt(i)
+                            notifyReset()
+                        } else {
+                            notifyChange(i)
+                        }
+                    }
+                }
+            } else if (fullText.isNotBlank()) {
+                addItem(ChatItem.Assistant(nextKey(), fullText, false, meta))
+            }
+            assistantKey = null
+            toolKey = null
+        }
+
+        override fun onToolStart(tool: AiTool, args: JSONObject) {
+            val summary = tool.describe(args)
+            val item = ChatItem.ToolUse(
+                key = nextKey(),
+                toolName = tool.name,
+                title = friendlyTitle(tool.name),
+                argsSummary = summary,
+                status = ChatItem.ToolUse.STATUS_RUNNING
+            )
+            toolKey = item.key
+            _items.add(item)
+            notifyInsert(_items.size - 1)
+            setStatus("正在执行：${friendlyTitle(tool.name)}")
+            setTask(
+                TaskState(
+                    visible = true,
+                    title = "正在${friendlyTitle(tool.name)}",
+                    detail = summary,
+                    step = taskState.step,
+                    maxSteps = taskState.maxSteps,
+                    waitingConfirm = false
+                )
+            )
+        }
+
+        override fun onToolEnd(tool: AiTool, result: String, ok: Boolean) {
+            val key = toolKey ?: return
+            val i = currentIndexOf(key)
+            if (i >= 0) {
+                val item = _items[i] as? ChatItem.ToolUse
+                if (item != null) {
+                    item.status = if (ok) ChatItem.ToolUse.STATUS_OK else ChatItem.ToolUse.STATUS_FAILED
+                    item.result = result
+                    notifyChange(i)
+                }
+            }
+            toolKey = null
+            if (ok && tool.name == "browser_open_url") lastTurnOpenedUrl = true
+            setTask(
+                taskState.copy(
+                    detail = if (ok) "完成" else result.lineSequence().firstOrNull().orEmpty().take(70),
+                    waitingConfirm = false
+                )
+            )
+        }
+
+        override fun onNote(text: String, error: Boolean) {
+            addItem(ChatItem.Note(nextKey(), text, error))
+        }
+
+        override fun onUsage(promptTokens: Int, completionTokens: Int) {
+            if (promptTokens > 0 || completionTokens > 0) {
+                setStatus("本次用量：输入 $promptTokens / 输出 $completionTokens tokens")
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ 文案
+
+    fun friendlyTitle(toolName: String): String = when (toolName) {
+        "browser_open_url" -> "打开网页"
+        "browser_search" -> "联网搜索"
+        "browser_read_page" -> "读取页面"
+        "browser_list_elements" -> "识别页面元素"
+        "browser_click" -> "点击页面元素"
+        "browser_type" -> "填写表单"
+        "browser_scroll" -> "滚动页面"
+        "browser_go_back" -> "后退"
+        "browser_go_forward" -> "前进"
+        "browser_reload" -> "刷新页面"
+        "browser_wait_for_load" -> "等待加载"
+        "browser_list_tabs" -> "查看标签页"
+        "browser_new_tab" -> "新建标签页"
+        "browser_switch_tab" -> "切换标签页"
+        "browser_close_tab" -> "关闭标签页"
+        "browser_get_links" -> "提取链接"
+        "browser_find_in_page" -> "页内查找"
+        "browser_get_html" -> "读取源码"
+        "browser_wait" -> "等待"
+        "browser_get_state" -> "查看浏览器状态"
+        "device_screen_tree" -> "读取手机屏幕"
+        "device_current_app" -> "查看前台应用"
+        "device_tap" -> "点击屏幕"
+        "device_tap_element" -> "点击控件"
+        "device_tap_text" -> "点击文字"
+        "device_long_press" -> "长按屏幕"
+        "device_swipe" -> "滑动屏幕"
+        "device_scroll" -> "滚动界面"
+        "device_input_text" -> "输入文字"
+        "device_press_key" -> "按下系统键"
+        "device_open_app" -> "启动应用"
+        "device_list_apps" -> "列出应用"
+        "device_screenshot" -> "截取屏幕"
+        "device_wait" -> "等待界面"
+        "device_notifications" -> "查看通知"
+        "device_clipboard_get" -> "读取剪贴板"
+        "device_clipboard_set" -> "写入剪贴板"
+        "device_find_text" -> "查找屏幕文字"
+        "system_device_info" -> "读取设备信息"
+        "system_dial" -> "打开拨号盘"
+        "system_call" -> "拨打电话"
+        "system_send_sms" -> "发送短信"
+        "system_open_settings" -> "打开系统设置"
+        "system_set_volume" -> "调整音量"
+        "system_get_volume" -> "读取音量"
+        "system_set_brightness" -> "调整亮度"
+        "system_flashlight" -> "手电筒"
+        "system_tts_speak" -> "语音朗读"
+        "system_vibrate" -> "震动"
+        "system_share" -> "系统分享"
+        "system_open_url" -> "用其它应用打开"
+        "ask_user" -> "向你提问"
+        else -> toolName
+    }
+
+    /** 供界面显示的用量提示。 */
+    fun hasSession(): Boolean = apiMessages.any { it.role == "user" }
+
+    fun accessibilityHint(): String =
+        if (com.aibrowser.app.accessibility.AutoAccessibilityService.isEnabled()) ""
+        else "无障碍服务未开启，AI 暂时只能操作浏览器。点这里去开启。"
+
+    fun confirmMessage(tool: AiTool, args: JSONObject): String {
+        val detail = tool.describe(args)
+        return "AI 想要执行：${friendlyTitle(tool.name)}\n\n$detail"
+    }
+    /** 底部小字：用的哪个模型、这次花了多少 Credit / token。 */
+    private fun buildMeta(name: String?, answerChars: Int, isCandy: Boolean): String {
+        val model = when {
+            name == null -> "未配置"
+            isCandy -> name
+            else -> name
+        }
+        val tokens = (answerChars / 2.5).toInt().coerceAtLeast(1)
+        return if (isCandy) "$model · 1 Credit"
+        else "$model · 约 $tokens tokens"
+    }
+
+
+    /** 「AI 思考 N 秒」占位：每秒跳一次，轮到第一个字就撤掉。 */
+    private fun startThinking() {
+        dropThinking()
+        val key = nextKey()
+        thinkingKey = key
+        addItem(ChatItem.Assistant(key, "AI 思考 0 秒", true, "", true))
+        scope.launch {
+            var secs = 0
+            while (true) {
+                delay(1000)
+                secs++
+                val i = currentIndexOf(key)
+                if (i < 0) break
+                val item = _items.getOrNull(i) as? ChatItem.Assistant ?: break
+                if (!item.thinking) break
+                item.text = "AI 思考 $secs 秒"
+                notifyChange(i)
+            }
+        }
+    }
+
+    private fun dropThinking() {
+        val key = thinkingKey ?: return
+        thinkingKey = null
+        val i = currentIndexOf(key)
+        if (i >= 0) {
+            _items.removeAt(i)
+            notifyReset()
+        }
+    }
+
+}

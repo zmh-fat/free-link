@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  手机端只剩 AI 对话 + 云空间 + 电脑工作台。
+  没有任何浏览器界面：没有地址栏、没有标签页、没有网页视图。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface">
+
+    <LinearLayout
+        android:id="@+id/mainColumn"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <FrameLayout
+            android:id="@+id/contentArea"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <include
+                android:id="@+id/startPage"
+                layout="@layout/view_start_page" />
+
+            <FrameLayout
+                android:id="@+id/capsuleHolder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginStart="10dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="10dp"
+                android:visibility="gone">
+
+                <include
+                    android:id="@+id/inAppCapsule"
+                    layout="@layout/view_task_capsule" />
+            </FrameLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- 左侧抽屉 -->
+    <LinearLayout
+        android:id="@+id/drawerHost"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/drawerBox"
+            android:layout_width="304dp"
+            android:layout_height="match_parent"
+            android:background="@color/panel_bg"
+            android:elevation="16dp"
+            android:orientation="vertical">
+
+            <include
+                android:id="@+id/drawer"
+                layout="@layout/view_drawer" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/drawerScrim"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@color/scrim" />
+    </LinearLayout>
+</FrameLayout>

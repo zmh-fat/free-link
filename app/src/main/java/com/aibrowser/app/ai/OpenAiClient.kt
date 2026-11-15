@@ -1,0 +1,357 @@
+package com.aibrowser.app.ai
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.coroutineContext
+
+class AiException(message: String) : Exception(message)
+
+class StreamResult {
+    var content: String = ""
+    var reasoning: String = ""
+    var finishReason: String? = null
+    val toolCalls: MutableList<ApiToolCall> = mutableListOf()
+    var promptTokens: Int = 0
+    var completionTokens: Int = 0
+}
+
+/**
+ * OpenAI 兼容协议的聊天客户端。
+ *
+ * 同一份实现同时覆盖：
+ *  - 流式 SSE（text/event-stream）与非流式 JSON；
+ *  - 工具调用（function calling）的流式增量拼接；
+ *  - DeepSeek / 部分中转站的 reasoning_content 思维链字段；
+ *  - Ollama、LM Studio、vLLM 等本地部署（允许明文 HTTP）。
+ */
+class OpenAiClient(private val profile: AiProfile) {
+
+    companion object {
+        private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+        private const val TAG = "OpenAiClient"
+    }
+
+    private val http: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(30, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
+        .readTimeout(profile.timeoutSec.coerceIn(20, 900).toLong(), TimeUnit.SECONDS)
+        .callTimeout(0, TimeUnit.MILLISECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+
+    // ------------------------------------------------------------------ 请求构造
+
+    private fun buildBody(
+        messages: List<ApiMessage>,
+        toolSchemas: JSONArray?,
+        stream: Boolean,
+        modelOverride: String? = null
+    ): JSONObject {
+        val body = JSONObject()
+        body.put("model", modelOverride ?: profile.model)
+        body.put("temperature", profile.temperature)
+        if (profile.maxTokens > 0) body.put("max_tokens", profile.maxTokens)
+        body.put("stream", stream)
+
+        val arr = JSONArray()
+        messages.forEach { arr.put(it.toJson()) }
+        body.put("messages", arr)
+
+        if (toolSchemas != null && toolSchemas.length() > 0 && profile.supportsTools) {
+            body.put("tools", toolSchemas)
+            body.put("tool_choice", "auto")
+        }
+        return body
+    }
+
+    private fun newRequest(endpoint: String, body: JSONObject?, method: String): Request {
+        val b = Request.Builder().url(endpoint)
+        profile.apiKey.trim().takeIf { it.isNotEmpty() }?.let {
+            b.header("Authorization", "Bearer $it")
+        }
+        profile.extraHeaders().forEach { (k, v) -> b.header(k, v) }
+
+        if (method == "GET") {
+            b.get()
+        } else {
+            b.post((body ?: JSONObject()).toString().toRequestBody(JSON_MEDIA))
+        }
+        b.header("Accept", if (method == "GET") "application/json" else "text/event-stream, application/json")
+        return b.build()
+    }
+
+    // ------------------------------------------------------------------ 流式对话
+
+    /**
+     * 发起一次对话。流式返回时通过回调逐段推送。
+     * 调用方负责在协程里调用，取消协程即中止请求。
+     */
+    suspend fun chat(
+        messages: List<ApiMessage>,
+        toolSchemas: JSONArray?,
+        onDelta: ((String) -> Unit)? = null,
+        onReasoning: ((String) -> Unit)? = null
+    ): StreamResult {
+        val endpoint = profile.chatEndpoint()
+        if (endpoint.isBlank()) throw AiException("接口地址为空，请到「设置 → AI 接口配置」里填写")
+        return try {
+            perform(endpoint, messages, toolSchemas, onDelta, onReasoning, null)
+        } catch (e: AiException) {
+            // 模型被限流 / 没权限 / 不存在 → 换备选模型再试一次
+            val fallback = fallbackModelFor(profile.model)
+            if (fallback == null || !isRetryable(e)) throw e
+            perform(endpoint, messages, toolSchemas, onDelta, onReasoning, fallback)
+        }
+    }
+
+    /** 哪些错误值得换个模型重试。 */
+    private fun isRetryable(e: AiException): Boolean {
+        val m = e.message ?: return false
+        return m.contains("429") || m.contains("1305") || m.contains("访问量过大") ||
+                m.contains("1220") || m.contains("无权访问") ||
+                m.contains("1211") || m.contains("不存在") || m.contains("模型")
+    }
+
+    /** 备选模型：flash 系列降一级，保证还能用。 */
+    private fun fallbackModelFor(model: String): String? = when {
+        model.startsWith("glm-4.7") -> "glm-4.5-flash"
+        model.startsWith("glm-4.6") -> "glm-4.5-flash"
+        model == "glm-4.5" -> "glm-4.5-flash"
+        else -> null
+    }
+
+    private suspend fun perform(
+        endpoint: String,
+        messages: List<ApiMessage>,
+        toolSchemas: JSONArray?,
+        onDelta: ((String) -> Unit)?,
+        onReasoning: ((String) -> Unit)?,
+        modelOverride: String?
+    ): StreamResult = withContext(Dispatchers.IO) {
+        val wantStream = profile.stream
+        val body = buildBody(messages, toolSchemas, wantStream, modelOverride)
+        val request = newRequest(endpoint, body, "POST")
+
+        val call = http.newCall(request)
+        try {
+            call.execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
+                    throw AiException("请求失败 HTTP ${resp.code}：${extractError(text)}")
+                }
+                val responseBody = resp.body ?: throw AiException("接口返回了空响应")
+                val contentType = resp.header("Content-Type").orEmpty().lowercase()
+
+                if (contentType.contains("event-stream")) {
+                    parseSse(responseBody.source(), onDelta, onReasoning)
+                } else {
+                    // 有些服务端会忽略 stream 参数直接返回整包 JSON，这里做兼容。
+                    val text = responseBody.string()
+                    if (text.trimStart().startsWith("data:")) {
+                        parseSse(okio.Buffer().writeUtf8(text), onDelta, onReasoning)
+                    } else {
+                        parseFullJson(text, onDelta)
+                    }
+                }
+            }
+        } catch (e: AiException) {
+            throw e
+        } catch (e: java.io.IOException) {
+            coroutineContext.ensureActive()
+            throw AiException("网络错误：${e.message ?: e.javaClass.simpleName}")
+        } finally {
+            runCatching { if (!call.isCanceled()) call.cancel() }
+        }
+    }
+
+    // ------------------------------------------------------------------ SSE 解析
+
+    private suspend fun parseSse(
+        source: okio.BufferedSource,
+        onDelta: ((String) -> Unit)?,
+        onReasoning: ((String) -> Unit)?
+    ): StreamResult {
+        val result = StreamResult()
+        val content = StringBuilder()
+        val reasoning = StringBuilder()
+        val toolAcc = LinkedHashMap<Int, ApiToolCall>()
+        var sawAnything = false
+
+        while (true) {
+            val line = source.readUtf8Line() ?: break
+            if (line.isEmpty()) continue
+            if (line.startsWith(":")) continue
+            if (!line.startsWith("data:")) continue
+
+            val payload = line.substring(5).trim()
+            if (payload.isEmpty()) continue
+            if (payload == "[DONE]") break
+
+            val json = runCatching { JSONObject(payload) }.getOrNull() ?: continue
+            sawAnything = true
+
+            json.optJSONObject("error")?.let { err ->
+                throw AiException("接口返回错误：" + (str(err, "message") ?: err.toString()))
+            }
+
+            json.optJSONObject("usage")?.let { u ->
+                result.promptTokens = u.optInt("prompt_tokens", result.promptTokens)
+                result.completionTokens = u.optInt("completion_tokens", result.completionTokens)
+            }
+
+            val choices = json.optJSONArray("choices") ?: continue
+            if (choices.length() == 0) continue
+            val choice = choices.optJSONObject(0) ?: continue
+
+            str(choice, "finish_reason")?.let { result.finishReason = it }
+
+            val delta = choice.optJSONObject("delta") ?: choice.optJSONObject("message") ?: continue
+
+            // 回调统一切回主线程：下游会直接刷新 RecyclerView，
+            // 在 IO 线程碰 View 会抛 "Only the original thread that created a view hierarchy can touch its views"。
+            str(delta, "content")?.let {
+                content.append(it)
+                onDelta?.let { cb -> withContext(Dispatchers.Main) { cb(it) } }
+            }
+            str(delta, "reasoning_content")?.let {
+                reasoning.append(it)
+                onReasoning?.let { cb -> withContext(Dispatchers.Main) { cb(it) } }
+            } ?: str(delta, "reasoning")?.let {
+                reasoning.append(it)
+                onReasoning?.let { cb -> withContext(Dispatchers.Main) { cb(it) } }
+            }
+
+            delta.optJSONArray("tool_calls")?.let { tcs ->
+                for (i in 0 until tcs.length()) {
+                    val tc = tcs.optJSONObject(i) ?: continue
+                    val idx = if (tc.has("index")) tc.optInt("index", i) else i
+                    val acc = toolAcc.getOrPut(idx) { ApiToolCall() }
+                    str(tc, "id")?.let { if (acc.id.isEmpty()) acc.id = it }
+                    tc.optJSONObject("function")?.let { fn ->
+                        str(fn, "name")?.let { n -> if (n.isNotEmpty()) acc.name = n }
+                        str(fn, "arguments")?.let { a -> acc.arguments += a }
+                    }
+                }
+            }
+        }
+
+        if (!sawAnything && content.isEmpty() && toolAcc.isEmpty()) {
+            throw AiException("接口没有返回任何内容，请检查模型名与地址是否正确")
+        }
+
+        result.content = content.toString()
+        result.reasoning = reasoning.toString()
+        result.toolCalls.addAll(toolAcc.values.filter { it.name.isNotBlank() })
+        result.toolCalls.forEach { if (it.id.isBlank()) it.id = "call_" + it.name + "_" + System.nanoTime() }
+        return result
+    }
+
+    // ------------------------------------------------------------------ 整包 JSON
+
+    private suspend fun parseFullJson(text: String, onDelta: ((String) -> Unit)?): StreamResult {
+        val json = runCatching { JSONObject(text) }.getOrElse {
+            throw AiException("无法解析接口返回：${text.take(300)}")
+        }
+        json.optJSONObject("error")?.let { err ->
+            throw AiException("接口返回错误：" + (str(err, "message") ?: err.toString()))
+        }
+        val result = StreamResult()
+        result.promptTokens = json.optJSONObject("usage")?.optInt("prompt_tokens", 0) ?: 0
+        result.completionTokens = json.optJSONObject("usage")?.optInt("completion_tokens", 0) ?: 0
+
+        val choices = json.optJSONArray("choices")
+            ?: throw AiException("接口返回里没有 choices 字段")
+        if (choices.length() == 0) throw AiException("接口返回了空的 choices")
+        val choice = choices.optJSONObject(0) ?: throw AiException("choices[0] 不是对象")
+
+        str(choice, "finish_reason")?.let { result.finishReason = it }
+        val msg = choice.optJSONObject("message") ?: choice.optJSONObject("delta")
+        if (msg != null) {
+            str(msg, "content")?.let {
+                result.content = it
+                onDelta?.let { cb -> withContext(Dispatchers.Main) { cb(it) } }
+            }
+            str(msg, "reasoning_content")?.let { result.reasoning = it }
+            msg.optJSONArray("tool_calls")?.let { tcs ->
+                for (i in 0 until tcs.length()) {
+                    val tc = tcs.optJSONObject(i) ?: continue
+                    val call = ApiToolCall()
+                    str(tc, "id")?.let { call.id = it }
+                    tc.optJSONObject("function")?.let { fn ->
+                        str(fn, "name")?.let { call.name = it }
+                        str(fn, "arguments")?.let { call.arguments = it }
+                    }
+                    if (call.name.isNotBlank()) {
+                        if (call.id.isBlank()) call.id = "call_" + call.name + "_" + i
+                        result.toolCalls.add(call)
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    // ------------------------------------------------------------------ 辅助接口
+
+    /** 拉取模型列表，用于配置页的「获取模型」。 */
+    suspend fun listModels(): List<String> = withContext(Dispatchers.IO) {
+        val endpoint = profile.modelsEndpoint()
+        if (endpoint.isBlank()) throw AiException("接口地址为空")
+        http.newCall(newRequest(endpoint, null, "GET")).execute().use { resp ->
+            val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
+            if (!resp.isSuccessful) {
+                throw AiException("HTTP ${resp.code}：${extractError(text)}")
+            }
+            val json = runCatching { JSONObject(text) }.getOrElse { return@use emptyList() }
+            val data = json.optJSONArray("data") ?: return@use emptyList()
+            val out = ArrayList<String>(data.length())
+            for (i in 0 until data.length()) {
+                val item = data.optJSONObject(i) ?: continue
+                str(item, "id")?.let { out.add(it) }
+            }
+            out.sorted()
+        }
+    }
+
+    /** 一次极短的真实对话，用来验证 Key / 模型 / 网络是否可用。 */
+    suspend fun testConnection(): String {
+        val probe = listOf(
+            ApiMessage(role = "user", content = "ping")
+        )
+        val res = chat(probe, null)
+        val reply = res.content.trim().ifBlank { "(空回复)" }
+        return "连接正常，模型返回：" + reply.take(120)
+    }
+
+    // ------------------------------------------------------------------ 工具函数
+
+    private fun str(o: JSONObject, key: String): String? {
+        if (!o.has(key) || o.isNull(key)) return null
+        val s = o.optString(key, "")
+        return s.ifEmpty { null }
+    }
+
+    /** 把各家五花八门的错误结构压成一行可读文本。 */
+    private fun extractError(raw: String): String {
+        if (raw.isBlank()) return "(无响应体)"
+        runCatching {
+            val json = JSONObject(raw)
+            json.optJSONObject("error")?.let { e ->
+                val msg = str(e, "message") ?: e.toString()
+                val code = str(e, "code") ?: str(e, "type")
+                return if (code != null) "$msg [$code]" else msg
+            }
+            str(json, "message")?.let { return it }
+            str(json, "detail")?.let { return it }
+        }
+        return raw.replace(Regex("\\s+"), " ").take(400)
+    }
+}

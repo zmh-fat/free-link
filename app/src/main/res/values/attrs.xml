@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主色：可在主题里换，让整个 App 跟着变 -->
+    <attr name="brandColor" format="color" />
+</resources>
