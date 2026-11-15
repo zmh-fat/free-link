@@ -641,12 +641,33 @@ adb reverse tcp:8787 tcp:8787
 
 ---
 
+## 工程结构
+
+```
+AIBrowser/
+├─ app/src/main/java/com/aibrowser/app/
+│  ├─ ai/          接口客户端、Agent 引擎、提示词、会话
+│  ├─ data/        配置、主题、伙伴、任务、机器人、文件、Credits
+│  ├─ tools/       AI 可调用的工具（设备/系统/网络/文件/传感器/机器人/定时）
+│  ├─ vision/      本地 YOLOv8n 物体检测
+│  ├─ scheduler/   定时任务（AlarmManager + 通知）
+│  ├─ overlay/     悬浮胶囊
+│  └─ ui/          界面（Activity / 适配器 / 渲染）
+├─ assets/vision/  YOLO 模型
+└─ desktop/        电脑端工作台（Python）
+```
+
+**2026-11 重构**：把 Candy AI 的常量与人格从 `MainActivity` 抽到 `data/CandyPresets.kt`；
+键盘收起逻辑统一到 `ui/Ui.kt` 的 `Activity.hideIme()`，不再各写一份。
+
 ## 版本记录
 
 从 **26.0.0.2** 起，每次更新都换版本号（`versionName`），`versionCode` 同步递增。
 
 | 版本 | 变更 |
 |---|---|
+| 26.0.0.7 | 修软键盘不收（开抽屉 / 发消息）；Candy 配置逻辑从 MainActivity 抽到 CandyPresets |
+| 26.0.0.6 | 消息下加「全选 / 选字」；非代码内容不再占用代码查看器 |
 | 26.0.0.5 | 提问后显示「AI 思考 N 秒」加载动画，首字到达自动撤掉 |
 | 26.0.0.4 | Candy 拆成 3.7 Flash（聊天·短句）与 3.7 GenX（工程·长任务）；每条回答底部显示模型与 Credits/tokens；加「复制」按钮；Credits 不限量 |
 | 26.0.0.3 | Candy AI 从配置页隐去、参数不可改；额度改用 Credits 计量 |

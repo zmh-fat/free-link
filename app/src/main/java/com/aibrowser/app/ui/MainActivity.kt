@@ -28,6 +28,7 @@ import com.aibrowser.app.ai.TaskState
 import com.aibrowser.app.ai.ToolConfirmer
 import com.aibrowser.app.ai.Tools
 import com.aibrowser.app.ai.ChatStore
+import com.aibrowser.app.data.CandyPresets
 import com.aibrowser.app.data.ChatMode
 import com.aibrowser.app.data.CreditsStore
 import com.aibrowser.app.data.Settings
@@ -95,31 +96,6 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     private lateinit var inAppCapsule: TaskCapsule
 
     private var lastBackPressAt = 0L
-
-    companion object {
-        private const val CANDY_NAME = "Candy AI 3.7 Flash"
-        private const val CANDY_GENX = "Candy AI 3.7 GenX"
-        private const val CANDY_BASE = "https://open.bigmodel.cn/api/paas/v4"
-        private const val CANDY_MODEL = "glm-4.7-flash"
-        /** 聊天向人格：亲切、短句 */
-        private const val PERSONA_FLASH = """## 角色：Candy 3.7 Flash（聊天向）
-- 像一个离得近的朋友：语气温和自然、有温度，别用客服腔。
-- **每句话尽量控制在 20 个字以内**，一次最多 2-3 句。
-- 用户没明确要求展开时，不要长篇大论、不要分点、不要小标题。
-- 需要查资料或动用工具时照常做，但结论也要短。
-
-"""
-        /** 工程向人格：长任务、难任务 */
-        private const val PERSONA_GENX = """## 角色：Candy 3.7 GenX（工程向）
-- 你是资深工程师，擅长长任务和硬骨头：先给方案骨架，再动手。
-- 代码要完整可运行，考虑边界情况、错误处理、性能。
-- 解释要有结构，别为了短牺牲完整性。
-- 多步操作先列计划再执行，每一步汇报结果。
-
-"""
-
-        private const val CANDY_KEY = "4dbd988630734267bf94f5d2c2538f05.zR779IoIZzTfM7MM"
-    }
 
     // ------------------------------------------------------------------ 生命周期
 
@@ -197,7 +173,11 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     // ------------------------------------------------------------------ 抽屉
 
-    fun toggleDrawer() = drawer.toggle()
+    fun toggleDrawer() {
+        // 打开抽屉前先收键盘：否则键盘会盖在抽屉上，怎么点都关不掉
+        if (!drawer.isShowing) hideIme()
+        drawer.toggle()
+    }
 
     private fun closeDrawerIfOpen(): Boolean {
         if (drawer.isShowing) {
@@ -210,6 +190,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     // ------------------------------------------------------------------ 对话
 
     fun sendToAgent(message: String) {
+        // 发出去就收键盘，把地方还给对话
+        hideIme()
         ChatController.send(
             userText = message,
             tools = buildTools(),
@@ -608,65 +590,12 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             .show()
     }
 
-    /** 不管新用户选了哪条路，Candy AI 都常驻在接口列表里，随时能切回来。 */
-    private fun ensureCandyProfile() {
-        var changed = false
-        fun ensure(name: String, persona: String) {
-            val existing = AiProfileStore.all().firstOrNull { it.name == name }
-            val prompt = com.aibrowser.app.ai.Prompts.DEFAULT_SYSTEM + "\n\n" + persona
-            if (existing == null) {
-                AiProfileStore.upsert(
-                    AiProfile(
-                        name = name,
-                        baseUrl = CANDY_BASE,
-                        apiKey = CANDY_KEY,
-                        model = CANDY_MODEL,
-                        temperature = 0.7,
-                        maxTokens = 4096,
-                        systemPrompt = prompt,
-                        supportsTools = true
-                    )
-                )
-                changed = true
-            } else if (existing.apiKey != CANDY_KEY ||
-                existing.baseUrl != CANDY_BASE ||
-                existing.model != CANDY_MODEL ||
-                existing.systemPrompt != prompt
-            ) {
-                AiProfileStore.upsert(
-                    existing.copy(
-                        apiKey = CANDY_KEY,
-                        baseUrl = CANDY_BASE,
-                        model = CANDY_MODEL,
-                        systemPrompt = prompt
-                    )
-                )
-                changed = true
-            }
-        }
-        ensure(CANDY_NAME, PERSONA_FLASH)
-        ensure(CANDY_GENX, PERSONA_GENX)
-        if (changed && AiProfileStore.active() == null) {
-            AiProfileStore.all().firstOrNull { it.name == CANDY_NAME }?.let {
-                AiProfileStore.setActive(it.id)
-            }
-        }
-    }
+    /** 内置 Candy AI（Flash / GenX）由 CandyPresets 统一维护。 */
+    private fun ensureCandyProfile() = CandyPresets.ensure()
 
-    /** 内置的 Candy AI：套壳 GLM，开箱即用。 */
+    /** 新手引导：直接用 Candy AI Flash。 */
     private fun useCandyAi() {
-        val existing = AiProfileStore.all().firstOrNull { it.name == CANDY_NAME }
-        val p = existing ?: AiProfile(
-            name = CANDY_NAME,
-            baseUrl = CANDY_BASE,
-            apiKey = CANDY_KEY,
-            model = CANDY_MODEL,
-            temperature = 0.7,
-            maxTokens = 4096,
-            supportsTools = true
-        )
-        AiProfileStore.upsert(p)
-        AiProfileStore.setActive(p.id)
+        if (CandyPresets.useFlash() == null) return
         cachedTools = null
         startPage.refresh()
         toast("已启用 Candy AI，直接说句话试试")
@@ -674,7 +603,6 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     // ------------------------------------------------------------------ 小工具
 
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     fun hasPermission(permission: String): Boolean =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
