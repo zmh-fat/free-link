@@ -166,27 +166,6 @@ class SettingsActivity : BaseActivity() {
         // ---------------- 关于 ----------------
         section("关于")
         addRow(
-            title = "隐私政策",
-            summary = "数据怎么来、发给谁、怎么删",
-            onClick = { openLegal(LegalActivity.PRIVACY) }
-        )
-        addRow(
-            title = "用户协议",
-            summary = "服务边界与你的责任",
-            onClick = { openLegal(LegalActivity.TERMS) }
-        )
-        addRow(
-            title = "权限说明",
-            summary = "每一权限对应哪个功能",
-            onClick = { openLegal(LegalActivity.PERMISSIONS) }
-        )
-        addRow(
-            title = "开源许可",
-            summary = "用到的开源组件与许可",
-            onClick = { openLegal(LegalActivity.LICENSES) }
-        )
-
-        addRow(
             title = "版本号",
             summary = "构建号 " + BuildConfig.VERSION_CODE + " · " + BuildConfig.BUILD_TYPE,
             value = BuildConfig.VERSION_NAME
@@ -426,12 +405,4 @@ class SettingsActivity : BaseActivity() {
 
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
-    private fun openLegal(kind: String) {
-        startActivity(
-            android.content.Intent(this, LegalActivity::class.java)
-                .putExtra("kind", kind)
-        )
-    }
-
 }
