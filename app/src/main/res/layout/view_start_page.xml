@@ -170,6 +170,23 @@
         android:scrollbars="vertical"
         android:visibility="gone" />
 
+    <!-- 协作模式状态条：显示在输入框上方 -->
+    <TextView
+        android:id="@+id/txtCollabBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_mode_chip"
+        android:paddingStart="14dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="7dp"
+        android:textColor="@color/chip_selected_text"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <!-- 图片附件：只显示“已识别”，识别正文不塞进输入框 -->
     <LinearLayout
         android:id="@+id/imageChip"

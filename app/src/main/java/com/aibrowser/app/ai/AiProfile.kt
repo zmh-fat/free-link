@@ -27,6 +27,8 @@ data class AiProfile(
     /** true 表示 baseUrl 已经是完整的 chat/completions 端点。 */
     var urlIsComplete: Boolean = false,
     /** 该接口是否支持 function calling；不支持时自动退化成「零工具」纯聊天。 */
+    /** 自定义图标：存品牌 key（deepseek/openai/...）；空则按模型名自动判断 */
+    var iconKey: String? = null,
     var supportsTools: Boolean = true,
     /** 智谱 4.5+ 的思考模式：开着更聪明但慢很多（实测 20s+），聊天场景要关 */
     var thinking: Boolean = false,

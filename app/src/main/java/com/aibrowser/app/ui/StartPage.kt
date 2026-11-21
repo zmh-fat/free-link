@@ -82,7 +82,12 @@ class StartPage(
         input = UnifiedInput(b.startInput, host) { text -> handleSubmit(text) }
         input.init()
 
-        b.btnStartDrawer.setOnClickListener { host.toggleDrawer() }
+        // 左上角只负责历史对话；抽屉挪到长按
+        b.btnStartDrawer.setOnClickListener { host.showChatHistory() }
+        b.btnStartDrawer.setOnLongClickListener {
+            host.toggleDrawer()
+            true
+        }
         b.btnImageClear.setOnClickListener { clearAttachment() }
         b.setupCard.setOnClickListener {
             host.startActivity(android.content.Intent(host, AiProfileActivity::class.java))
@@ -135,10 +140,17 @@ class StartPage(
     }
 
     fun refreshMode() {
-        val collab = if (com.aibrowser.app.data.CollabStore.isEnabled(host))
-            " · 协作" + com.aibrowser.app.data.CollabStore.enabledMembers(host).size
-        else ""
-        input.setModeLabel(ChatModeStore.current(host).label + collab)
+        input.setModeLabel(ChatModeStore.current(host).label)
+        // 协作状态单独一行，放在输入框上方
+        val on = com.aibrowser.app.data.CollabStore.isEnabled(host)
+        val members = com.aibrowser.app.data.CollabStore.enabledMembers(host)
+        if (on && members.isNotEmpty()) {
+            b.txtCollabBar.visibility = android.view.View.VISIBLE
+            b.txtCollabBar.text = "协作 · " + members.size + " 人在岗：" +
+                    members.joinToString(" · ") { com.aibrowser.app.data.CollabRoles.label(it.role) }
+        } else {
+            b.txtCollabBar.visibility = android.view.View.GONE
+        }
         val ap = AiProfileStore.active()
         input.setModelLabel(if (ap == null) "未配置" else shortName(ap.name))
     }

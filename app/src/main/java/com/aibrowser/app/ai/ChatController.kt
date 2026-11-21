@@ -354,6 +354,8 @@ object ChatController {
     }
 
     fun stop() {
+        // 先断网络：阻塞读不打断的话，取消协程看起来像没反应
+        runCatching { OpenAiClient.cancelActive() }
         running?.cancel()
         running = null
         setBusy(false)
@@ -712,7 +714,8 @@ object ChatController {
             setBusy(true)
             for ((p, profile) in usable) {
                 currentAuthor = p.displayName()
-                currentBrand = com.aibrowser.app.data.AiBrands.of(profile.model, profile.baseUrl).key
+                currentBrand = profile.iconKey
+                    ?: com.aibrowser.app.data.AiBrands.of(profile.model, profile.baseUrl).key
                 lastAnswer = ""
                 setStatus(p.displayName() + "（" + p.roleLabel() + "）正在回答…")
                 startThinking()

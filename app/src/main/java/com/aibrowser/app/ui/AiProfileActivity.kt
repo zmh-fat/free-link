@@ -55,6 +55,10 @@ class AiProfileActivity : BaseActivity() {
             holder.test.setOnClickListener { test(p) }
             holder.edit.setOnClickListener { showEditor(p) }
             holder.delete.setOnClickListener { confirmDelete(p) }
+            holder.itemView.setOnLongClickListener {
+                showIconPicker(p)
+                true
+            }
         }
     }
 
@@ -76,7 +80,7 @@ class AiProfileActivity : BaseActivity() {
         binding.recycler.layoutManager = LinearLayoutManager(this)
         binding.recycler.adapter = adapter
         binding.btnBack.setOnClickListener { finish() }
-        binding.fabAdd.setOnClickListener { showEditor(null) }
+        binding.fabAdd.setOnClickListener { showAddChooser() }
     }
 
     override fun onResume() {
@@ -250,4 +254,47 @@ class AiProfileActivity : BaseActivity() {
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
+
+    /** 新增：先从常用接口里挑，地址和模型自动填好。 */
+    private fun showAddChooser() {
+        val presets = com.aibrowser.app.data.ApiPresets.all
+        val labels = (presets.map { it.label + "　" + it.note } + "完全自定义…").toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle("添加 AI 接口")
+            .setItems(labels) { _, which ->
+                if (which == presets.size) {
+                    showEditor(null)
+                } else {
+                    val ps = presets[which]
+                    showEditor(
+                        AiProfile(
+                            name = ps.label,
+                            baseUrl = ps.baseUrl,
+                            model = ps.model,
+                            apiKey = "",
+                            supportsTools = true
+                        )
+                    )
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** 换一个显示图标（只影响界面，不影响调用）。 */
+    private fun showIconPicker(p: AiProfile) {
+        val brands = com.aibrowser.app.data.AiBrands.all
+        val labels = brands.map { it.name + if (it.key == p.iconKey) "　✓" else "" }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle("选择图标")
+            .setItems(labels) { _, which ->
+                p.iconKey = brands[which].key
+                AiProfileStore.upsert(p)
+                refresh()
+                toast("图标已换成「" + brands[which].name + "」")
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
 }

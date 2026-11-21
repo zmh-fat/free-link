@@ -3,6 +3,7 @@
 
     <style name="Theme.AIBrowser" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="brandColor">@color/brand_primary</item>
+        <item name="materialButtonStyle">@style/Widget.AIBrowser.Button</item>
         <item name="colorPrimary">@color/brand_primary</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorPrimaryContainer">@color/brand_primary_container</item>
@@ -67,5 +68,12 @@
     </style>
     <style name="Theme.AIBrowser.Green" parent="Theme.AIBrowser">
         <item name="brandColor">#2E9E5B</item>
+    </style>
+
+    <!-- 全局按钮：大圆角 -->
+    <style name="Widget.AIBrowser.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">24dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
     </style>
 </resources>

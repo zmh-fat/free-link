@@ -37,6 +37,15 @@ class OpenAiClient(private val profile: AiProfile) {
     companion object {
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
         private const val TAG = "OpenAiClient"
+
+        /** 当前在飞的请求。stop() 时直接断掉，否则阻塞读会一直挂着。 */
+        @Volatile
+        private var active: okhttp3.Call? = null
+
+        fun cancelActive() {
+            runCatching { active?.cancel() }
+            active = null
+        }
     }
 
     private val http: OkHttpClient = OkHttpClient.Builder()
@@ -159,6 +168,7 @@ class OpenAiClient(private val profile: AiProfile) {
         val request = newRequest(endpoint, body, "POST")
 
         val call = http.newCall(request)
+        active = call
         try {
             call.execute().use { resp ->
                 if (!resp.isSuccessful) {
@@ -186,6 +196,7 @@ class OpenAiClient(private val profile: AiProfile) {
             coroutineContext.ensureActive()
             throw AiException("网络错误：${e.message ?: e.javaClass.simpleName}")
         } finally {
+            if (active === call) active = null
             runCatching { if (!call.isCanceled()) call.cancel() }
         }
     }
