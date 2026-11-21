@@ -83,6 +83,7 @@ class StartPage(
         input.init()
 
         // 左上角只负责历史对话；抽屉挪到长按
+        setupScrollTools()
         b.btnStartDrawer.setOnClickListener { host.showChatHistory() }
         b.btnStartDrawer.setOnLongClickListener {
             host.toggleDrawer()
@@ -216,6 +217,44 @@ class StartPage(
         input.clear()
         host.sendToAgent(t)
         scrollToBottom()
+    }
+
+    /** 往上翻之后出现「上一条 / 顶部」两个圆角按钮。 */
+    private fun setupScrollTools() {
+        b.messageList.addOnScrollListener(object :
+            androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
+                updateScrollTools()
+            }
+        })
+
+        b.btnScrollPrev.setOnClickListener {
+            val pos = currentFirstVisible()
+            b.messageList.smoothScrollToPosition((pos - 1).coerceAtLeast(0))
+        }
+        b.btnScrollTop.setOnClickListener {
+            b.messageList.smoothScrollToPosition(0)
+        }
+    }
+
+    private fun currentFirstVisible(): Int {
+        val lm = b.messageList.layoutManager
+                as? androidx.recyclerview.widget.LinearLayoutManager ?: return 0
+        return lm.findFirstVisibleItemPosition().coerceAtLeast(0)
+    }
+
+    private fun updateScrollTools() {
+        val lm = b.messageList.layoutManager
+                as? androidx.recyclerview.widget.LinearLayoutManager ?: return
+        val total = chatAdapter.itemCount
+        if (total <= 1) {
+            b.scrollTools.visibility = View.GONE
+            return
+        }
+        val last = lm.findLastVisibleItemPosition()
+        // 已经贴底就不显示，往上翻了才显示
+        val scrolledUp = last < total - 1
+        b.scrollTools.visibility = if (scrolledUp) View.VISIBLE else View.GONE
     }
 
     private fun scrollToBottom() {
