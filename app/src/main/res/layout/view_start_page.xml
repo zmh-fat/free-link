@@ -286,5 +286,18 @@
             android:text="⇱ 顶部"
             android:textSize="12sp"
             app:cornerRadius="22dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnScrollBottom"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginTop="8dp"
+            android:minWidth="0dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:text="↓ 最新"
+            android:textSize="12sp"
+            app:cornerRadius="22dp" />
     </LinearLayout>
 </FrameLayout>

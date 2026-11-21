@@ -235,6 +235,7 @@ class StartPage(
         b.btnScrollTop.setOnClickListener {
             b.messageList.smoothScrollToPosition(0)
         }
+        b.btnScrollBottom.setOnClickListener { scrollToBottom() }
     }
 
     private fun currentFirstVisible(): Int {
