@@ -664,7 +664,12 @@ object ChatController {
         val key = nextKey()
         thinkingKey = key
         val who = if (currentAuthor.isBlank()) "AI" else currentAuthor
-        addItem(ChatItem.Assistant(key, "$who 思考 0 秒", true, "", true))
+        addItem(
+            ChatItem.Assistant(
+                key, "$who 思考 0 秒", true, "", true,
+                author = currentAuthor, brand = currentBrand
+            )
+        )
         scope.launch {
             var secs = 0
             while (true) {
@@ -722,11 +727,13 @@ object ChatController {
 
         addItem(ChatItem.User(nextKey(), text))
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
-        val history = arrayListOf(ApiMessage(role = "user", content = payload))
         persist()
 
         running = scope.launch {
             setBusy(true)
+            val answers = LinkedHashMap<String, String>()
+
+            // ---- 第一轮：同一个问题，同时发给每个人，各自独立回答 ----
             for ((p, profile) in usable) {
                 currentAuthor = p.displayName()
                 currentBrand = profile.iconKey
@@ -741,39 +748,75 @@ object ChatController {
                     append("你是「").append(p.displayName()).append("」，职位是")
                     append(p.roleLabel()).append("。\n")
                     append(com.aibrowser.app.data.CollabRoles.prompt(p.role)).append("\n")
-                    append("- 前面几位同事的发言都在对话里，请接着他们说，不要重复已经说过的内容。")
+                    append("- 这一轮每位成员是**同时**收到同一个问题的，你看不到别人此刻的回答，先给出你自己的判断。")
                 }
                 val msgs = ArrayList<ApiMessage>()
                 msgs.add(ApiMessage(role = "system", content = sys))
-                msgs.addAll(history)
+                msgs.add(ApiMessage(role = "user", content = payload))
 
                 try {
                     AgentEngine(tools, confirmer, listener).run(profile, msgs)
                 } catch (e: CancellationException) {
                     dropThinking()
-                    break
+                    throw e
                 } catch (e: Throwable) {
                     Log.e(TAG, "成员 " + p.displayName() + " 回答失败", e)
                     dropThinking()
-                    addItem(
-                        ChatItem.Note(
-                            nextKey(),
-                            p.displayName() + " 没能回答：" + (e.message ?: "未知错误"),
-                            true
-                        )
-                    )
+                    addItem(ChatItem.Note(nextKey(), p.displayName() + " 没能回答：" + (e.message ?: "未知错误"), true))
                     continue
                 }
                 dropThinking()
-                if (lastAnswer.isNotBlank()) {
-                    history.add(
-                        ApiMessage(
-                            role = "assistant",
-                            content = "【" + p.displayName() + "·" + p.roleLabel() + "】" + lastAnswer
-                        )
-                    )
+                if (lastAnswer.isNotBlank()) answers[p.displayName()] = lastAnswer
+            }
+
+            // ---- 第二轮：把所有人的回答摊开，让他们互相交流 ----
+            if (answers.size >= 2) {
+                for ((p, profile) in usable) {
+                    val others = answers.filterKeys { it != p.displayName() }
+                    if (others.isEmpty()) continue
+
+                    currentAuthor = p.displayName()
+                    currentBrand = profile.iconKey
+                        ?: com.aibrowser.app.data.AiBrands.of(profile.model, profile.baseUrl).key
+                    lastAnswer = ""
+                    setStatus(p.displayName() + " 正在回应其他成员…")
+                    startThinking()
+
+                    val sys = buildString {
+                        append(systemProvider())
+                        append("\n\n## 你在协作小组里的身份\n")
+                        append("你是「").append(p.displayName()).append("」，职位是")
+                        append(p.roleLabel()).append("。\n")
+                        append(com.aibrowser.app.data.CollabRoles.prompt(p.role)).append("\n")
+                        append("- 你已经给出了自己的回答。现在你看到了其他成员的回答，")
+                        append("请**针对他们**回应：同意的点一下，不同意的说清理由，漏掉的补上。")
+                        append("不要重复自己上一轮已经说过的话，控制在 3 句以内。")
+                    }
+                    val othersText = buildString {
+                        append("其他成员的回答如下：\n\n")
+                        others.forEach { (name, content) ->
+                            append("【").append(name).append("】\n").append(content).append("\n\n")
+                        }
+                    }
+                    val msgs = ArrayList<ApiMessage>()
+                    msgs.add(ApiMessage(role = "system", content = sys))
+                    msgs.add(ApiMessage(role = "user", content = payload))
+                    msgs.add(ApiMessage(role = "user", content = othersText))
+
+                    try {
+                        AgentEngine(tools, confirmer, listener).run(profile, msgs)
+                    } catch (e: CancellationException) {
+                        dropThinking()
+                        throw e
+                    } catch (e: Throwable) {
+                        Log.e(TAG, "成员 " + p.displayName() + " 讨论失败", e)
+                        dropThinking()
+                        continue
+                    }
+                    dropThinking()
                 }
             }
+
             currentAuthor = ""
             currentBrand = ""
             dropThinking()
