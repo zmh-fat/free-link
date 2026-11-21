@@ -100,6 +100,7 @@ class ChatAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val item = items.getOrNull(position) ?: return
         val ctx = holder.itemView.context
+        try {
 
         when (holder) {
             is UserHolder -> {
@@ -125,6 +126,7 @@ class ChatAdapter(
                     brand, ctx.dp(26), ctx.dp(9)
                 )
                 holder.avatar.setTextColor(com.aibrowser.app.data.AiBrands.argbOn(brand))
+                // 有品牌图标就显示图标，没有才退回字母标
                 if (brand.icon != 0) {
                     holder.brandIcon.setImageResource(brand.icon)
                     holder.brandIcon.visibility = View.VISIBLE
@@ -133,7 +135,8 @@ class ChatAdapter(
                     holder.brandIcon.visibility = View.GONE
                     holder.avatar.visibility = View.VISIBLE
                 }
-                holder.avatar.visibility =
+                // 连续多条同一人的消息，只在第一条显示头像
+                holder.avatarBox.visibility =
                     if (prev is ChatItem.Assistant) View.INVISIBLE else View.VISIBLE
 
                 holder.time.text = m.time
@@ -157,14 +160,21 @@ class ChatAdapter(
 
                 // 代码块不直接铺在聊天里：抽出来做成预览卡
                 val split = if (m.streaming) (m.text to emptyList<CodeArtifact>())
-                else Artifacts.split(m.text)
+                else runCatching { Artifacts.split(m.text) }
+                    .getOrElse { m.text to emptyList<CodeArtifact>() }
                 val arts = split.second
                 val shown = split.first
-                val rendered = Markdown.render(
-                    shown,
-                    ctx.brandColor(),
-                    ContextCompat.getColor(ctx, R.color.tool_card_text)
-                )
+                val rendered = runCatching {
+                    Markdown.render(
+                        shown,
+                        ctx.brandColor(),
+                        ContextCompat.getColor(ctx, R.color.tool_card_text)
+                    )
+                }.getOrElse {
+                    // 渲染失败就退回纯文本，不让一条消息炸掉整个列表
+                    android.util.Log.e("ChatAdapter", "Markdown 渲染失败", it)
+                    shown
+                }
                 holder.text.text = rendered
                 holder.text.movementMethod = android.text.method.LinkMovementMethod.getInstance()
                 holder.text.linksClickable = true
@@ -293,6 +303,9 @@ class ChatAdapter(
                     )
                 )
             }
+        }
+        } catch (t: Throwable) {
+            android.util.Log.e("ChatAdapter", "绑定失败", t)
         }
     }
 

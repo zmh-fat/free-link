@@ -133,6 +133,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             startPage.submitCurrentInput()
         }
         setupBottomNav()
+        showLastCrash()
         startPage.refresh()
 
         if (!Settings.firstRunDone) {
@@ -712,6 +713,39 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         if (index != 0) {
             findViewById<android.view.View>(com.aibrowser.app.R.id.capsuleHolder)
                 ?.visibility = android.view.View.GONE
+        }
+    }
+
+
+    /** 上次崩溃过就把堆栈弹出来，方便直接截图反馈。 */
+    private fun showLastCrash() {
+        runCatching {
+            val f = java.io.File(filesDir, "crash/last.txt")
+            if (!f.isFile) return
+            val text = f.readText(Charsets.UTF_8)
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("上次崩溃了")
+                .setMessage(text.take(3000))
+                .setPositiveButton("复制", null)
+                .setNegativeButton("删除", null)
+                .create()
+                .apply {
+                    setOnShowListener {
+                        getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+                            val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                                    as android.content.ClipboardManager
+                            cm.setPrimaryClip(
+                                android.content.ClipData.newPlainText("crash", text)
+                            )
+                            toast("已复制，发给开发者就行")
+                        }
+                        getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setOnClickListener {
+                            f.delete()
+                            dismiss()
+                        }
+                    }
+                    show()
+                }
         }
     }
 
