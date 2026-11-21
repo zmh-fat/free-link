@@ -132,6 +132,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             startPage.setInput(p)
             startPage.submitCurrentInput()
         }
+        setupBottomNav()
         startPage.refresh()
 
         if (!Settings.firstRunDone) {
@@ -659,4 +660,59 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     fun hasPermission(permission: String): Boolean =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    // ------------------------------------------------------------------ 底部导航
+
+    private var currentTab = 0
+
+    private fun setupBottomNav() {
+        val nav = findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(
+            com.aibrowser.app.R.id.bottomNav
+        ) ?: return
+        nav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                com.aibrowser.app.R.id.nav_chat -> switchTab(0)
+                com.aibrowser.app.R.id.nav_tools -> switchTab(1)
+                com.aibrowser.app.R.id.nav_settings -> switchTab(2)
+            }
+            true
+        }
+        nav.selectedItemId = com.aibrowser.app.R.id.nav_chat
+
+        fun click(id: Int, action: () -> Unit) {
+            findViewById<android.view.View>(id)?.setOnClickListener { action() }
+        }
+        // 工具页
+        click(com.aibrowser.app.R.id.toolAutomation) { openAutomation() }
+        click(com.aibrowser.app.R.id.toolCollab) { openCollab() }
+        click(com.aibrowser.app.R.id.toolFiles) { openFiles() }
+        click(com.aibrowser.app.R.id.toolCloud) { openCloud() }
+        click(com.aibrowser.app.R.id.toolDesktop) { openDesktopWorkbench() }
+        click(com.aibrowser.app.R.id.toolAccess) { openAccessibilitySettings() }
+        click(com.aibrowser.app.R.id.toolGlass) { openGlassPreview() }
+        // 设置页
+        click(com.aibrowser.app.R.id.setAppearance) { openSettings() }
+        click(com.aibrowser.app.R.id.setAiProfiles) { openAiProfiles() }
+        click(com.aibrowser.app.R.id.setSwitchProfile) { showProfilePicker() }
+        click(com.aibrowser.app.R.id.setMode) { showModePicker() }
+        click(com.aibrowser.app.R.id.setPermissions) { openAccessibilitySettings() }
+        click(com.aibrowser.app.R.id.setAdvanced) { openSettings() }
+    }
+
+    private fun switchTab(index: Int) {
+        currentTab = index
+        if (index != 0) hideIme()
+        findViewById<android.view.View>(com.aibrowser.app.R.id.startPage)?.visibility =
+            if (index == 0) android.view.View.VISIBLE else android.view.View.GONE
+        findViewById<android.view.View>(com.aibrowser.app.R.id.toolsPage)?.visibility =
+            if (index == 1) android.view.View.VISIBLE else android.view.View.GONE
+        findViewById<android.view.View>(com.aibrowser.app.R.id.settingsPage)?.visibility =
+            if (index == 2) android.view.View.VISIBLE else android.view.View.GONE
+        // 回到对话页不要把空的胶囊显示出来；有任务时 onTaskChanged 会自己显示
+        if (index != 0) {
+            findViewById<android.view.View>(com.aibrowser.app.R.id.capsuleHolder)
+                ?.visibility = android.view.View.GONE
+        }
+    }
+
 }

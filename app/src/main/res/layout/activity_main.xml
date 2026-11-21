@@ -4,6 +4,7 @@
   没有任何浏览器界面：没有地址栏、没有标签页、没有网页视图。
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -25,6 +26,16 @@
                 android:id="@+id/startPage"
                 layout="@layout/view_start_page" />
 
+            <include
+                android:id="@+id/toolsPage"
+                layout="@layout/view_tools_page"
+                android:visibility="gone" />
+
+            <include
+                android:id="@+id/settingsPage"
+                layout="@layout/view_settings_page"
+                android:visibility="gone" />
+
             <FrameLayout
                 android:id="@+id/capsuleHolder"
                 android:layout_width="match_parent"
@@ -40,6 +51,16 @@
                     layout="@layout/view_task_capsule" />
             </FrameLayout>
         </FrameLayout>
+
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottomNav"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/panel_bg"
+            android:elevation="8dp"
+            app:itemActiveIndicatorStyle="@style/Widget.Material3.BottomNavigationView.ActiveIndicator"
+            app:labelVisibilityMode="labeled"
+            app:menu="@menu/bottom_nav" />
     </LinearLayout>
 
     <!-- 左侧抽屉 -->
