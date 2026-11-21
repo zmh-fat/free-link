@@ -218,5 +218,21 @@
             android:textColor="@color/on_surface_variant"
             android:textSize="12sp"
             android:visibility="gone" />
-    </LinearLayout>
+    
+        <TextView
+            android:id="@+id/rowIcon"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_section_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="14dp"
+            android:text="图标：自动识别"
+            android:textColor="@color/on_surface"
+            android:textSize="14sp" />
+</LinearLayout>
 </ScrollView>

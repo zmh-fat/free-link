@@ -148,6 +148,7 @@ class StartPage(
             b.txtCollabBar.visibility = android.view.View.VISIBLE
             b.txtCollabBar.text = "协作 · " + members.size + " 人在岗：" +
                     members.joinToString(" · ") { com.aibrowser.app.data.CollabRoles.label(it.role) }
+            b.txtCollabBar.setOnClickListener { host.openCollab() }
         } else {
             b.txtCollabBar.visibility = android.view.View.GONE
         }

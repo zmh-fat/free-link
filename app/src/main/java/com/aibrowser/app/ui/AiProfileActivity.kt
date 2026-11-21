@@ -118,6 +118,27 @@ class AiProfileActivity : BaseActivity() {
         b.txtTemperature.text = String.format("%.1f", draft.temperature)
         b.txtMaxTokens.text = draft.maxTokens.toString()
 
+        // 图标选择：只影响界面，不影响调用
+        fun iconLabel(): String = "图标：" + (
+            draft.iconKey?.let { k ->
+                com.aibrowser.app.data.AiBrands.all.firstOrNull { it.key == k }?.name
+            } ?: "自动识别"
+        )
+        b.rowIcon.text = iconLabel()
+        b.rowIcon.setOnClickListener {
+            val brands = com.aibrowser.app.data.AiBrands.all
+            val labels = (listOf("自动识别") + brands.map { it.name }).toTypedArray()
+            val checked = brands.indexOfFirst { it.key == draft.iconKey } + 1
+            MaterialAlertDialogBuilder(this)
+                .setTitle("选择图标")
+                .setSingleChoiceItems(labels, checked) { d, which ->
+                    draft.iconKey = if (which == 0) null else brands[which - 1].key
+                    b.rowIcon.text = iconLabel()
+                    d.dismiss()
+                }
+                .show()
+        }
+
         b.sliderTemperature.addOnChangeListener { _, value, _ ->
             b.txtTemperature.text = String.format("%.1f", value)
         }
