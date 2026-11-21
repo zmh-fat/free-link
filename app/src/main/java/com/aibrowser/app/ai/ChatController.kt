@@ -703,6 +703,35 @@ object ChatController {
      * 每个成员用自己的接口和职位提示词，所以可以是「经理用 A 家的模型，
      * 开发用 B 家的，测试用 C 家的」。
      */
+    /**
+     * 把界面上已有的对话整理成历史消息。
+     *
+     * 协作模式原本每轮都是「无记忆」的，追问会丢上下文。
+     * 这里直接从 _items 反推：用户说的 + 每个 AI 说过的（带名字），
+     * 这样历史天然跟着聊天记录一起持久化，不用再单独存一份。
+     */
+    private fun buildHistoryMessages(maxMessages: Int = 12): List<ApiMessage> {
+        val out = ArrayList<ApiMessage>()
+        for (item in _items) {
+            when (item) {
+                is ChatItem.User -> out.add(ApiMessage(role = "user", content = item.text))
+                is ChatItem.Assistant -> {
+                    if (!item.thinking && item.text.isNotBlank()) {
+                        val label = if (item.author.isBlank()) "" else "【" + item.author + "】"
+                        out.add(
+                            ApiMessage(
+                                role = "assistant",
+                                content = label + item.text.take(2000)
+                            )
+                        )
+                    }
+                }
+                else -> Unit
+            }
+        }
+        return if (out.size > maxMessages) out.takeLast(maxMessages) else out
+    }
+
     fun sendMulti(
         userText: String,
         members: List<com.aibrowser.app.data.Participant>,
@@ -725,6 +754,8 @@ object ChatController {
         lastTurnOpenedUrl = false
         lastTurnAnswerChars = 0
 
+        // 先把历史抓下来（此时还没插入本轮消息）
+        val prior = buildHistoryMessages()
         addItem(ChatItem.User(nextKey(), text))
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
         persist()
@@ -752,6 +783,7 @@ object ChatController {
                 }
                 val msgs = ArrayList<ApiMessage>()
                 msgs.add(ApiMessage(role = "system", content = sys))
+                msgs.addAll(prior)
                 msgs.add(ApiMessage(role = "user", content = payload))
 
                 try {
@@ -800,6 +832,7 @@ object ChatController {
                     }
                     val msgs = ArrayList<ApiMessage>()
                     msgs.add(ApiMessage(role = "system", content = sys))
+                    msgs.addAll(prior)
                     msgs.add(ApiMessage(role = "user", content = payload))
                     msgs.add(ApiMessage(role = "user", content = othersText))
 
