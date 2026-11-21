@@ -19,6 +19,8 @@ data class Participant(
     var role: String = "exec",
     /** 用哪套接口；空字符串表示「跟随当前活动接口」 */
     var profileId: String = "",
+    /** 只覆盖模型名（同一个接口换模型）；空表示用接口自带的 */
+    var model: String = "",
     var enabled: Boolean = true
 ) {
     fun displayName(): String = name.ifBlank { CollabRoles.label(role) }
@@ -106,6 +108,7 @@ object CollabStore {
                         name = o.optString("name"),
                         role = CollabRoles.migrateRole(o.optString("role", "exec")),
                         profileId = o.optString("profileId"),
+                    model = o.optString("model"),
                         enabled = o.optBoolean("enabled", true)
                     )
                 )
@@ -123,6 +126,7 @@ object CollabStore {
                     .put("name", p.name)
                     .put("role", p.role)
                     .put("profileId", p.profileId)
+                    .put("model", p.model)
                     .put("enabled", p.enabled)
             )
         }

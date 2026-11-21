@@ -265,17 +265,56 @@ class CollabActivity : BaseActivity() {
         }
 
         apiRow.setOnClickListener {
-            val labels = arrayOf("跟随当前接口") + profiles.map { it.name }.toTypedArray()
+            val names = profiles.map { it.name }
+            val labels: Array<String> =
+                (listOf("跟随当前接口") + names + "＋ 新建接口…").toTypedArray()
             val checked = if (editing.profileId.isBlank()) 0
             else profiles.indexOfFirst { it.id == editing.profileId } + 1
             MaterialAlertDialogBuilder(this)
                 .setTitle("用哪套接口")
                 .setSingleChoiceItems(labels, checked.coerceAtLeast(0)) { d, which ->
+                    if (which == labels.size - 1) {
+                        // 去新建一套接口，回来再选
+                        d.dismiss()
+                        startActivity(
+                            android.content.Intent(this@CollabActivity, AiProfileActivity::class.java)
+                        )
+                        return@setSingleChoiceItems
+                    }
                     editing.profileId = if (which == 0) "" else profiles[which - 1].id
                     val cur = profiles.firstOrNull { it.id == editing.profileId }
                     apiRow.text = "接口：" + (cur?.name ?: "跟随当前接口")
                     d.dismiss()
                 }
+                .show()
+        }
+
+        // 模型覆盖：同一个接口也能用不同模型
+        val modelRow = TextView(this).apply {
+            text = "模型：" + editing.model.ifBlank { "跟随接口" }
+            textSize = 14f
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            isClickable = true
+        }
+        box.addView(modelRow)
+        modelRow.setOnClickListener {
+            val input = EditText(this).apply {
+                setText(editing.model)
+                hint = "例如 deepseek-reasoner；留空 = 跟随接口"
+                textSize = 14f
+            }
+            val wrap = android.widget.FrameLayout(this).apply {
+                setPadding(dp(20), dp(8), dp(20), 0)
+                addView(input)
+            }
+            MaterialAlertDialogBuilder(this)
+                .setTitle("指定模型")
+                .setView(wrap)
+                .setPositiveButton("确定") { _, _ ->
+                    editing.model = input.text?.toString().orEmpty().trim()
+                    modelRow.text = "模型：" + editing.model.ifBlank { "跟随接口" }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }
 

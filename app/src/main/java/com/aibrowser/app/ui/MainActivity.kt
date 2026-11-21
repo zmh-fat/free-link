@@ -213,9 +213,12 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
                     userText = text,
                     members = members,
                     profileOf = { p ->
-                        if (p.profileId.isBlank()) AiProfileStore.active()
+                        val base = if (p.profileId.isBlank()) AiProfileStore.active()
                         else AiProfileStore.all().firstOrNull { it.id == p.profileId }
                             ?: AiProfileStore.active()
+                        // 每个成员可以单独指定模型：同一个 Key 也能用不同模型
+                        if (base != null && p.model.isNotBlank()) base.copy(model = p.model)
+                        else base
                     },
                     tools = buildTools(),
                     confirmer = toolConfirmer(),
