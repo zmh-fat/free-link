@@ -154,6 +154,12 @@
             android:label="预览" />
 
         <activity
+            android:name=".ui.GlassPreviewActivity"
+            android:exported="false"
+            android:label="液态玻璃预览"
+            android:theme="@style/Theme.AIBrowser" />
+
+        <activity
             android:name=".ui.CollabActivity"
             android:exported="false"
             android:label="多 AI 协作" />

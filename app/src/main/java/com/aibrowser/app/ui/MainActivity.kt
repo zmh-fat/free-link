@@ -288,6 +288,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     fun openCollab() = startActivity(Intent(this, CollabActivity::class.java))
 
+    fun openGlassPreview() = startActivity(Intent(this, GlassPreviewActivity::class.java))
+
     // ------------------------------------------------------------------ 看图
 
     fun pickImageForAi() {

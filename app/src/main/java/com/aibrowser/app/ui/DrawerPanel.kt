@@ -114,6 +114,9 @@ class DrawerPanel(
         action(R.drawable.ic_key, "AI 接口配置", R.color.on_surface_variant) { host.openAiProfiles() }
         action(R.drawable.ic_person, "切换接口", R.color.on_surface_variant) { host.showProfilePicker() }
 
+        section("外观")
+        action(R.drawable.ic_apps, "液态玻璃预览", R.color.brand_primary) { host.openGlassPreview() }
+
         section("其它")
         action(R.drawable.ic_settings, "设置", R.color.on_surface_variant) { host.openSettings() }
         action(R.drawable.ic_close, "退出", R.color.on_surface_variant) { host.exitApp() }
