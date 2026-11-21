@@ -52,6 +52,7 @@ class AiProfileActivity : BaseActivity() {
                 refresh()
                 toast("已切换到「${p.name}」")
             }
+            holder.copy.setOnClickListener { duplicate(p) }
             holder.test.setOnClickListener { test(p) }
             holder.edit.setOnClickListener { showEditor(p) }
             holder.delete.setOnClickListener { confirmDelete(p) }
@@ -67,6 +68,7 @@ class AiProfileActivity : BaseActivity() {
         val base: TextView = v.findViewById(R.id.txtBase)
         val model: TextView = v.findViewById(R.id.txtModel)
         val active: TextView = v.findViewById(R.id.txtActive)
+        val copy: MaterialButton = v.findViewById(R.id.btnCopy)
         val test: MaterialButton = v.findViewById(R.id.btnTest)
         val edit: MaterialButton = v.findViewById(R.id.btnEdit)
         val delete: MaterialButton = v.findViewById(R.id.btnDelete)
@@ -316,6 +318,18 @@ class AiProfileActivity : BaseActivity() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+
+    /** 复制一份配置：接口地址、Key、模型、图标全部照搬，名字自动加「副本」。 */
+    private fun duplicate(p: AiProfile) {
+        val copy = AiProfileStore.duplicate(p.id)
+        if (copy == null) {
+            toast("复制失败")
+            return
+        }
+        refresh()
+        toast("已复制为「${copy.name}」，改完记得保存")
     }
 
 }
