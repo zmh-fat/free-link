@@ -111,7 +111,18 @@ class CollabActivity : BaseActivity() {
             background = AiBrands.badge(brand, dp(36), dp(12))
             layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
         }
-        if (brand.icon != 0) {
+        if (brand.image != 0) {
+            box.background = null
+            box.clipToOutline = false
+            box.addView(android.widget.ImageView(this).apply {
+                setImageResource(brand.image)
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            })
+        } else if (brand.icon != 0) {
             box.addView(android.widget.ImageView(this).apply {
                 setImageResource(brand.icon)
                 setColorFilter(android.graphics.Color.WHITE)

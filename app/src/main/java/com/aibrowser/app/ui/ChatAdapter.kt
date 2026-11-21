@@ -122,16 +122,36 @@ class ChatAdapter(
                     .firstOrNull { it.key == m.brand }
                     ?: com.aibrowser.app.data.AiBrands.all.last()
                 holder.avatar.text = brand.mark
-                holder.avatarBox.background = com.aibrowser.app.data.AiBrands.badge(
-                    brand, ctx.dp(26), ctx.dp(9)
-                )
                 holder.avatar.setTextColor(com.aibrowser.app.data.AiBrands.argbOn(brand))
-                // 有品牌图标就显示图标，没有才退回字母标
-                if (brand.icon != 0) {
+                if (brand.image != 0) {
+                    // 用户自备的彩色图标：不 tint、不盖底色，裁成圆角
+                    holder.avatarBox.background = androidx.core.content.ContextCompat.getDrawable(
+                        ctx, R.drawable.bg_avatar_ai
+                    )
+                    holder.avatarBox.clipToOutline = true
+                    holder.brandIcon.imageTintList = null
+                    holder.brandIcon.setImageResource(brand.image)
+                    holder.brandIcon.setPadding(0, 0, 0, 0)
+                    holder.brandIcon.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                    holder.brandIcon.visibility = View.VISIBLE
+                    holder.avatar.visibility = View.GONE
+                } else if (brand.icon != 0) {
+                    holder.avatarBox.background = com.aibrowser.app.data.AiBrands.badge(
+                        brand, ctx.dp(32), ctx.dp(10)
+                    )
+                    holder.avatarBox.clipToOutline = false
+                    holder.brandIcon.imageTintList = android.content.res.ColorStateList.valueOf(
+                        android.graphics.Color.WHITE
+                    )
+                    holder.brandIcon.setPadding(ctx.dp(7), ctx.dp(7), ctx.dp(7), ctx.dp(7))
                     holder.brandIcon.setImageResource(brand.icon)
                     holder.brandIcon.visibility = View.VISIBLE
                     holder.avatar.visibility = View.GONE
                 } else {
+                    holder.avatarBox.background = com.aibrowser.app.data.AiBrands.badge(
+                        brand, ctx.dp(32), ctx.dp(10)
+                    )
+                    holder.avatarBox.clipToOutline = false
                     holder.brandIcon.visibility = View.GONE
                     holder.avatar.visibility = View.VISIBLE
                 }
