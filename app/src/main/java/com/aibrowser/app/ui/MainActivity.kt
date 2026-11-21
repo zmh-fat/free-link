@@ -269,7 +269,14 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
                 d.dismiss()
             }
             .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(collabLabel()) { _, _ -> openCollab() }
             .show()
+    }
+
+    /** 模式弹窗底部的协作入口文案。 */
+    private fun collabLabel(): String {
+        val n = CollabStore.enabledMembers(this).size
+        return if (CollabStore.isEnabled(this)) "协作：$n 人在岗" else "多 AI 协作"
     }
 
 

@@ -135,7 +135,10 @@ class StartPage(
     }
 
     fun refreshMode() {
-        input.setModeLabel(ChatModeStore.current(host).label)
+        val collab = if (com.aibrowser.app.data.CollabStore.isEnabled(host))
+            " · 协作" + com.aibrowser.app.data.CollabStore.enabledMembers(host).size
+        else ""
+        input.setModeLabel(ChatModeStore.current(host).label + collab)
         val ap = AiProfileStore.active()
         input.setModelLabel(if (ap == null) "未配置" else shortName(ap.name))
     }
