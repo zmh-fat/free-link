@@ -334,6 +334,10 @@ object ChatController {
         persist()
 
         running = scope.launch {
+            // 单 AI 对话也要设品牌：头像按当前接口的模型走
+            currentAuthor = ""
+            currentBrand = profile.iconKey
+                ?: com.aibrowser.app.data.AiBrands.of(profile.model, profile.baseUrl).key
             setBusy(true)
             setStatus("正在请求 ${profile.name}…")
             startThinking()
