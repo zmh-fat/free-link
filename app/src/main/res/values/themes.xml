@@ -3,6 +3,7 @@
 
     <style name="Theme.AIBrowser" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="brandColor">@color/brand_primary</item>
+        <item name="android:windowAnimationStyle">@style/WindowAnim</item>
         <item name="colorPrimary">@color/brand_primary</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorPrimaryContainer">@color/brand_primary_container</item>
@@ -67,5 +68,12 @@
     </style>
     <style name="Theme.AIBrowser.Green" parent="Theme.AIBrowser">
         <item name="brandColor">#2E9E5B</item>
+    </style>
+
+    <style name="WindowAnim" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/page_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/page_out</item>
+        <item name="android:activityCloseEnterAnimation">@anim/page_in_back</item>
+        <item name="android:activityCloseExitAnimation">@anim/page_out_back</item>
     </style>
 </resources>

@@ -1,40 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_primary">#FF9FA8FF</color>
-    <color name="brand_primary_container">#FF2A3566</color>
-    <color name="brand_on_primary_container">#FFDDE1FF</color>
-    <color name="brand_secondary">#FF4DD9C0</color>
-
-    <color name="surface">#FF121317</color>
-    <color name="surface_variant">#FF23252B</color>
-    <color name="on_surface">#FFE3E2E6</color>
-    <color name="on_surface_variant">#FFC4C6CF</color>
-    <color name="outline">#FF8E9099</color>
-
-    <color name="bubble_user">#FF3D5AFE</color>
-    <color name="bubble_user_text">#FFFFFFFF</color>
-    <color name="bubble_ai">#FF23252B</color>
-    <color name="bubble_ai_text">#FFE3E2E6</color>
-    <color name="tool_card_bg">#FF3A2F14</color>
-    <color name="tool_card_text">#FFFFD48A</color>
-    <color name="error_red">#FFFFB4AB</color>
-    <color name="success_green">#FF7FE0A8</color>
-
-    <!-- 任务胶囊：夜间同样保持深色底 + 白字 -->
-    <color name="capsule_bg">#F02A2D34</color>
-    <color name="capsule_bg_wait">#F03A2F14</color>
-    <color name="capsule_stroke">#33FFFFFF</color>
-    <color name="capsule_text">#FFFFFFFF</color>
-    <color name="capsule_text_dim">#B3FFFFFF</color>
-
-    <color name="panel_bg">#FF121317</color>
-    <color name="field_bg">#FF23252B</color>
-    <color name="field_stroke">#FF3A3D45</color>
-    <color name="chip_selected">#FF2A3566</color>
-    <color name="chip_selected_text">#FFDDE1FF</color>
-    <color name="top_site_bg">#FF23252B</color>
-    <color name="bar_bg">#FF1B1D22</color>
-    <color name="bar_stroke">#26FFFFFF</color>
-    <color name="section_card">#FF1E2026</color>
-    <color name="skill_icon_bg">#FF252A3D</color>
+    <!-- 深色下的玻璃：靠极低透明度的白来提亮 -->
+    <color name="glass_fill">#14FFFFFF</color>
+    <color name="glass_stroke">#33FFFFFF</color>
+    <color name="glass_highlight">#1FFFFFFF</color>
+    <color name="glass_ripple">#66FFFFFF</color>
+    <color name="glass_shadow">#33000000</color>
 </resources>

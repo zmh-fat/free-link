@@ -13,4 +13,10 @@ abstract class BaseActivity : AppCompatActivity() {
         setTheme(AppTheme.styleRes(this))
         super.onCreate(savedInstanceState)
     }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        // 全局按压弹簧：只装一次，不改任何触摸逻辑
+        runCatching { Motion.installAll(window.decorView) }
+    }
 }
