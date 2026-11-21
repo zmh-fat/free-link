@@ -142,11 +142,13 @@
             </LinearLayout>
 
             <TextView
+                android:id="@+id/txtGreeting"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:lineSpacingExtra="4dp"
                 android:text="@string/start_headline"
                 android:textColor="@color/on_surface"
-                android:textSize="27sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <!-- 功能卡片网格 -->
@@ -155,7 +157,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:nestedScrollingEnabled="false" />
+                android:nestedScrollingEnabled="false"
+                android:visibility="gone" />
 
         </LinearLayout>
     </ScrollView>
@@ -227,6 +230,55 @@
             android:padding="7dp"
             android:src="@drawable/ic_close"
             app:tint="@color/chip_selected_text" />
+    </LinearLayout>
+
+    <!-- 推理强度：圆角胶囊 + GPT 式滑块 -->
+    <LinearLayout
+        android:id="@+id/reasonRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_mode_chip"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="2dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="2dp">
+
+        <TextView
+            android:id="@+id/txtReasonLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="推理"
+            android:textColor="@color/chip_selected_text"
+            android:textSize="11.5sp" />
+
+        <com.google.android.material.slider.Slider
+            android:id="@+id/sliderReason"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:stepSize="1"
+            android:value="1"
+            android:valueFrom="0"
+            android:valueTo="2"
+            app:labelBehavior="gone"
+            app:thumbRadius="9dp"
+            app:trackHeight="4dp" />
+
+        <TextView
+            android:id="@+id/txtReasonValue"
+            android:layout_width="40dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:text="标准"
+            android:textColor="?attr/brandColor"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- 底部固定：提示 + 大输入框 -->

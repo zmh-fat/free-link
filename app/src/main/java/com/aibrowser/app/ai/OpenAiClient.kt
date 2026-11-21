@@ -77,9 +77,32 @@ class OpenAiClient(private val profile: AiProfile) {
 
         // 智谱 4.5+ 默认会“先思考再回答”，闲聊场景能拖到 20 秒以上。
         // 这里显式关掉，只在你明确要求（GenX 长任务）时才开。
+        val reasonLevel = com.aibrowser.app.data.ReasoningPref.level(
+            com.aibrowser.app.App.ctx
+        )
+        val realModel = (modelOverride ?: profile.model).lowercase()
+
         if (profile.model.startsWith("glm-")) {
-            val think = thinkingOverride ?: profile.thinking
+            val think = thinkingOverride ?: when {
+                reasonLevel >= 2 -> true          // 深度：强制开
+                reasonLevel == 0 -> false         // 关：强制关
+                else -> profile.thinking          // 标准：跟随接口配置
+            }
             body.put("thinking", JSONObject().put("type", if (think) "enabled" else "disabled"))
+        }
+
+        // OpenAI 系推理模型用 reasoning_effort
+        if (realModel.startsWith("o1") || realModel.startsWith("o3") ||
+            realModel.startsWith("o4") || realModel.contains("gpt-5")
+        ) {
+            body.put(
+                "reasoning_effort",
+                when {
+                    reasonLevel >= 2 -> "high"
+                    reasonLevel == 0 -> "minimal"
+                    else -> "medium"
+                }
+            )
         }
 
         if (toolSchemas != null && toolSchemas.length() > 0 && profile.supportsTools) {

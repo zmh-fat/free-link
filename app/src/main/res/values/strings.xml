@@ -112,4 +112,32 @@
     <string name="capsule_thinking">正在思考…</string>
     <string name="capsule_waiting">等待你确认…</string>
     <string name="settings_capsule">悬浮任务胶囊</string>
+
+    <string-array name="greetings">
+        <item>你好，今天想做点什么？</item>
+        <item>你好，有什么想法需要理一理？</item>
+        <item>你好，我们从哪儿开始？</item>
+        <item>你好，今天有什么要处理的？</item>
+        <item>你好，说来听听。</item>
+        <item>你好，需要我帮你想吗？</item>
+        <item>你好，今天想解决什么问题？</item>
+        <item>你好，随时可以开始。</item>
+        <item>你好，有什么卡住的地方？</item>
+        <item>你好，想聊点具体的吗？</item>
+        <item>你好，今天想推进什么？</item>
+        <item>你好，把问题丢给我吧。</item>
+        <item>你好，想从简单还是复杂的开始？</item>
+        <item>你好，有什么要我看看的？</item>
+        <item>你好，今天状态怎么样？</item>
+        <item>你好，需要理清思路吗？</item>
+        <item>你好，我们一步一步来。</item>
+        <item>你好，有什么想先做的？</item>
+        <item>你好，我在，说说看。</item>
+        <item>你好，今天想搞定哪件事？</item>
+        <item>你好，有什么需要拿主意的？</item>
+        <item>你好，想让我先做什么？</item>
+        <item>你好，随便聊聊也可以。</item>
+        <item>你好，今天有什么新鲜事？</item>
+        <item>你好，需要我出个方案吗？</item>
+    </string-array>
 </resources>

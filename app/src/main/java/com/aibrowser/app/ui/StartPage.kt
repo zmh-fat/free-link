@@ -84,6 +84,8 @@ class StartPage(
 
         // 左上角只负责历史对话；抽屉挪到长按
         setupScrollTools()
+        setupReasoning()
+        pickGreeting()
         b.btnStartDrawer.setOnClickListener { host.showChatHistory() }
         b.btnStartDrawer.setOnLongClickListener {
             host.toggleDrawer()
@@ -268,6 +270,7 @@ class StartPage(
     // ------------------------------------------------------------------ ChatObserver
 
     override fun onItemsReset() {
+        pickGreeting()
         syncState()
         scrollToBottom()
     }
@@ -286,4 +289,33 @@ class StartPage(
     override fun onBusyChanged(busy: Boolean) = Unit
     override fun onStatusChanged(text: String) = Unit
     override fun onTaskChanged(state: TaskState) = Unit
+
+    // ------------------------------------------------------------------ 问候 & 推理
+
+    /** 每次新会话随机抽一句问候。 */
+    private fun pickGreeting() {
+        runCatching {
+            val arr = host.resources.getStringArray(com.aibrowser.app.R.array.greetings)
+            if (arr.isNotEmpty()) b.txtGreeting.text = arr.random()
+        }
+    }
+
+    /** 推理强度滑块：0 关 / 1 标准 / 2 深度。 */
+    private fun setupReasoning() {
+        val level = com.aibrowser.app.data.ReasoningPref.level(host)
+        b.sliderReason.value = level.toFloat()
+        b.txtReasonValue.text = com.aibrowser.app.data.ReasoningPref.label(level)
+        b.sliderReason.addOnChangeListener { _, value, fromUser ->
+            if (!fromUser) return@addOnChangeListener
+            val lv = value.toInt()
+            com.aibrowser.app.data.ReasoningPref.set(host, lv)
+            b.txtReasonValue.text = com.aibrowser.app.data.ReasoningPref.label(lv)
+            // GPT 式的小回弹
+            b.txtReasonValue.animate().scaleX(1.18f).scaleY(1.18f).setDuration(90)
+                .withEndAction {
+                    b.txtReasonValue.animate().scaleX(1f).scaleY(1f).setDuration(180).start()
+                }.start()
+        }
+    }
+
 }
