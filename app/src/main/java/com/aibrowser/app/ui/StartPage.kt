@@ -218,6 +218,15 @@ class StartPage(
         scrollToBottom()
     }
 
+    /** 只有本来就贴在底部时才自动滚；用户翻上去看历史就别拽回来。 */
+    private fun scrollToBottomIfNear() {
+        if (chatAdapter.itemCount == 0) return
+        val lm = b.messageList.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
+            ?: return
+        val last = lm.findLastVisibleItemPosition()
+        if (last >= chatAdapter.itemCount - 3) scrollToBottom()
+    }
+
     private fun scrollToBottom() {
         if (chatAdapter.itemCount == 0) return
         b.messageList.post {
@@ -234,7 +243,7 @@ class StartPage(
 
     override fun onItemInserted(index: Int) {
         syncState()
-        scrollToBottom()
+        scrollToBottomIfNear()
     }
 
     override fun onItemChanged(index: Int) {

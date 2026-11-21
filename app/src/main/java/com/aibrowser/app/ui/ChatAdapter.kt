@@ -121,6 +121,13 @@ class ChatAdapter(
                 val brand = com.aibrowser.app.data.AiBrands.all
                     .firstOrNull { it.key == m.brand }
                     ?: com.aibrowser.app.data.AiBrands.all.last()
+                // 复用前先复位，避免上一个 holder 的图标/底色残留在这一条上
+                holder.brandIcon.imageTintList = null
+                holder.brandIcon.setPadding(0, 0, 0, 0)
+                holder.brandIcon.visibility = View.GONE
+                holder.avatarBox.clipToOutline = false
+                holder.avatarBox.visibility = View.VISIBLE
+
                 holder.avatar.text = brand.mark
                 holder.avatar.setTextColor(com.aibrowser.app.data.AiBrands.argbOn(brand))
                 if (brand.image != 0) {
@@ -155,9 +162,10 @@ class ChatAdapter(
                     holder.brandIcon.visibility = View.GONE
                     holder.avatar.visibility = View.VISIBLE
                 }
-                // 连续多条同一人的消息，只在第一条显示头像
-                holder.avatarBox.visibility =
-                    if (prev is ChatItem.Assistant) View.INVISIBLE else View.VISIBLE
+                // 只有「上一条是同一个人说的」才隐藏头像；
+                // 不同 AI 连续发言时各自显示自己的头像
+                val sameAuthor = (prev as? ChatItem.Assistant)?.author == m.author
+                holder.avatarBox.visibility = if (sameAuthor) View.INVISIBLE else View.VISIBLE
 
                 holder.time.text = m.time
                 // 协作模式下标出是谁在说话

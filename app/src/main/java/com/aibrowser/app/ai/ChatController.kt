@@ -812,7 +812,7 @@ object ChatController {
                         ?: com.aibrowser.app.data.AiBrands.of(profile.model, profile.baseUrl).key
                     lastAnswer = ""
                     setStatus(p.displayName() + " 正在回应其他成员…")
-                    startThinking()
+                    // 第二轮只在状态栏显示，不再插「思考 N 秒」气泡
 
                     val sys = buildString {
                         append(systemProvider())
