@@ -45,12 +45,4 @@
     <color name="bar_stroke">#14000000</color>
     <color name="section_card">#FFF4F5FA</color>
     <color name="skill_icon_bg">#FFEDF0FF</color>
-
-    <!-- 液态玻璃 -->
-    <color name="glass_fill">#8CFFFFFF</color>
-    <color name="glass_stroke">#80FFFFFF</color>
-    <color name="glass_highlight">#59FFFFFF</color>
-    <color name="glass_ripple">#334A6CFF</color>
-    <color name="glass_shadow">#1A000000</color>
-
 </resources>
