@@ -47,6 +47,7 @@ class ChatAdapter(
 
     class UserHolder(v: View) : RecyclerView.ViewHolder(v) {
         val text: TextView = v.findViewById(R.id.txtUser)
+        val time: TextView = v.findViewById(R.id.txtUserTime)
     }
 
     class AiHolder(v: View) : RecyclerView.ViewHolder(v) {
@@ -54,6 +55,7 @@ class ChatAdapter(
         val avatar: TextView = v.findViewById(R.id.txtAvatar)
         val brandIcon: ImageView = v.findViewById(R.id.imgBrand)
         val author: TextView = v.findViewById(R.id.txtAuthor)
+        val time: TextView = v.findViewById(R.id.txtTime)
         val text: TextView = v.findViewById(R.id.txtAi)
         val artifacts: android.widget.LinearLayout = v.findViewById(R.id.artifactRow)
         val meta: TextView = v.findViewById(R.id.txtMeta)
@@ -103,6 +105,7 @@ class ChatAdapter(
             is UserHolder -> {
                 val m = item as? ChatItem.User ?: return
                 holder.text.text = m.text
+                holder.time.text = m.time
                 holder.text.setOnLongClickListener {
                     onCopy(m.text)
                     true
@@ -133,6 +136,7 @@ class ChatAdapter(
                 holder.avatar.visibility =
                     if (prev is ChatItem.Assistant) View.INVISIBLE else View.VISIBLE
 
+                holder.time.text = m.time
                 // 协作模式下标出是谁在说话
                 if (m.author.isBlank()) {
                     holder.author.visibility = View.GONE

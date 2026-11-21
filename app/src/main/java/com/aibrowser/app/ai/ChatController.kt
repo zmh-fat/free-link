@@ -13,10 +13,19 @@ import org.json.JSONObject
 
 // ------------------------------------------------------------------ 界面条目模型
 
+/** 每条消息的时间戳，显示在气泡右下角。 */
+private fun nowTime(): String =
+    java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+        .format(java.util.Date())
+
 sealed class ChatItem {
     abstract val key: String
 
-    class User(override val key: String, val text: String) : ChatItem()
+    class User(
+        override val key: String,
+        val text: String,
+        val time: String = nowTime()
+    ) : ChatItem()
 
     class Assistant(
         override val key: String,
@@ -29,7 +38,9 @@ sealed class ChatItem {
         /** 多 AI 协作时，这句话是谁说的 */
         var author: String = "",
         /** 品牌 key，用来画对应图标 */
-        var brand: String = ""
+        var brand: String = "",
+        /** 气泡右下角的时间 */
+        val time: String = nowTime()
     ) : ChatItem()
 
     class ToolUse(
