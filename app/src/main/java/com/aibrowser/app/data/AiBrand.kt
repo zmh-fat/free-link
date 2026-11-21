@@ -3,6 +3,7 @@ package com.aibrowser.app.data
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import com.aibrowser.app.R
 
 /**
  * 模型品牌识别。
@@ -15,22 +16,24 @@ data class AiBrand(
     val key: String,
     val name: String,
     val mark: String,
-    val color: Int
+    val color: Int,
+    /** 品牌矢量图标；0 表示没有，用字母标兜底 */
+    val icon: Int = 0
 )
 
 object AiBrands {
 
-    private val ZHIPU = AiBrand("zhipu", "智谱 GLM", "GLM", 0xFF3B5BDB.toInt())
-    private val OPENAI = AiBrand("openai", "OpenAI", "AI", 0xFF10A37F.toInt())
-    private val ANTHROPIC = AiBrand("anthropic", "Claude", "C", 0xFFD97757.toInt())
-    private val GOOGLE = AiBrand("google", "Gemini", "G", 0xFF4285F4.toInt())
-    private val DEEPSEEK = AiBrand("deepseek", "DeepSeek", "DS", 0xFF4D6BFE.toInt())
-    private val QWEN = AiBrand("qwen", "通义千问", "QW", 0xFF615CED.toInt())
-    private val MOONSHOT = AiBrand("moonshot", "Kimi", "K", 0xFF1F1F1F.toInt())
-    private val XAI = AiBrand("xai", "Grok", "X", 0xFF111111.toInt())
-    private val MISTRAL = AiBrand("mistral", "Mistral", "M", 0xFFFF7000.toInt())
-    private val META = AiBrand("meta", "Llama", "L", 0xFF0866FF.toInt())
-    private val LOCAL = AiBrand("local", "本地模型", "⌂", 0xFF5F6368.toInt())
+    private val ZHIPU = AiBrand("zhipu", "智谱 GLM", "GLM", 0xFF3B5BDB.toInt(), R.drawable.ic_brand_zhipu)
+    private val OPENAI = AiBrand("openai", "OpenAI", "AI", 0xFF10A37F.toInt(), R.drawable.ic_brand_openai)
+    private val ANTHROPIC = AiBrand("anthropic", "Claude", "C", 0xFFD97757.toInt(), R.drawable.ic_brand_anthropic)
+    private val GOOGLE = AiBrand("google", "Gemini", "G", 0xFF4285F4.toInt(), R.drawable.ic_brand_google)
+    private val DEEPSEEK = AiBrand("deepseek", "DeepSeek", "DS", 0xFF4D6BFE.toInt(), R.drawable.ic_brand_deepseek)
+    private val QWEN = AiBrand("qwen", "通义千问", "QW", 0xFF615CED.toInt(), R.drawable.ic_brand_qwen)
+    private val MOONSHOT = AiBrand("moonshot", "Kimi", "K", 0xFF1F1F1F.toInt(), R.drawable.ic_brand_moonshot)
+    private val XAI = AiBrand("xai", "Grok", "X", 0xFF111111.toInt(), R.drawable.ic_brand_xai)
+    private val MISTRAL = AiBrand("mistral", "Mistral", "M", 0xFFFF7000.toInt(), R.drawable.ic_brand_mistral)
+    private val META = AiBrand("meta", "Llama", "L", 0xFF0866FF.toInt(), R.drawable.ic_brand_meta)
+    private val LOCAL = AiBrand("local", "本地模型", "⌂", 0xFF5F6368.toInt(), R.drawable.ic_brand_local)
     private val OTHER = AiBrand("other", "AI", "AI", 0xFF4A6CFF.toInt())
 
     val all: List<AiBrand> = listOf(

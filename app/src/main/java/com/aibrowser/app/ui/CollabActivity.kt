@@ -107,15 +107,34 @@ class CollabActivity : BaseActivity() {
         val profile = AiProfileStore.all().firstOrNull { it.id == p.profileId }
             ?: AiProfileStore.active()
         val brand = AiBrands.of(profile?.model, profile?.baseUrl)
-        row.addView(TextView(this).apply {
-            text = brand.mark
-            textSize = 11f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(AiBrands.argbOn(brand))
-            background = AiBrands.badge(brand, dp(34), dp(11))
-            gravity = android.view.Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
-        })
+        val box = android.widget.FrameLayout(this).apply {
+            background = AiBrands.badge(brand, dp(36), dp(12))
+            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+        }
+        if (brand.icon != 0) {
+            box.addView(android.widget.ImageView(this).apply {
+                setImageResource(brand.icon)
+                setColorFilter(android.graphics.Color.WHITE)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            })
+        } else {
+            box.addView(TextView(this).apply {
+                text = brand.mark
+                textSize = 11f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(AiBrands.argbOn(brand))
+                gravity = android.view.Gravity.CENTER
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            })
+        }
+        row.addView(box)
 
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -156,7 +175,7 @@ class CollabActivity : BaseActivity() {
 
     private fun edit(p: Participant?, order: Int) {
         val members = CollabStore.list(this)
-        val editing = p ?: Participant(role = "dev")
+        val editing = p ?: Participant(role = "exec")
         val profiles = AiProfileStore.all()
 
         val roleNames = CollabRoles.all.map { it.second }.toTypedArray()

@@ -50,7 +50,9 @@ class ChatAdapter(
     }
 
     class AiHolder(v: View) : RecyclerView.ViewHolder(v) {
+        val avatarBox: android.widget.FrameLayout = v.findViewById(R.id.avatarBox)
         val avatar: TextView = v.findViewById(R.id.txtAvatar)
+        val brandIcon: ImageView = v.findViewById(R.id.imgBrand)
         val author: TextView = v.findViewById(R.id.txtAuthor)
         val text: TextView = v.findViewById(R.id.txtAi)
         val artifacts: android.widget.LinearLayout = v.findViewById(R.id.artifactRow)
@@ -116,10 +118,18 @@ class ChatAdapter(
                     .firstOrNull { it.key == m.brand }
                     ?: com.aibrowser.app.data.AiBrands.all.last()
                 holder.avatar.text = brand.mark
-                holder.avatar.background = com.aibrowser.app.data.AiBrands.badge(
-                    brand, ctx.dp(24), ctx.dp(8)
+                holder.avatarBox.background = com.aibrowser.app.data.AiBrands.badge(
+                    brand, ctx.dp(26), ctx.dp(9)
                 )
                 holder.avatar.setTextColor(com.aibrowser.app.data.AiBrands.argbOn(brand))
+                if (brand.icon != 0) {
+                    holder.brandIcon.setImageResource(brand.icon)
+                    holder.brandIcon.visibility = View.VISIBLE
+                    holder.avatar.visibility = View.GONE
+                } else {
+                    holder.brandIcon.visibility = View.GONE
+                    holder.avatar.visibility = View.VISIBLE
+                }
                 holder.avatar.visibility =
                     if (prev is ChatItem.Assistant) View.INVISIBLE else View.VISIBLE
 
