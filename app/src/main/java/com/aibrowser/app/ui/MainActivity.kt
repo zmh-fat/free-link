@@ -30,6 +30,7 @@ import com.aibrowser.app.ai.Tools
 import com.aibrowser.app.ai.ChatStore
 import com.aibrowser.app.data.CandyPresets
 import com.aibrowser.app.data.ChatMode
+import com.aibrowser.app.data.CollabStore
 import com.aibrowser.app.data.CreditsStore
 import com.aibrowser.app.data.Settings
 import com.aibrowser.app.databinding.ActivityMainBinding
@@ -201,6 +202,28 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         if (text.isEmpty()) return
         pendingImageDesc = null
         startPage.setAttachment(null)
+
+        // 协作模式：按成员顺序依次发言
+        if (CollabStore.isEnabled(this)) {
+            val members = CollabStore.enabledMembers(this)
+            if (members.isNotEmpty()) {
+                ChatController.sendMulti(
+                    userText = text,
+                    members = members,
+                    profileOf = { p ->
+                        if (p.profileId.isBlank()) AiProfileStore.active()
+                        else AiProfileStore.all().firstOrNull { it.id == p.profileId }
+                            ?: AiProfileStore.active()
+                    },
+                    tools = buildTools(),
+                    confirmer = toolConfirmer(),
+                    systemProvider = { buildSystemPrompt() },
+                    hiddenContext = hidden.orEmpty()
+                )
+                return
+            }
+        }
+
         ChatController.send(
             userText = text,
             tools = buildTools(),
@@ -255,6 +278,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     fun openFiles() = startActivity(Intent(this, FilesActivity::class.java))
 
     fun openAutomation() = startActivity(Intent(this, AutomationActivity::class.java))
+
+    fun openCollab() = startActivity(Intent(this, CollabActivity::class.java))
 
     // ------------------------------------------------------------------ 看图
 

@@ -50,7 +50,8 @@ class ChatAdapter(
     }
 
     class AiHolder(v: View) : RecyclerView.ViewHolder(v) {
-        val avatar: ImageView = v.findViewById(R.id.imgAvatar)
+        val avatar: TextView = v.findViewById(R.id.txtAvatar)
+        val author: TextView = v.findViewById(R.id.txtAuthor)
         val text: TextView = v.findViewById(R.id.txtAi)
         val artifacts: android.widget.LinearLayout = v.findViewById(R.id.artifactRow)
         val meta: TextView = v.findViewById(R.id.txtMeta)
@@ -111,8 +112,25 @@ class ChatAdapter(
                 // 连续多条 AI 消息只在第一条上显示头像，视觉上更干净
                 holder.text.setTextIsSelectable(false)
                 val prev = items.getOrNull(position - 1)
+                val brand = com.aibrowser.app.data.AiBrands.all
+                    .firstOrNull { it.key == m.brand }
+                    ?: com.aibrowser.app.data.AiBrands.all.last()
+                holder.avatar.text = brand.mark
+                holder.avatar.background = com.aibrowser.app.data.AiBrands.badge(
+                    brand, ctx.dp(24), ctx.dp(8)
+                )
+                holder.avatar.setTextColor(com.aibrowser.app.data.AiBrands.argbOn(brand))
                 holder.avatar.visibility =
                     if (prev is ChatItem.Assistant) View.INVISIBLE else View.VISIBLE
+
+                // 协作模式下标出是谁在说话
+                if (m.author.isBlank()) {
+                    holder.author.visibility = View.GONE
+                } else {
+                    holder.author.visibility = View.VISIBLE
+                    holder.author.text = m.author + " · " + brand.name
+                    holder.author.setTextColor(brand.color)
+                }
 
                 // 「AI 思考 N 秒」：纯文字 + 闪烁点，不解析 Markdown，也不挂按钮
                 if (m.thinking) {

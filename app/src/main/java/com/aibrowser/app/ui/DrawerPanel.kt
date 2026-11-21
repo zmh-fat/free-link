@@ -105,6 +105,7 @@ class DrawerPanel(
         action(R.drawable.ic_cloud, "云空间（NAS）", R.color.brand_primary) { host.openCloud() }
         action(R.drawable.ic_desktop, "连接电脑工作台", R.color.brand_primary) { host.openDesktopWorkbench() }
         action(R.drawable.ic_bolt, "自动化（定时 / 机器人）", R.color.brand_primary) { host.openAutomation() }
+        action(R.drawable.ic_apps, "多 AI 协作", R.color.brand_primary) { host.openCollab() }
 
         section("AI")
         action(R.drawable.ic_key, "AI 接口配置", R.color.on_surface_variant) { host.openAiProfiles() }

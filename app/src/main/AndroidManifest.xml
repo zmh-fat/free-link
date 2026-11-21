@@ -154,6 +154,11 @@
             android:label="预览" />
 
         <activity
+            android:name=".ui.CollabActivity"
+            android:exported="false"
+            android:label="多 AI 协作" />
+
+        <activity
             android:name=".ui.AutomationActivity"
             android:exported="false"
             android:label="自动化" />

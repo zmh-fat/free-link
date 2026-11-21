@@ -25,7 +25,11 @@ sealed class ChatItem {
         /** 底部那行小字：模型 + Credits / tokens */
         var meta: String = "",
         /** 等待首个字时的「AI 思考 N 秒」占位 */
-        var thinking: Boolean = false
+        var thinking: Boolean = false,
+        /** 多 AI 协作时，这句话是谁说的 */
+        var author: String = "",
+        /** 品牌 key，用来画对应图标 */
+        var brand: String = ""
     ) : ChatItem()
 
     class ToolUse(
@@ -385,6 +389,11 @@ object ChatController {
     // ------------------------------------------------------------------ Agent 回调
 
     private var thinkingKey: String? = null
+    /** 当前正在发言的成员（协作模式用） */
+    private var currentAuthor: String = ""
+    private var currentBrand: String = ""
+    /** 上一轮的完整回答，供协作模式串上下文 */
+    private var lastAnswer: String = ""
     private val listener = object : AgentListener {
 
         private var assistantKey: String? = null
@@ -416,7 +425,10 @@ object ChatController {
             dropThinking()
             val key = assistantKey
             if (key == null) {
-                val item = ChatItem.Assistant(nextKey(), text, true)
+                val item = ChatItem.Assistant(
+            nextKey(), text, true,
+            author = currentAuthor, brand = currentBrand
+        )
                 assistantKey = item.key
                 _items.add(item)
                 notifyInsert(_items.size - 1)
@@ -453,6 +465,7 @@ object ChatController {
 
         override fun onAssistantEnd(fullText: String) {
             dropThinking()
+            if (fullText.isNotBlank()) lastAnswer = fullText
             if (fullText.isNotBlank()) lastTurnAnswerChars = fullText.length
             // 内置 Candy AI 按次扣 Credits（本地台账）
             val activeProfile = AiProfileStore.active()
@@ -478,7 +491,12 @@ object ChatController {
                     }
                 }
             } else if (fullText.isNotBlank()) {
-                addItem(ChatItem.Assistant(nextKey(), fullText, false, meta))
+                addItem(
+                    ChatItem.Assistant(
+                        nextKey(), fullText, false, meta,
+                        author = currentAuthor, brand = currentBrand
+                    )
+                )
             }
             assistantKey = null
             toolKey = null
@@ -628,7 +646,8 @@ object ChatController {
         dropThinking()
         val key = nextKey()
         thinkingKey = key
-        addItem(ChatItem.Assistant(key, "AI 思考 0 秒", true, "", true))
+        val who = if (currentAuthor.isBlank()) "AI" else currentAuthor
+        addItem(ChatItem.Assistant(key, "$who 思考 0 秒", true, "", true))
         scope.launch {
             var secs = 0
             while (true) {
@@ -638,7 +657,8 @@ object ChatController {
                 if (i < 0) break
                 val item = _items.getOrNull(i) as? ChatItem.Assistant ?: break
                 if (!item.thinking) break
-                item.text = "AI 思考 $secs 秒"
+                val who = if (currentAuthor.isBlank()) "AI" else currentAuthor
+                item.text = "$who 思考 $secs 秒"
                 notifyChange(i)
             }
         }
@@ -651,6 +671,97 @@ object ChatController {
         if (i >= 0) {
             _items.removeAt(i)
             notifyReset()
+        }
+    }
+
+
+    /**
+     * 多 AI 协作：按成员顺序依次发言，后一个人能看到前面所有人说过的话。
+     *
+     * 每个成员用自己的接口和职位提示词，所以可以是「经理用 A 家的模型，
+     * 开发用 B 家的，测试用 C 家的」。
+     */
+    fun sendMulti(
+        userText: String,
+        members: List<com.aibrowser.app.data.Participant>,
+        profileOf: (com.aibrowser.app.data.Participant) -> com.aibrowser.app.ai.AiProfile?,
+        tools: Tools,
+        confirmer: ToolConfirmer,
+        systemProvider: () -> String,
+        hiddenContext: String = ""
+    ) {
+        val text = userText.trim()
+        if (text.isEmpty() || busy) return
+
+        val usable = members.mapNotNull { p -> profileOf(p)?.let { p to it } }
+        if (usable.isEmpty()) {
+            addItem(ChatItem.Note(nextKey(), "协作小组里没有可用的接口，请先去「多 AI 协作」配置。", true))
+            return
+        }
+
+        lastTurnWasUrlOpen = false
+        lastTurnOpenedUrl = false
+        lastTurnAnswerChars = 0
+
+        addItem(ChatItem.User(nextKey(), text))
+        val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
+        val history = arrayListOf(ApiMessage(role = "user", content = payload))
+        persist()
+
+        running = scope.launch {
+            setBusy(true)
+            for ((p, profile) in usable) {
+                currentAuthor = p.displayName()
+                currentBrand = com.aibrowser.app.data.AiBrands.of(profile.model, profile.baseUrl).key
+                lastAnswer = ""
+                setStatus(p.displayName() + "（" + p.roleLabel() + "）正在回答…")
+                startThinking()
+
+                val sys = buildString {
+                    append(systemProvider())
+                    append("\n\n## 你在协作小组里的身份\n")
+                    append("你是「").append(p.displayName()).append("」，职位是")
+                    append(p.roleLabel()).append("。\n")
+                    append(com.aibrowser.app.data.CollabRoles.prompt(p.role)).append("\n")
+                    append("- 前面几位同事的发言都在对话里，请接着他们说，不要重复已经说过的内容。")
+                }
+                val msgs = ArrayList<ApiMessage>()
+                msgs.add(ApiMessage(role = "system", content = sys))
+                msgs.addAll(history)
+
+                try {
+                    AgentEngine(tools, confirmer, listener).run(profile, msgs)
+                } catch (e: CancellationException) {
+                    dropThinking()
+                    break
+                } catch (e: Throwable) {
+                    Log.e(TAG, "成员 " + p.displayName() + " 回答失败", e)
+                    dropThinking()
+                    addItem(
+                        ChatItem.Note(
+                            nextKey(),
+                            p.displayName() + " 没能回答：" + (e.message ?: "未知错误"),
+                            true
+                        )
+                    )
+                    continue
+                }
+                dropThinking()
+                if (lastAnswer.isNotBlank()) {
+                    history.add(
+                        ApiMessage(
+                            role = "assistant",
+                            content = "【" + p.displayName() + "·" + p.roleLabel() + "】" + lastAnswer
+                        )
+                    )
+                }
+            }
+            currentAuthor = ""
+            currentBrand = ""
+            dropThinking()
+            setBusy(false)
+            setStatus("")
+            persist()
         }
     }
 
