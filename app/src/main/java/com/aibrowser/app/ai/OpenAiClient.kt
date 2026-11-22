@@ -49,7 +49,7 @@ class OpenAiClient(private val profile: AiProfile) {
     }
 
     private val http: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)
         .readTimeout(profile.timeoutSec.coerceIn(20, 900).toLong(), TimeUnit.SECONDS)
         .callTimeout(0, TimeUnit.MILLISECONDS)

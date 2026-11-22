@@ -379,6 +379,9 @@ object ChatController {
 
     // ------------------------------------------------------------------ 内部工具
 
+    /** 给界面算用量用的一份快照。 */
+    fun itemsSnapshot(): List<ChatItem> = _items.toList()
+
     private fun addItem(item: ChatItem) {
         _items.add(item)
         notifyInsert(_items.size - 1)
@@ -680,7 +683,11 @@ object ChatController {
                 val item = _items.getOrNull(i) as? ChatItem.Assistant ?: break
                 if (!item.thinking) break
                 val who = if (currentAuthor.isBlank()) "AI" else currentAuthor
-                item.text = "$who 思考 $secs 秒"
+                item.text = if (secs >= 20) {
+                    "$who 仍在等待（${secs}s）· 该接口可能无法直连，建议换中转或换模型"
+                } else {
+                    "$who 思考 $secs 秒"
+                }
                 notifyChange(i)
             }
         }

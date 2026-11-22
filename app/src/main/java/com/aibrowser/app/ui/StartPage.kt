@@ -85,6 +85,7 @@ class StartPage(
         // 左上角只负责历史对话；抽屉挪到长按
         setupScrollTools()
         setupReasoning()
+        b.btnUsage.setOnClickListener { showUsage() }
         pickGreeting()
         b.btnStartDrawer.setOnClickListener { host.showChatHistory() }
         b.btnStartDrawer.setOnLongClickListener {
@@ -320,6 +321,42 @@ class StartPage(
             com.aibrowser.app.data.ReasoningPref.set(host, lv)
             host.toast("推理强度：" + com.aibrowser.app.data.ReasoningPref.label(lv))
         }
+    }
+
+
+    /** 用量 / 余额面板。 */
+    private fun showUsage() {
+        val ap = com.aibrowser.app.ai.AiProfileStore.active()
+        val items = com.aibrowser.app.ai.ChatController.itemsSnapshot()
+        var chars = 0
+        items.forEach {
+            when (it) {
+                is com.aibrowser.app.ai.ChatItem.User -> chars += it.text.length
+                is com.aibrowser.app.ai.ChatItem.Assistant -> chars += it.text.length
+                else -> Unit
+            }
+        }
+        val tokens = (chars / 2.5).toInt()
+        val level = com.aibrowser.app.data.ReasoningPref.level(host)
+        val sb = StringBuilder()
+        sb.append("接口：").append(ap?.name ?: "未配置").append("\n")
+        sb.append("模型：").append(ap?.model ?: "-").append("\n")
+        sb.append("推理强度：").append(com.aibrowser.app.data.ReasoningPref.label(level)).append("\n\n")
+        sb.append("本次会话：").append(items.size).append(" 条消息\n")
+        sb.append("上下文约：").append(chars).append(" 字 ≈ ").append(tokens).append(" tokens\n")
+        if (com.aibrowser.app.data.CandyPresets.isCandy(ap?.name)) {
+            sb.append("\n剩余 Credits：")
+                .append(com.aibrowser.app.data.CreditsStore.balance(host)).append("\n")
+            sb.append("已用 Credits：")
+                .append(com.aibrowser.app.data.CreditsStore.used(host)).append("\n")
+        } else {
+            sb.append("\n自定义接口：实际用量以服务商账单为准\n")
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(host)
+            .setTitle("用量与余额")
+            .setMessage(sb.toString())
+            .setPositiveButton("知道了", null)
+            .show()
     }
 
 }

@@ -135,15 +135,14 @@ class ChatAdapter(
                 holder.avatar.text = brand.mark
                 holder.avatar.setTextColor(com.aibrowser.app.data.AiBrands.argbOn(brand))
                 if (brand.image != 0) {
-                    // 用户自备的彩色图标：不 tint、不盖底色，裁成圆角
-                    holder.avatarBox.background = androidx.core.content.ContextCompat.getDrawable(
-                        ctx, R.drawable.bg_avatar_ai
-                    )
-                    holder.avatarBox.clipToOutline = true
+                    // 彩色图标：不 tint、不盖底色、不做 outline 裁剪
+                    // （之前用 clipToOutline + 圆角背景，某些机型上 outline 为空会把图整块裁没）
+                    holder.avatarBox.background = null
+                    holder.avatarBox.clipToOutline = false
                     holder.brandIcon.imageTintList = null
                     holder.brandIcon.setImageResource(brand.image)
                     holder.brandIcon.setPadding(0, 0, 0, 0)
-                    holder.brandIcon.scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                    holder.brandIcon.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                     holder.brandIcon.visibility = View.VISIBLE
                     holder.avatar.visibility = View.GONE
                 } else if (brand.icon != 0) {
@@ -170,6 +169,14 @@ class ChatAdapter(
                 // 不同 AI 连续发言时各自显示自己的头像
                 val sameAuthor = (prev as? ChatItem.Assistant)?.author == m.author
                 holder.avatarBox.visibility = if (sameAuthor) View.INVISIBLE else View.VISIBLE
+                holder.avatarBox.setOnLongClickListener {
+                    android.widget.Toast.makeText(
+                        ctx,
+                        "品牌=" + m.brand + " / 解析=" + brand.name + " / 作者=" + m.author,
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                    true
+                }
 
                 holder.time.text = m.time
                 // 协作模式下标出是谁在说话
