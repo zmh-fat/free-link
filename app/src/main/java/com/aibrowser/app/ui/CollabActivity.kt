@@ -297,6 +297,29 @@ class CollabActivity : BaseActivity() {
             isClickable = true
         }
         box.addView(modelRow)
+
+        // 图标：中转接口识别不出品牌时，手动指定
+        val iconRow = TextView(this).apply {
+            text = "图标：" + editing.iconKey.ifBlank { "自动识别" }
+            textSize = 14f
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+            isClickable = true
+        }
+        box.addView(iconRow)
+        iconRow.setOnClickListener {
+            val brands = AiBrands.all
+            val labels: Array<String> =
+                (listOf("自动识别") + brands.map { it.name }).toTypedArray()
+            val checked = brands.indexOfFirst { it.key == editing.iconKey } + 1
+            MaterialAlertDialogBuilder(this)
+                .setTitle("选择图标")
+                .setSingleChoiceItems(labels, checked.coerceAtLeast(0)) { d, which ->
+                    editing.iconKey = if (which == 0) "" else brands[which - 1].key
+                    iconRow.text = "图标：" + editing.iconKey.ifBlank { "自动识别" }
+                    d.dismiss()
+                }
+                .show()
+        }
         modelRow.setOnClickListener {
             val input = EditText(this).apply {
                 setText(editing.model)

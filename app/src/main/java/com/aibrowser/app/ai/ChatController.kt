@@ -793,8 +793,11 @@ object ChatController {
             // ---- 第一轮：同一个问题，同时发给每个人，各自独立回答 ----
             for ((p, profile) in usable) {
                 currentAuthor = p.displayName()
-                currentBrand = profile.iconKey
-                    ?: com.aibrowser.app.data.AiBrands.of(profile.model, profile.baseUrl).key
+                currentBrand = when {
+                    p.iconKey.isNotBlank() -> p.iconKey
+                    !profile.iconKey.isNullOrBlank() -> profile.iconKey!!
+                    else -> com.aibrowser.app.data.AiBrands.of(profile.model, profile.baseUrl).key
+                }
                 lastAnswer = ""
                 setStatus(p.displayName() + "（" + p.roleLabel() + "）正在回答…")
                 startThinking()

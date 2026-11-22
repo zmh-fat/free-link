@@ -21,6 +21,8 @@ data class Participant(
     var profileId: String = "",
     /** 只覆盖模型名（同一个接口换模型）；空表示用接口自带的 */
     var model: String = "",
+    /** 手动指定头像图标（品牌 key）；空表示按模型自动判断 */
+    var iconKey: String = "",
     var enabled: Boolean = true
 ) {
     fun displayName(): String = name.ifBlank { CollabRoles.label(role) }
@@ -109,6 +111,7 @@ object CollabStore {
                         role = CollabRoles.migrateRole(o.optString("role", "exec")),
                         profileId = o.optString("profileId"),
                     model = o.optString("model"),
+                    iconKey = o.optString("iconKey"),
                         enabled = o.optBoolean("enabled", true)
                     )
                 )
@@ -127,6 +130,7 @@ object CollabStore {
                     .put("role", p.role)
                     .put("profileId", p.profileId)
                     .put("model", p.model)
+                    .put("iconKey", p.iconKey)
                     .put("enabled", p.enabled)
             )
         }
