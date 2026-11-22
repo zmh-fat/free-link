@@ -43,6 +43,9 @@ sealed class ChatItem {
         val time: String = nowTime()
     ) : ChatItem()
 
+    /** 本轮生成/修改的文件清单 */
+    class Files(override val key: String, val paths: List<String>) : ChatItem()
+
     class ToolUse(
         override val key: String,
         val toolName: String,
@@ -318,6 +321,7 @@ object ChatController {
         lastTurnWasUrlOpen = urlOpenMode
         lastTurnOpenedUrl = false
         lastTurnAnswerChars = 0
+        filesThisTurn.clear()
 
         addItem(ChatItem.User(nextKey(), text))
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
@@ -362,6 +366,7 @@ object ChatController {
             }
 
             dropThinking()
+            flushFiles()
             setBusy(false)
             setStatus("")
             persist()
@@ -381,6 +386,13 @@ object ChatController {
 
     /** 给界面算用量用的一份快照。 */
     fun itemsSnapshot(): List<ChatItem> = _items.toList()
+
+    /** 本轮写过文件就追加一张卡片，点开能预览。 */
+    private fun flushFiles() {
+        if (filesThisTurn.isEmpty()) return
+        addItem(ChatItem.Files(nextKey(), filesThisTurn.toList()))
+        filesThisTurn.clear()
+    }
 
     private fun addItem(item: ChatItem) {
         _items.add(item)
@@ -409,6 +421,8 @@ object ChatController {
     // ------------------------------------------------------------------ Agent 回调
 
     private var thinkingKey: String? = null
+    /** 本轮写过的文件（file_write / file_mkdir） */
+    private val filesThisTurn = ArrayList<String>()
     /** 当前正在发言的成员（协作模式用） */
     private var currentAuthor: String = ""
     private var currentBrand: String = ""
@@ -523,6 +537,10 @@ object ChatController {
         }
 
         override fun onToolStart(tool: AiTool, args: JSONObject) {
+            if (tool.name == "file_write" || tool.name == "file_mkdir") {
+                val path = args.optString("path").trim()
+                if (path.isNotEmpty() && !filesThisTurn.contains(path)) filesThisTurn.add(path)
+            }
             val summary = tool.describe(args)
             val item = ChatItem.ToolUse(
                 key = nextKey(),
@@ -760,6 +778,7 @@ object ChatController {
         lastTurnWasUrlOpen = false
         lastTurnOpenedUrl = false
         lastTurnAnswerChars = 0
+        filesThisTurn.clear()
 
         // 先把历史抓下来（此时还没插入本轮消息）
         val prior = buildHistoryMessages()
@@ -860,6 +879,7 @@ object ChatController {
             currentAuthor = ""
             currentBrand = ""
             dropThinking()
+            flushFiles()
             setBusy(false)
             setStatus("")
             persist()

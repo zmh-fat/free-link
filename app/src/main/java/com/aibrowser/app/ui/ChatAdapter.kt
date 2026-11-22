@@ -28,6 +28,7 @@ class ChatAdapter(
         private const val TYPE_AI = 1
         private const val TYPE_TOOL = 2
         private const val TYPE_NOTE = 3
+private const val TYPE_FILES = 4
     }
 
     private val items: List<ChatItem> get() = ChatController.items
@@ -65,6 +66,11 @@ class ChatAdapter(
         val btnSelect: TextView = v.findViewById(R.id.btnSelect)
     }
 
+    class FilesHolder(v: View) : RecyclerView.ViewHolder(v) {
+        val row: android.widget.LinearLayout = v.findViewById(R.id.fileRow)
+        val header: TextView = v.findViewById(R.id.txtFilesHeader)
+    }
+
     class ToolHolder(v: View) : RecyclerView.ViewHolder(v) {
         val card: View = v.findViewById(R.id.toolCard)
         val icon: ImageView = v.findViewById(R.id.imgToolState)
@@ -84,6 +90,7 @@ class ChatAdapter(
         is ChatItem.User -> TYPE_USER
         is ChatItem.Assistant -> TYPE_AI
         is ChatItem.ToolUse -> TYPE_TOOL
+        is ChatItem.Files -> TYPE_FILES
         else -> TYPE_NOTE
     }
 
@@ -92,6 +99,9 @@ class ChatAdapter(
         return when (viewType) {
             TYPE_USER -> UserHolder(inflater.inflate(R.layout.item_chat_user, parent, false))
             TYPE_AI -> AiHolder(inflater.inflate(R.layout.item_chat_ai, parent, false))
+            TYPE_FILES -> FilesHolder(
+                inflater.inflate(R.layout.item_chat_files, parent, false)
+            )
             TYPE_TOOL -> ToolHolder(inflater.inflate(R.layout.item_chat_tool, parent, false))
             else -> NoteHolder(inflater.inflate(R.layout.item_chat_note, parent, false))
         }
@@ -167,8 +177,12 @@ class ChatAdapter(
                 }
                 // 只有「上一条是同一个人说的」才隐藏头像；
                 // 不同 AI 连续发言时各自显示自己的头像
+                // 单聊里同一人连续发言可以省头像；
+                // 协作模式下每条都必须显示，否则看起来像「图标没加载」
                 val sameAuthor = (prev as? ChatItem.Assistant)?.author == m.author
-                holder.avatarBox.visibility = if (sameAuthor) View.INVISIBLE else View.VISIBLE
+                val forceShow = m.author.isNotBlank()
+                holder.avatarBox.visibility =
+                    if (sameAuthor && !forceShow) View.INVISIBLE else View.VISIBLE
                 holder.avatarBox.setOnLongClickListener {
                     android.widget.Toast.makeText(
                         ctx,
@@ -279,6 +293,23 @@ class ChatAdapter(
                         }
                         holder.artifacts.addView(chip)
                     }
+                }
+            }
+
+            is FilesHolder -> {
+                val m = item as? ChatItem.Files ?: return
+                holder.row.removeAllViews()
+                holder.header.text = "本轮生成的文件 · " + m.paths.size + " 个"
+                m.paths.forEach { path ->
+                    val tv = TextView(ctx).apply {
+                        text = "📄 " + path
+                        textSize = 13f
+                        setTextColor(ctx.brandColor())
+                        setPadding(0, ctx.dp(7), 0, ctx.dp(7))
+                        isClickable = true
+                        setOnClickListener { FilePreview.start(ctx, path) }
+                    }
+                    holder.row.addView(tv)
                 }
             }
 

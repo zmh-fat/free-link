@@ -268,6 +268,22 @@ class StartPage(
         }
     }
 
+    private var followScheduled = false
+
+    /**
+     * 流式输出时的跟随：每帧最多执行一次，且用瞬时滚动。
+     * 之前每来一个 token 就调一次 smoothScroll，动画互相打断，看起来就是上下横跳。
+     */
+    private fun followBottom() {
+        if (followScheduled) return
+        followScheduled = true
+        b.messageList.post {
+            followScheduled = false
+            val n = chatAdapter.itemCount
+            if (n > 0) runCatching { b.messageList.scrollToPosition(n - 1) }
+        }
+    }
+
     // ------------------------------------------------------------------ ChatObserver
 
     override fun onItemsReset() {
@@ -283,8 +299,8 @@ class StartPage(
 
     override fun onItemChanged(index: Int) {
         if (b.messageList.visibility != View.VISIBLE) syncState()
-        // 正在生成的那条在末尾，跟着往下滚
-        if (index >= chatAdapter.itemCount - 1) scrollToBottom()
+        // 正在生成的那条在末尾才跟随；用瞬时滚动，避免和 smoothScroll 打架
+        if (index >= chatAdapter.itemCount - 1) followBottom()
     }
 
     override fun onBusyChanged(busy: Boolean) = Unit
