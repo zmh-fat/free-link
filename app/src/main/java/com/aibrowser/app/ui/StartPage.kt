@@ -295,26 +295,30 @@ class StartPage(
     /** 每次新会话随机抽一句问候。 */
     private fun pickGreeting() {
         runCatching {
+            val hour = java.util.Calendar.getInstance()
+                .get(java.util.Calendar.HOUR_OF_DAY)
+            val prefix = when (hour) {
+                in 5..10 -> "早上好"
+                in 11..13 -> "中午好"
+                in 14..17 -> "下午好"
+                else -> "晚上好"
+            }
             val arr = host.resources.getStringArray(com.aibrowser.app.R.array.greetings)
-            if (arr.isNotEmpty()) b.txtGreeting.text = arr.random()
+            if (arr.isNotEmpty()) {
+                // 文案本身以「你好，」开头，换掉前缀
+                val tail = arr.random().removePrefix("你好，")
+                b.txtGreeting.text = prefix + "，" + tail
+            }
         }
     }
 
     /** 推理强度滑块：0 关 / 1 标准 / 2 深度。 */
     private fun setupReasoning() {
         val level = com.aibrowser.app.data.ReasoningPref.level(host)
-        b.sliderReason.value = level.toFloat()
-        b.txtReasonValue.text = com.aibrowser.app.data.ReasoningPref.label(level)
-        b.sliderReason.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser) return@addOnChangeListener
-            val lv = value.toInt()
+        b.pickerReason.level = level
+        b.pickerReason.onLevelChange = { lv ->
             com.aibrowser.app.data.ReasoningPref.set(host, lv)
-            b.txtReasonValue.text = com.aibrowser.app.data.ReasoningPref.label(lv)
-            // GPT 式的小回弹
-            b.txtReasonValue.animate().scaleX(1.18f).scaleY(1.18f).setDuration(90)
-                .withEndAction {
-                    b.txtReasonValue.animate().scaleX(1f).scaleY(1f).setDuration(180).start()
-                }.start()
+            host.toast("推理强度：" + com.aibrowser.app.data.ReasoningPref.label(lv))
         }
     }
 

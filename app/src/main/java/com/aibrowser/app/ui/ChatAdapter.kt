@@ -118,9 +118,13 @@ class ChatAdapter(
                 // 连续多条 AI 消息只在第一条上显示头像，视觉上更干净
                 holder.text.setTextIsSelectable(false)
                 val prev = items.getOrNull(position - 1)
-                val brand = com.aibrowser.app.data.AiBrands.all
-                    .firstOrNull { it.key == m.brand }
-                    ?: com.aibrowser.app.data.AiBrands.all.last()
+                // 找不到就用「当前接口」的品牌兜底，别直接掉到通用图标
+                val brand = com.aibrowser.app.data.AiBrands.byKey(m.brand)
+                    ?: run {
+                        val ap = com.aibrowser.app.ai.AiProfileStore.active()
+                        com.aibrowser.app.data.AiBrands.byKey(ap?.iconKey)
+                            ?: com.aibrowser.app.data.AiBrands.of(ap?.model, ap?.baseUrl)
+                    }
                 // 复用前先复位，避免上一个 holder 的图标/底色残留在这一条上
                 holder.brandIcon.imageTintList = null
                 holder.brandIcon.setPadding(0, 0, 0, 0)

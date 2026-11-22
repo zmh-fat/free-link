@@ -232,21 +232,22 @@
             app:tint="@color/chip_selected_text" />
     </LinearLayout>
 
-    <!-- 推理强度：圆角胶囊 + GPT 式滑块 -->
+    <!-- 推理强度：圆角胶囊 + 自绘三段滑块 -->
     <LinearLayout
         android:id="@+id/reasonRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="6dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="8dp"
         android:background="@drawable/bg_mode_chip"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="2dp">
+        android:paddingStart="14dp"
+        android:paddingTop="7dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="7dp">
 
         <TextView
             android:id="@+id/txtReasonLabel"
@@ -256,29 +257,12 @@
             android:textColor="@color/chip_selected_text"
             android:textSize="11.5sp" />
 
-        <com.google.android.material.slider.Slider
-            android:id="@+id/sliderReason"
+        <com.aibrowser.app.ui.ReasonPicker
+            android:id="@+id/pickerReason"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:stepSize="1"
-            android:value="1"
-            android:valueFrom="0"
-            android:valueTo="2"
-            app:labelBehavior="gone"
-            app:thumbRadius="9dp"
-            app:trackHeight="4dp" />
-
-        <TextView
-            android:id="@+id/txtReasonValue"
-            android:layout_width="40dp"
-            android:layout_height="wrap_content"
-            android:gravity="end"
-            android:text="标准"
-            android:textColor="?attr/brandColor"
-            android:textSize="11.5sp"
-            android:textStyle="bold" />
+            android:layout_height="32dp"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1" />
     </LinearLayout>
 
     <!-- 底部固定：提示 + 大输入框 -->

@@ -66,6 +66,8 @@ object AiBrands {
         }
     }
 
+    fun byKey(key: String?): AiBrand? = all.firstOrNull { it.key == key }
+
     fun forModel(model: String?): AiBrand = of(model, null)
 
     /** 圆形/圆角徽章。 */
