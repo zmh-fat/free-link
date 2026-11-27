@@ -84,6 +84,7 @@ class StartPage(
 
         // 左上角只负责历史对话；抽屉挪到长按
         setupScrollTools()
+        b.modelChip.setOnClickListener { host.showProfilePicker() }
         setupReasoning()
         b.btnUsage.setOnClickListener { showUsage() }
         pickGreeting()
@@ -157,7 +158,12 @@ class StartPage(
             b.txtCollabBar.visibility = android.view.View.GONE
         }
         val ap = AiProfileStore.active()
-        input.setModelLabel(if (ap == null) "未配置" else shortName(ap.name))
+        // 这里显示「模型名」而不是接口配置名：用户关心的是在用哪个模型
+        b.modelText.text = when {
+            ap == null -> "未配置"
+            ap.model.isNotBlank() -> ap.model.trim()
+            else -> shortName(ap.name)
+        }
     }
 
     /** 标签位置窄，长名字截一下。 */

@@ -18,33 +18,6 @@
     android:paddingBottom="5dp">
 
     <LinearLayout
-        android:id="@+id/modelChip"
-        android:layout_width="wrap_content"
-        android:layout_height="34dp"
-        android:layout_marginBottom="3dp"
-        android:layout_marginEnd="4dp"
-        android:background="@drawable/bg_mode_chip"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="9dp"
-        android:paddingEnd="9dp">
-
-        <TextView
-            android:id="@+id/modelText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxWidth="86dp"
-            android:maxLines="1"
-            android:text="模型"
-            android:textColor="@color/chip_selected_text"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <LinearLayout
         android:id="@+id/modeChip"
         android:layout_width="wrap_content"
         android:layout_height="34dp"

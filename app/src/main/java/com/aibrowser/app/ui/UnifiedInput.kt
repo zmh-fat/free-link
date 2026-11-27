@@ -25,7 +25,6 @@ class UnifiedInput(
     fun init() {
         b.btnSubmit.setOnClickListener { submit() }
         b.modeChip.setOnClickListener { host.showModePicker() }
-        b.modelChip.setOnClickListener { host.showProfilePicker() }
         b.btnPhoto.setOnClickListener { host.pickImageForAi() }
 
         b.inputField.setOnEditorActionListener { _, actionId, _ ->
@@ -86,10 +85,6 @@ class UnifiedInput(
         b.modeText.text = label
     }
 
-    /** 刷新左侧的模型标签（显示接口配置的名字）。 */
-    fun setModelLabel(label: String) {
-        b.modelText.text = label
-    }
 
     fun setInputEnabled(enabled: Boolean) {
         b.inputField.isEnabled = enabled

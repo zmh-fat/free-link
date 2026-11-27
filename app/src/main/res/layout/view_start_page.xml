@@ -145,8 +145,16 @@
                 android:id="@+id/txtGreeting"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:lineSpacingExtra="4dp"
+                android:layout_marginTop="6dp"
+                android:autoSizeMaxTextSize="27sp"
+                android:autoSizeMinTextSize="16sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:lineSpacingExtra="6dp"
+                android:maxLines="3"
                 android:text="@string/start_headline"
+                android:textAlignment="center"
                 android:textColor="@color/on_surface"
                 android:textSize="26sp"
                 android:textStyle="bold" />
@@ -242,6 +250,33 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <!-- 换模型：圆角按钮，显示当前模型名 -->
+        <LinearLayout
+            android:id="@+id/modelChip"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_mode_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp">
+
+            <TextView
+                android:id="@+id/modelText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxWidth="72dp"
+                android:maxLines="1"
+                android:text="模型"
+                android:textColor="@color/chip_selected_text"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <LinearLayout
             android:id="@+id/reasonRow"
             android:layout_width="wrap_content"
@@ -262,7 +297,7 @@
 
             <com.aibrowser.app.ui.ReasonPicker
                 android:id="@+id/pickerReason"
-                android:layout_width="128dp"
+                android:layout_width="84dp"
                 android:layout_height="26dp"
                 android:layout_marginStart="6dp" />
         </LinearLayout>
@@ -280,7 +315,7 @@
             android:gravity="center"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:text="用量 · 余额"
+            android:text="用量"
             android:textColor="@color/chip_selected_text"
             android:textSize="11sp" />
     </LinearLayout>
