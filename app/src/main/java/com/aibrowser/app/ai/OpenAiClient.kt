@@ -67,7 +67,10 @@ class OpenAiClient(private val profile: AiProfile) {
     ): JSONObject {
         val body = JSONObject()
         body.put("model", modelOverride ?: profile.model)
-        body.put("temperature", profile.temperature)
+        // 某些模型不接受 temperature（如 Claude Opus 5.5 的兼容层），按配置省略
+        if (!profile.omitTemperature) {
+            body.put("temperature", profile.temperature)
+        }
         if (profile.maxTokens > 0) body.put("max_tokens", profile.maxTokens)
         body.put("stream", stream)
 

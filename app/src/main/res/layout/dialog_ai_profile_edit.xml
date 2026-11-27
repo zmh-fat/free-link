@@ -177,6 +177,13 @@
             android:layout_height="wrap_content"
             android:text="该接口支持工具调用（function calling）" />
 
+        <!-- 有些模型直接拒绝 temperature 字段，打开后请求体里就不带它 -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchOmitTemperature"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="不发送 temperature 参数（Claude Opus 5.5 等模型需要）" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

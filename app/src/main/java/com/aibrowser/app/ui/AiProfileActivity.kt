@@ -113,6 +113,12 @@ class AiProfileActivity : BaseActivity() {
         b.switchStream.isChecked = draft.stream
         b.switchTools.isChecked = draft.supportsTools
         b.switchFullUrl.isChecked = draft.urlIsComplete
+        b.switchOmitTemperature.isChecked = draft.omitTemperature
+        // 关掉 temperature 时，滑块置灰，避免误解成"还能调"
+        b.sliderTemperature.isEnabled = !draft.omitTemperature
+        b.switchOmitTemperature.setOnCheckedChangeListener { _, checked ->
+            b.sliderTemperature.isEnabled = !checked
+        }
         b.editSystemPrompt.setText(draft.systemPrompt)
         b.editHeaders.setText(draft.extraHeadersText)
         b.sliderTemperature.value = draft.temperature.toFloat().coerceIn(0f, 2f)
@@ -156,6 +162,7 @@ class AiProfileActivity : BaseActivity() {
             draft.stream = b.switchStream.isChecked
             draft.supportsTools = b.switchTools.isChecked
             draft.urlIsComplete = b.switchFullUrl.isChecked
+            draft.omitTemperature = b.switchOmitTemperature.isChecked
             draft.systemPrompt = b.editSystemPrompt.text?.toString().orEmpty().trim()
             draft.extraHeadersText = b.editHeaders.text?.toString().orEmpty().trim()
             draft.temperature = b.sliderTemperature.value.toDouble()

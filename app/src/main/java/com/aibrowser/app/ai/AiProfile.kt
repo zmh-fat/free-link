@@ -20,6 +20,12 @@ data class AiProfile(
     var apiKey: String = "",
     var model: String = "gpt-4o-mini",
     var temperature: Double = 0.3,
+    /**
+     * 不发送 temperature 参数。
+     * 有些模型/中转直接拒绝这个字段（例如 Claude Opus 5.5 走 OpenAI 兼容层），
+     * 打开后请求体里就不会出现 temperature。默认 false，老配置行为不变。
+     */
+    var omitTemperature: Boolean = false,
     var maxTokens: Int = 4096,
     /** 留空则使用内置的 Agent 系统提示词。 */
     var systemPrompt: String = "",
