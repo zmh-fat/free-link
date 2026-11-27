@@ -126,6 +126,79 @@ class AiProfileActivity : BaseActivity() {
         b.txtTemperature.text = String.format("%.1f", draft.temperature)
         b.txtMaxTokens.text = draft.maxTokens.toString()
 
+        // 模型多选：一套接口挂多个模型，输入框左上角就能切
+        fun modelsLabel(): String =
+            "可选模型：" + draft.modelChoices().size + " 个"
+        b.rowModels.text = modelsLabel()
+        b.rowModels.setOnClickListener {
+            // 注意：collect() 是下面才声明的局部函数，这里不能调用，
+            // 所以直接从控件拼一个探针配置
+            val probe = draft.copy(
+                baseUrl = b.editBaseUrl.text?.toString().orEmpty().trim(),
+                apiKey = b.editApiKey.text?.toString().orEmpty().trim(),
+                model = b.editModel.text?.toString().orEmpty().trim(),
+            )
+            MaterialAlertDialogBuilder(this)
+                .setTitle("可选模型")
+                .setItems(arrayOf("从接口拉取模型列表", "手动输入（逗号分隔）")) { _, which ->
+                    if (which == 0) {
+                        if (probe.baseUrl.isBlank()) {
+                            toast("请先填写接口地址")
+                            return@setItems
+                        }
+                        b.rowModels.isEnabled = false
+                        b.rowModels.text = "拉取中…"
+                        lifecycleScope.launch {
+                            try {
+                                val all = OpenAiClient(probe).listModels()
+                                b.rowModels.isEnabled = true
+                                b.rowModels.text = modelsLabel()
+                                if (all.isEmpty()) {
+                                    toast("接口没返回模型列表，请手动输入")
+                                } else {
+                                    multiPick(all, draft, b.editModel) {
+                                        b.rowModels.text = modelsLabel()
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                b.rowModels.isEnabled = true
+                                b.rowModels.text = modelsLabel()
+                                showResult("拉取失败", e.message ?: "未知错误")
+                            }
+                        }
+                    } else {
+                        val input = android.widget.EditText(this).apply {
+                            setText(draft.modelChoices().joinToString(", "))
+                            hint = "用逗号分隔，例如 glm-4-flash, glm-4.5-flash"
+                            textSize = 14f
+                        }
+                        val wrap = android.widget.FrameLayout(this).apply {
+                            setPadding(48, 24, 48, 0)
+                            addView(input)
+                        }
+                        MaterialAlertDialogBuilder(this)
+                            .setTitle("手动输入模型")
+                            .setView(wrap)
+                            .setPositiveButton("确定") { _, _ ->
+                                val list = input.text.toString()
+                                    .split(",", "，", "\n")
+                                    .map { it.trim() }
+                                    .filter { it.isNotEmpty() }
+                                    .distinct()
+                                draft.models = list
+                                if (draft.model.isBlank() && list.isNotEmpty()) {
+                                    draft.model = list.first()
+                                    b.editModel.setText(list.first())
+                                }
+                                b.rowModels.text = modelsLabel()
+                            }
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .show()
+                    }
+                }
+                .show()
+        }
+
         // 图标选择：只影响界面，不影响调用
         fun iconLabel(): String = "图标：" + (
             draft.iconKey?.let { k ->
@@ -337,6 +410,37 @@ class AiProfileActivity : BaseActivity() {
         }
         refresh()
         toast("已复制为「${copy.name}」，改完记得保存")
+    }
+
+
+    /** 多选模型：勾选的结果写回 draft.models。 */
+    private fun multiPick(
+        all: List<String>,
+        draft: AiProfile,
+        editModel: android.widget.EditText,
+        onDone: () -> Unit
+    ) {
+        val checked = all.map { draft.modelChoices().contains(it) }.toBooleanArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle("选择可用模型（可多选）")
+            .setMultiChoiceItems(all.toTypedArray(), checked) { _, which, isChecked ->
+                checked[which] = isChecked
+            }
+            .setPositiveButton("确定") { _, _ ->
+                val picked = all.filterIndexed { i, _ -> checked[i] }
+                if (picked.isEmpty()) {
+                    toast("至少选一个")
+                    return@setPositiveButton
+                }
+                draft.models = picked
+                if (draft.model !in picked) {
+                    draft.model = picked.first()
+                    editModel.setText(picked.first())
+                }
+                onDone()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
 }

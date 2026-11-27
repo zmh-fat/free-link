@@ -19,6 +19,12 @@ data class AiProfile(
     var baseUrl: String = "https://api.openai.com/v1",
     var apiKey: String = "",
     var model: String = "gpt-4o-mini",
+    /**
+     * 这套接口下可选的模型列表（多选）。
+     * 用可空类型：Gson 反序列化老配置时缺这个字段会给 null，
+     * 声明成非空会导致 NPE。访问一律走 modelChoices()。
+     */
+    var models: List<String>? = null,
     var temperature: Double = 0.3,
     /**
      * 不发送 temperature 参数。
@@ -42,6 +48,13 @@ data class AiProfile(
     var extraHeadersText: String = "",
     var timeoutSec: Int = 180
 ) {
+
+    /** 这套接口能选的所有模型；model 本身一定在里面。 */
+    fun modelChoices(): List<String> =
+        (models.orEmpty() + model)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
 
     fun chatEndpoint(): String {
         val b = baseUrl.trim().trimEnd('/')

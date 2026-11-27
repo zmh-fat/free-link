@@ -84,7 +84,7 @@ class StartPage(
 
         // 左上角只负责历史对话；抽屉挪到长按
         setupScrollTools()
-        b.modelChip.setOnClickListener { host.showProfilePicker() }
+        b.modelChip.setOnClickListener { host.showModelPicker() }
         setupReasoning()
         b.btnUsage.setOnClickListener { showUsage() }
         pickGreeting()

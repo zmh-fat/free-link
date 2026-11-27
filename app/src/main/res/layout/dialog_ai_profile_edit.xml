@@ -227,6 +227,22 @@
             android:visibility="gone" />
     
         <TextView
+            android:id="@+id/rowModels"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_section_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="14dp"
+            android:text="可选模型：1 个"
+            android:textColor="@color/on_surface"
+            android:textSize="14sp" />
+
+        <TextView
             android:id="@+id/rowIcon"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

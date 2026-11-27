@@ -243,6 +243,52 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         pendingImageDesc = null
     }
 
+    /**
+     * 两级菜单：先选接口配置，再选这套接口下的模型。
+     * 配置里只挂了一个模型时，直接应用，不再多弹一层。
+     */
+    fun showModelPicker() {
+        val profiles = AiProfileStore.all()
+        if (profiles.isEmpty()) {
+            toast("还没有配置接口")
+            return
+        }
+        val activeId = AiProfileStore.active()?.id
+        val labels = profiles.map { p ->
+            val n = p.modelChoices().size
+            p.name + "（" + n + " 个模型）" + if (p.id == activeId) "　✓" else ""
+        }.toTypedArray()
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle("选择接口")
+            .setItems(labels) { _, which ->
+                val p = profiles[which]
+                val models = p.modelChoices()
+                if (models.size <= 1) {
+                    applyModelChoice(p, models.firstOrNull() ?: p.model)
+                } else {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(p.name + " · 选择模型")
+                        .setItems(models.toTypedArray()) { _, k ->
+                            applyModelChoice(p, models[k])
+                        }
+                        .show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun applyModelChoice(p: AiProfile, model: String) {
+        AiProfileStore.setActive(p.id)
+        if (model.isNotBlank() && model != p.model) {
+            AiProfileStore.upsert(p.copy(model = model))
+        }
+        cachedTools = null
+        startPage.refresh()
+        toast("已切到 " + model.ifBlank { p.name })
+    }
+
     fun currentMode(): ChatMode = ChatModeStore.current(this)
 
     /** 列表里怎么显示配置：内置 Candy AI 不暴露底层模型名。 */
