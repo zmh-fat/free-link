@@ -1,5 +1,6 @@
 package com.aibrowser.app.tools
 
+import com.aibrowser.app.data.ShellPref
 import com.aibrowser.app.ai.AiTool
 import com.aibrowser.app.ai.Args
 import com.aibrowser.app.ai.P
@@ -47,8 +48,22 @@ class ShellTools(private val host: ToolHost) {
 
     private fun run(command: String, timeoutSec: Int): String {
         val workDir = runCatching { FileStore_dir() }.getOrNull() ?: host.activity.filesDir
+        // 开了「尝试 root」且设备上真有 su，就走 su -c；否则普通 shell
+        val wantRoot = ShellPref.useRoot(host.activity)
+        val hasSu = wantRoot && ShellPref.hasSu()
+        val cmdArray = if (hasSu) {
+            arrayOf("su", "-c", command)
+        } else {
+            arrayOf("/system/bin/sh", "-c", command)
+        }
+        val rootNote = when {
+            !wantRoot -> ""
+            hasSu -> "（root）\n"
+            else -> "（未检测到 su，已改用普通权限执行）\n"
+        }
+
         val proc = try {
-            ProcessBuilder("/system/bin/sh", "-c", command)
+            ProcessBuilder(*cmdArray)
                 .directory(workDir)
                 .redirectErrorStream(true)
                 .start()
@@ -84,10 +99,11 @@ class ShellTools(private val host: ToolHost) {
             }
             val code = if (proc.waitFor(2, TimeUnit.SECONDS)) proc.exitValue() else -1
             val body = output.toString().trim()
+            val head = rootNote + "退出码 " + code
             when {
-                body.isEmpty() && code == 0 -> "命令执行成功（无输出）"
-                body.isEmpty() -> "命令结束，退出码 $code，无输出"
-                else -> "退出码 $code\n$body"
+                body.isEmpty() && code == 0 -> rootNote + "命令执行成功（无输出）"
+                body.isEmpty() -> head + "，无输出"
+                else -> head + "\n" + body
             }
         } catch (e: Exception) {
             runCatching { proc.destroyForcibly() }

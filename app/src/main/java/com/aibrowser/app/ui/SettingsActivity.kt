@@ -120,6 +120,37 @@ class SettingsActivity : BaseActivity() {
             onClick = { CapsuleOverlayService.openPermissionPage(this) }
         )
 
+        val rootOn = com.aibrowser.app.data.ShellPref.useRoot(this)
+        val suExists = com.aibrowser.app.data.ShellPref.hasSu()
+        addRow(
+            title = "以 root 执行 shell",
+            summary = when {
+                !suExists -> "本机没检测到 su。开启后会自动退回普通权限执行。"
+                rootOn -> "已开启。shell 命令会通过 su 执行，首次需要你的 root 管理器授权。"
+                else -> "关闭。命令以普通应用权限执行，碰不到 /data 里别的应用。"
+            },
+            value = if (rootOn) "已开启" else "关闭",
+            onClick = {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(if (rootOn) "关闭 root 执行？" else "开启 root 执行？")
+                    .setMessage(
+                        if (rootOn) {
+                            "关闭后 shell 命令回到普通应用权限。"
+                        } else {
+                            "开启后，「完全权限」模式里的 shell 命令会尝试 su -c。" +
+                                    "首次执行时你的 root 管理器会弹授权框。\n\n" +
+                                    "每次执行仍然会先问你确认。"
+                        }
+                    )
+                    .setPositiveButton("确定") { _, _ ->
+                        com.aibrowser.app.data.ShellPref.setUseRoot(this, !rootOn)
+                        build()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        )
+
         // ---------------- 外观 ----------------
         section("外观")
         val themeModes = listOf(
