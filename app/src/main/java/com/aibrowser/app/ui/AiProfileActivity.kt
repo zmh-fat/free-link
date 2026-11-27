@@ -112,6 +112,7 @@ class AiProfileActivity : BaseActivity() {
         b.editModel.setText(draft.model)
         b.switchStream.isChecked = draft.stream
         b.switchTools.isChecked = draft.supportsTools
+        b.switchVision.isChecked = draft.supportsVision
         b.switchFullUrl.isChecked = draft.urlIsComplete
         b.switchOmitTemperature.isChecked = draft.omitTemperature
         // 关掉 temperature 时，滑块置灰，避免误解成"还能调"
@@ -234,6 +235,7 @@ class AiProfileActivity : BaseActivity() {
             draft.model = b.editModel.text?.toString().orEmpty().trim()
             draft.stream = b.switchStream.isChecked
             draft.supportsTools = b.switchTools.isChecked
+            draft.supportsVision = b.switchVision.isChecked
             draft.urlIsComplete = b.switchFullUrl.isChecked
             draft.omitTemperature = b.switchOmitTemperature.isChecked
             draft.systemPrompt = b.editSystemPrompt.text?.toString().orEmpty().trim()

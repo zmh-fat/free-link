@@ -240,13 +240,24 @@
             app:tint="@color/chip_selected_text" />
     </LinearLayout>
 
+    <!-- 底部固定：提示 + 大输入框 -->
+    <TextView
+        android:id="@+id/txtModeHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="22dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="8dp"
+        android:textColor="@color/on_surface_variant"
+        android:textSize="12sp" />
+
     <!-- 推理强度 + 用量入口：靠左，紧贴输入框 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="14dp"
         android:layout_marginEnd="14dp"
-        android:layout_marginBottom="4dp"
+        android:layout_marginBottom="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -319,17 +330,6 @@
             android:textColor="@color/chip_selected_text"
             android:textSize="11sp" />
     </LinearLayout>
-
-    <!-- 底部固定：提示 + 大输入框 -->
-    <TextView
-        android:id="@+id/txtModeHint"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="22dp"
-        android:paddingEnd="22dp"
-        android:paddingBottom="8dp"
-        android:textColor="@color/on_surface_variant"
-        android:textSize="12sp" />
 
     <include
         android:id="@+id/startInput"

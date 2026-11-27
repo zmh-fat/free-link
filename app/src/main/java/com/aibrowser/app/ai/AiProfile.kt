@@ -42,6 +42,8 @@ data class AiProfile(
     /** 自定义图标：存品牌 key（deepseek/openai/...）；空则按模型名自动判断 */
     var iconKey: String? = null,
     var supportsTools: Boolean = true,
+    /** 该模型支持看图（多模态）：开了就直接传图，否则走本地 YOLO 转文字 */
+    var supportsVision: Boolean = false,
     /** 智谱 4.5+ 的思考模式：开着更聪明但慢很多（实测 20s+），聊天场景要关 */
     var thinking: Boolean = false,
     /** 额外请求头，每行一条 Key: Value */

@@ -18,12 +18,31 @@ class ApiMessage(
     var content: String? = null,
     var toolCalls: MutableList<ApiToolCall>? = null,
     var toolCallId: String? = null,
-    var name: String? = null
+    var name: String? = null,
+    /** data:image/jpeg;base64,... —— 只用于多模态模型的当次请求，不写进历史 */
+    var imageDataUrl: String? = null
 ) {
     fun toJson(): JSONObject {
         val o = JSONObject()
         o.put("role", role)
-        if (content != null) o.put("content", content) else o.put("content", JSONObject.NULL)
+        val img = imageDataUrl
+        if (img != null) {
+            // 多模态格式：content 变成 [{type:text},{type:image_url}]
+            val parts = JSONArray()
+            if (!content.isNullOrBlank()) {
+                parts.put(JSONObject().put("type", "text").put("text", content))
+            }
+            parts.put(
+                JSONObject()
+                    .put("type", "image_url")
+                    .put("image_url", JSONObject().put("url", img))
+            )
+            o.put("content", parts)
+        } else if (content != null) {
+            o.put("content", content)
+        } else {
+            o.put("content", JSONObject.NULL)
+        }
         if (!toolCalls.isNullOrEmpty()) {
             val arr = JSONArray()
             toolCalls!!.forEach { arr.put(it.toJson()) }

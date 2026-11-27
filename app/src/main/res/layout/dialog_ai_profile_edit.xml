@@ -177,6 +177,12 @@
             android:layout_height="wrap_content"
             android:text="该接口支持工具调用（function calling）" />
 
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/switchVision"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="该模型支持看图（多模态）：图片直接发给模型" />
+
         <!-- 有些模型直接拒绝 temperature 字段，打开后请求体里就不带它 -->
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/switchOmitTemperature"

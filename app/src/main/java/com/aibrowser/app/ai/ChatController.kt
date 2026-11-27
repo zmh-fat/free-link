@@ -303,7 +303,9 @@ object ChatController {
         systemPromptProvider: () -> String,
         urlOpenMode: Boolean = false,
         /** 只在发给模型时附带，不显示在气泡里（比如照片的识别结果） */
-        hiddenContext: String = ""
+        hiddenContext: String = "",
+        /** 多模态：直接随消息上传的图片（data URL） */
+        imageDataUrl: String? = null
     ) {
         val text = userText.trim()
         if (text.isEmpty() || busy) return
@@ -325,7 +327,7 @@ object ChatController {
 
         addItem(ChatItem.User(nextKey(), text))
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
-        apiMessages.add(ApiMessage(role = "user", content = payload))
+        apiMessages.add(ApiMessage(role = "user", content = payload, imageDataUrl = imageDataUrl))
 
         // system 消息每次发送都刷新，保证当前网址等信息是最新的
         val systemText = systemPromptProvider()
@@ -367,6 +369,8 @@ object ChatController {
 
             dropThinking()
             flushFiles()
+            // 图片只用于当次请求，不落历史
+            apiMessages.forEach { it.imageDataUrl = null }
             setBusy(false)
             setStatus("")
             persist()
@@ -905,6 +909,8 @@ object ChatController {
             currentBrand = ""
             dropThinking()
             flushFiles()
+            // 图片只用于当次请求，不落历史
+            apiMessages.forEach { it.imageDataUrl = null }
             setBusy(false)
             setStatus("")
             persist()

@@ -35,7 +35,10 @@ object ProfileDistiller {
      * @return 提炼出的条目；没有内容时返回空列表
      */
     suspend fun distill(transcript: String): List<String> = withContext(Dispatchers.IO) {
-        val profile = AiProfileStore.active() ?: return@withContext emptyList()
+        // 优先用内置 Candy 做浓缩，省用户自己接口的额度
+        val profile = AiProfileStore.all().firstOrNull { it.name.startsWith("Candy AI") }
+            ?: AiProfileStore.active()
+            ?: return@withContext emptyList()
         if (transcript.length < 120) return@withContext emptyList()
 
         val client = OpenAiClient(profile)

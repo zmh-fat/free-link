@@ -100,6 +100,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     private var lastBackPressAt = 0L
     private var pendingImageDesc: String? = null
+    /** 多模态模式下的待发图片（data URL） */
+    private var pendingImageDataUrl: String? = null
 
     // ------------------------------------------------------------------ 生命周期
 
@@ -232,18 +234,23 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             }
         }
 
+        val img = pendingImageDataUrl
+        pendingImageDataUrl = null
+
         ChatController.send(
             userText = text,
             tools = buildTools(),
             confirmer = toolConfirmer(),
             systemPromptProvider = { buildSystemPrompt() },
-            hiddenContext = hidden.orEmpty()
+            hiddenContext = hidden.orEmpty(),
+            imageDataUrl = img
         )
     }
 
     /** 用户点了附件条上的 ✕。 */
     fun detachImage() {
         pendingImageDesc = null
+        pendingImageDataUrl = null
     }
 
     /**
@@ -374,12 +381,46 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     // ------------------------------------------------------------------ 看图
 
     fun pickImageForAi() {
-        toast("挑一张照片，我先用本地 YOLO 看看里面有什么")
+        val p = AiProfileStore.active()
+        if (p?.supportsVision == true) {
+            toast("挑一张照片，直接发给 ${p.model}")
+        } else {
+            toast("挑一张照片，先用本地 YOLO 看看里面有什么")
+        }
         runCatching { imagePicker.launch("image/*") }
             .onFailure { toast("打不开相册：${it.message}") }
     }
 
     private fun analyzeImage(uri: Uri) {
+        // 多模态：缩到 1024、压 JPEG、转 base64，随消息直接上传
+        if (AiProfileStore.active()?.supportsVision == true) {
+            lifecycleScope.launch {
+                val dataUrl = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val raw = contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(it)
+                        } ?: throw IllegalStateException("图片读不出来")
+                        val bmp = downscale(raw, 1024)
+                        val bos = java.io.ByteArrayOutputStream()
+                        bmp.compress(Bitmap.CompressFormat.JPEG, 85, bos)
+                        val b64 = android.util.Base64.encodeToString(
+                            bos.toByteArray(), android.util.Base64.NO_WRAP
+                        )
+                        "data:image/jpeg;base64," + b64
+                    }
+                }
+                dataUrl.onSuccess { url ->
+                    pendingImageDataUrl = url
+                    val kb = url.length * 3 / 4 / 1024
+                    startPage.setAttachment("照片已就绪（约 " + kb + "KB，直接发给模型）")
+                    toast("图片已附上，说句话一起发出去")
+                }.onFailure {
+                    toast("读取图片失败：" + it.message)
+                }
+            }
+            return
+        }
+
         toast("正在识别照片…")
         lifecycleScope.launch {
             val desc = withContext(Dispatchers.IO) {
