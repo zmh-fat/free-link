@@ -72,12 +72,10 @@ private const val TYPE_FILES = 4
     }
 
     class ToolHolder(v: View) : RecyclerView.ViewHolder(v) {
-        val card: View = v.findViewById(R.id.toolCard)
         val icon: ImageView = v.findViewById(R.id.imgToolState)
         val title: TextView = v.findViewById(R.id.txtToolTitle)
         val state: TextView = v.findViewById(R.id.txtToolState)
-        val args: TextView = v.findViewById(R.id.txtToolArgs)
-        val result: TextView = v.findViewById(R.id.txtToolResult)
+        val row: View = v.findViewById(R.id.toolRow)
     }
 
     class NoteHolder(v: View) : RecyclerView.ViewHolder(v) {
@@ -315,9 +313,9 @@ private const val TYPE_FILES = 4
 
             is ToolHolder -> {
                 val m = item as? ChatItem.ToolUse ?: return
-                holder.title.text = m.title
-                holder.args.text = m.argsSummary
-                holder.args.visibility = if (m.argsSummary.isBlank()) View.GONE else View.VISIBLE
+                // 单行显示：工具名 + 参数摘要
+                holder.title.text = if (m.argsSummary.isBlank()) m.title
+                else m.title + " · " + m.argsSummary
                 when (m.status) {
                     ChatItem.ToolUse.STATUS_RUNNING -> {
                         holder.state.text = "进行中"
@@ -346,18 +344,18 @@ private const val TYPE_FILES = 4
                         holder.icon.setColorFilter(ContextCompat.getColor(ctx, R.color.error_red))
                     }
                 }
+                // 有返回内容时，点这一行弹窗看详情（长按复制）
                 val hasResult = m.result.isNotBlank()
-                holder.result.visibility = View.GONE
-                if (hasResult) {
-                    holder.result.text = m.result.take(2000)
-                    holder.card.setOnClickListener {
-                        holder.result.visibility =
-                            if (holder.result.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                holder.row.setOnClickListener(
+                    if (!hasResult) null else View.OnClickListener {
+                        com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
+                            .setTitle(m.title)
+                            .setMessage(m.result.take(6000))
+                            .setPositiveButton("关闭", null)
+                            .show()
                     }
-                } else {
-                    holder.card.setOnClickListener(null)
-                }
-                holder.card.setOnLongClickListener {
+                )
+                holder.row.setOnLongClickListener {
                     if (hasResult) onCopy(m.result)
                     true
                 }

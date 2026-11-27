@@ -100,8 +100,8 @@ class StartPage(
         b.btnStartNewChat.setOnClickListener {
             MaterialAlertDialogBuilder(host)
                 .setTitle("开始新对话？")
-                .setMessage("当前对话会保存到历史记录里。")
-                .setPositiveButton("新建") { _, _ -> ChatController.newSession() }
+                .setMessage("当前对话会保存到历史记录，并提炼对你的了解存入用户画像。")
+                .setPositiveButton("新建") { _, _ -> host.distillThenNewSession() }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
         }

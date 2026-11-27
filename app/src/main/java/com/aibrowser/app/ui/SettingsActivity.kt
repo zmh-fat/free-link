@@ -151,6 +151,19 @@ class SettingsActivity : BaseActivity() {
             }
         )
 
+        // ---------------- 记忆 ----------------
+        section("记忆")
+        val upCount = com.aibrowser.app.data.UserProfileStore.count(this)
+        addRow(
+            title = "用户画像",
+            summary = if (upCount == 0)
+                "还没有记录。开新对话时会自动从上一段对话里提炼你的偏好与习惯。"
+            else
+                "已记住 $upCount 条，每次新对话都会带给 AI。点开可查看或清空。",
+            value = if (upCount == 0) "" else "$upCount 条",
+            onClick = { showUserProfile() }
+        )
+
         // ---------------- 外观 ----------------
         section("外观")
         val themeModes = listOf(
@@ -436,4 +449,41 @@ class SettingsActivity : BaseActivity() {
 
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    /** 查看 / 清空用户画像。 */
+    private fun showUserProfile() {
+        val store = com.aibrowser.app.data.UserProfileStore
+        val body = store.text(this)
+        if (body.isBlank()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("用户画像")
+                .setMessage("还没有记录。\n\n开新对话时会自动从上一段对话里提炼：\n" +
+                        "· 你的表达偏好（喜欢简短还是详细）\n" +
+                        "· 常做的任务类型\n" +
+                        "· 明确的长期要求")
+                .setPositiveButton("知道了", null)
+                .show()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("用户画像（" + store.count(this) + " 条）")
+            .setMessage(body)
+            .setPositiveButton("关闭", null)
+            .setNeutralButton("清空") { _, _ ->
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("清空用户画像？")
+                    .setMessage("清空后，AI 将不再记得这些特征。")
+                    .setPositiveButton("清空") { _, _ ->
+                        store.clear(this)
+                        build()
+                        android.widget.Toast.makeText(
+                            this, "已清空", android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+            .show()
+    }
+
 }

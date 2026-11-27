@@ -428,6 +428,19 @@ object ChatController {
     private var currentBrand: String = ""
     /** 上一轮的完整回答，供协作模式串上下文 */
     private var lastAnswer: String = ""
+    /** 本轮开始时刻，用来算「一共用时多久」 */
+    private var turnStartAt = 0L
+
+    /** 8.4s / 1m20s */
+    private fun fmtDuration(ms: Long): String {
+        val s = ms / 1000.0
+        return if (s < 60) String.format(java.util.Locale.US, "%.1fs", s)
+        else {
+            val m = (ms / 60000).toInt()
+            val rest = ((ms % 60000) / 1000).toInt()
+            "${m}m${rest}s"
+        }
+    }
     private val listener = object : AgentListener {
 
         private var assistantKey: String? = null
@@ -505,7 +518,9 @@ object ChatController {
             val activeProfile = AiProfileStore.active()
             val isCandy = activeProfile?.name?.startsWith("Candy AI") == true
             if (isCandy) runCatching { CreditsStore.spend(com.aibrowser.app.App.ctx, 1) }
-            val meta = buildMeta(activeProfile?.name, fullText.length, isCandy)
+            val elapsed = if (turnStartAt > 0)
+                android.os.SystemClock.elapsedRealtime() - turnStartAt else 0L
+            val meta = buildMeta(activeProfile?.name, fullText.length, isCandy, elapsed)
             val key = assistantKey
             if (key != null) {
                 val i = currentIndexOf(key)
@@ -667,20 +682,27 @@ object ChatController {
         return "AI 想要执行：${friendlyTitle(tool.name)}\n\n$detail"
     }
     /** 底部小字：用的哪个模型、这次花了多少 Credit / token。 */
-    private fun buildMeta(name: String?, answerChars: Int, isCandy: Boolean): String {
+    private fun buildMeta(
+        name: String?,
+        answerChars: Int,
+        isCandy: Boolean,
+        elapsedMs: Long
+    ): String {
         val model = when {
             name == null -> "未配置"
             isCandy -> name
             else -> name
         }
         val tokens = (answerChars / 2.5).toInt().coerceAtLeast(1)
-        return if (isCandy) "$model · 1 Credit"
+        val base = if (isCandy) "$model · 1 Credit"
         else "$model · 约 $tokens tokens"
+        return if (elapsedMs <= 0) base else base + " · " + fmtDuration(elapsedMs)
     }
 
 
     /** 「AI 思考 N 秒」占位：每秒跳一次，轮到第一个字就撤掉。 */
     private fun startThinking() {
+        turnStartAt = android.os.SystemClock.elapsedRealtime()
         dropThinking()
         val key = nextKey()
         thinkingKey = key

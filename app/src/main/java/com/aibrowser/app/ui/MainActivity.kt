@@ -292,6 +292,33 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         toast("已切到 " + model.ifBlank { p.name })
     }
 
+    /**
+     * 开新对话前：把当前对话浓缩成用户画像，再清空。
+     * 浓缩失败不影响开新对话，只是少记几条。
+     */
+    fun distillThenNewSession() {
+        val items = ChatController.itemsSnapshot()
+        val transcript = com.aibrowser.app.ai.ProfileDistiller.transcriptOf(items)
+        if (transcript.length < 120) {
+            ChatController.newSession()
+            return
+        }
+        toast("正在整理用户画像…")
+        lifecycleScope.launch {
+            val added = runCatching {
+                com.aibrowser.app.ai.ProfileDistiller.distill(transcript)
+            }.getOrDefault(emptyList())
+            if (added.isNotEmpty()) {
+                com.aibrowser.app.data.UserProfileStore.merge(this@MainActivity, added)
+            }
+            ChatController.newSession()
+            toast(
+                if (added.isEmpty()) "新对话已开始"
+                else "已记住 " + added.size + " 条关于你的信息"
+            )
+        }
+    }
+
     fun currentMode(): ChatMode = ChatModeStore.current(this)
 
     /** 列表里怎么显示配置：内置 Candy AI 不暴露底层模型名。 */
@@ -529,8 +556,11 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             profileName = profile?.name
         )
         val custom = profile?.systemPrompt?.trim()
-        return if (!custom.isNullOrEmpty()) "$custom\n\n$env"
+        val base = if (!custom.isNullOrEmpty()) "$custom\n\n$env"
         else Prompts.DEFAULT_SYSTEM + "\n\n" + env
+        // 有用户画像就接在后面，新对话一上来就知道对方是谁
+        val persona = com.aibrowser.app.data.UserProfileStore.promptSection(this)
+        return if (persona.isBlank()) base else base + "\n\n" + persona
     }
 
     private suspend fun confirmDeviceAction(tool: AiTool, args: JSONObject): ConfirmDecision =
