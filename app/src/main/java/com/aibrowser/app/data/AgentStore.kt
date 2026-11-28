@@ -22,6 +22,10 @@ data class Agent(
     var emoji: String = "🤖",
     /** 指定模型；留空则跟随当前接口的默认模型 */
     var model: String = "",
+    /** 自定义头像（相册选的图，拷到内部存储后的绝对路径）；空则用 emoji */
+    var avatarPath: String = "",
+    /** 这个 Agent 单独的 temperature；-1 表示跟随接口配置 */
+    var temperature: Float = -1f,
     /** 跑完是否推送通知 */
     var notify: Boolean = true,
     var createdAt: Long = System.currentTimeMillis(),

@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.26/free-net-26.0.6.26.apk",
-    "code":  26000626,
-    "version":  "26.0.6.26",
-    "notes":  "紧急修复：启动即闪退（Agent 按钮被误插进 ScrollView）"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.27/free-net-26.0.6.27.apk",
+    "code":  26000627,
+    "version":  "26.0.6.27",
+    "notes":  "Agent：模型可选、头像可上传、单独温度；对话界面改微信风格"
 }

@@ -17,6 +17,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.aibrowser.app.R
+import java.io.File
 import com.aibrowser.app.ui.AgentChatActivity
 import com.aibrowser.app.ai.AiProfileStore
 import com.aibrowser.app.ai.ApiMessage
@@ -37,6 +38,24 @@ import kotlinx.coroutines.withContext
 class AgentActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityAgentBinding
+
+    /** 正在编辑的 Agent（相册回调要用） */
+    private var editingForAvatar: Agent? = null
+    private var avatarRowView: TextView? = null
+
+    private val pickAvatarLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent()
+    ) { uri ->
+        val a = editingForAvatar ?: return@registerForActivityResult
+        if (uri == null) return@registerForActivityResult
+        val path = runCatching { copyAvatarToStorage(uri) }.getOrNull()
+        if (path.isNullOrBlank()) {
+            Toast.makeText(this, "读取图片失败", Toast.LENGTH_SHORT).show()
+            return@registerForActivityResult
+        }
+        a.avatarPath = path
+        avatarRowView?.text = "头像：自定义图片 ✓（点击更换）"
+    }
 
     private val emojis = listOf(
         "🤖", "🧭", "📊", "✍️", "🔍", "🧪", "🛠️", "📦",
@@ -89,12 +108,25 @@ class AgentActivity : AppCompatActivity() {
             ).apply { bottomMargin = dp(10) }
         }
 
-        row.addView(TextView(this).apply {
-            text = agent.emoji
-            textSize = 24f
-            gravity = android.view.Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
-        })
+        val avatarFile = agent.avatarPath.takeIf { it.isNotBlank() }?.let { File(it) }
+        if (avatarFile != null && avatarFile.isFile) {
+            row.addView(android.widget.ImageView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                setBackgroundResource(R.drawable.bg_wx_avatar)
+                runCatching {
+                    android.graphics.BitmapFactory.decodeFile(avatarFile.absolutePath)
+                        ?.let { setImageBitmap(it) }
+                }
+            })
+        } else {
+            row.addView(TextView(this).apply {
+                text = agent.emoji
+                textSize = 24f
+                gravity = android.view.Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
+            })
+        }
 
         val col = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -180,40 +212,81 @@ class AgentActivity : AppCompatActivity() {
         }
         box.addView(promptInput)
 
-        val modelInput = EditText(this).apply {
-            setText(editing.model)
-            hint = "指定模型（留空 = 跟随当前接口）"
-            textSize = 14f
-        }
-        box.addView(modelInput)
-
-        val emojiRow = TextView(this).apply {
-            text = "头像：${editing.emoji}"
-            textSize = 14f
-            setPadding(0, dp(12), 0, dp(4))
-            isClickable = true
-            setTextColor(ContextCompat.getColor(this@AgentActivity, R.color.on_surface))
-        }
-        box.addView(emojiRow)
-
-        val notifyRow = TextView(this).apply {
-            text = "跑完推送通知：" + if (editing.notify) "开" else "关"
-            textSize = 14f
-            setPadding(0, dp(10), 0, dp(4))
-            isClickable = true
-            setTextColor(ContextCompat.getColor(this@AgentActivity, R.color.on_surface))
-        }
-        box.addView(notifyRow)
-
-        emojiRow.setOnClickListener {
+        // ---- 模型：从当前接口的多选模型里挑
+        val modelRow = valueRow(modelLabel(editing))
+        box.addView(modelRow)
+        modelRow.setOnClickListener {
+            val choices = AiProfileStore.active()?.modelChoices().orEmpty()
+            val labels = (listOf("跟随当前接口") + choices).toTypedArray()
+            val checked = if (editing.model.isBlank()) 0 else choices.indexOf(editing.model) + 1
             MaterialAlertDialogBuilder(this)
-                .setTitle("选择头像")
-                .setItems(emojis.toTypedArray()) { _, which ->
-                    editing.emoji = emojis[which]
-                    emojiRow.text = "头像：${editing.emoji}"
+                .setTitle("选择模型")
+                .setSingleChoiceItems(labels, checked.coerceAtLeast(0)) { d, which ->
+                    editing.model = if (which == 0) "" else choices[which - 1]
+                    modelRow.text = modelLabel(editing)
+                    d.dismiss()
                 }
                 .show()
         }
+
+        // ---- 温度
+        val tempRow = valueRow(tempLabel(editing))
+        box.addView(tempRow)
+        tempRow.setOnClickListener {
+            val presets = listOf(-1f, 0f, 0.3f, 0.7f, 1.0f, 1.5f)
+            val labels = presets.map {
+                when {
+                    it < 0 -> "跟随接口"
+                    it == 0f -> "0.0（最稳定）"
+                    it == 1.0f -> "1.0（默认）"
+                    it == 1.5f -> "1.5（最发散）"
+                    else -> it.toString()
+                }
+            }.toTypedArray()
+            val checked = presets.indexOfFirst { kotlin.math.abs(it - editing.temperature) < 0.01f }
+            MaterialAlertDialogBuilder(this)
+                .setTitle("温度")
+                .setSingleChoiceItems(labels, checked.coerceAtLeast(0)) { d, which ->
+                    editing.temperature = presets[which]
+                    tempRow.text = tempLabel(editing)
+                    d.dismiss()
+                }
+                .show()
+        }
+
+        // ---- 头像
+        val avatarRow = valueRow(
+            if (editing.avatarPath.isBlank()) "头像：${editing.emoji}（点击换）"
+            else "头像：自定义图片 ✓（点击更换）"
+        )
+        box.addView(avatarRow)
+        avatarRowView = avatarRow
+        editingForAvatar = editing
+        avatarRow.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setItems(arrayOf("从相册选图片", "用 emoji")) { _, which ->
+                    if (which == 0) {
+                        editingForAvatar = editing
+                        avatarRowView = avatarRow
+                        runCatching { pickAvatarLauncher.launch("image/*") }
+                            .onFailure { Toast.makeText(this, "打不开相册", Toast.LENGTH_SHORT).show() }
+                    } else {
+                        MaterialAlertDialogBuilder(this)
+                            .setTitle("选择 emoji")
+                            .setItems(emojis.toTypedArray()) { d2, idx ->
+                                editing.emoji = emojis[idx]
+                                editing.avatarPath = ""
+                                avatarRow.text = "头像：${editing.emoji}（点击换）"
+                                d2.dismiss()
+                            }
+                            .show()
+                    }
+                }
+                .show()
+        }
+
+        val notifyRow = valueRow("跑完推送通知：" + if (editing.notify) "开" else "关")
+        box.addView(notifyRow)
         notifyRow.setOnClickListener {
             editing.notify = !editing.notify
             notifyRow.text = "跑完推送通知：" + if (editing.notify) "开" else "关"
@@ -221,16 +294,50 @@ class AgentActivity : AppCompatActivity() {
 
         MaterialAlertDialogBuilder(this)
             .setTitle(if (existing == null) "新建 Agent" else "编辑 Agent")
-            .setView(FrameLayout(this).apply { addView(box) })
+            .setView(android.widget.FrameLayout(this).apply { addView(box) })
             .setPositiveButton("保存") { _, _ ->
                 editing.name = nameInput.text.toString().trim().ifBlank { "未命名 Agent" }
                 editing.prompt = promptInput.text.toString().trim()
-                editing.model = modelInput.text.toString().trim()
                 AgentStore.upsert(this, editing)
                 render()
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun modelLabel(a: Agent): String =
+        "模型：" + (if (a.model.isBlank()) "跟随当前接口" else a.model)
+
+    private fun tempLabel(a: Agent): String =
+        "温度：" + (if (a.temperature < 0f) "跟随接口" else a.temperature.toString())
+
+    private fun valueRow(text: String): TextView = TextView(this).apply {
+        this.text = text
+        textSize = 14f
+        setPadding(0, dp(14), 0, dp(4))
+        isClickable = true
+        setTextColor(ContextCompat.getColor(this@AgentActivity, R.color.on_surface))
+    }
+
+    /** 把相册图片拷进内部存储，返回绝对路径 */
+    private fun copyAvatarToStorage(uri: android.net.Uri): String {
+        val dir = File(filesDir, "agent_avatars").apply { mkdirs() }
+        val out = File(dir, "a_" + System.currentTimeMillis() + ".jpg")
+        contentResolver.openInputStream(uri)?.use { input ->
+            val raw = android.graphics.BitmapFactory.decodeStream(input) ?: return ""
+            // 压到 256px，省空间
+            val max = 256
+            val scale = max.toFloat() / maxOf(raw.width, raw.height)
+            val bmp = if (scale < 1f) {
+                android.graphics.Bitmap.createScaledBitmap(
+                    raw, (raw.width * scale).toInt(), (raw.height * scale).toInt(), true
+                )
+            } else raw
+            out.outputStream().use { fos ->
+                bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, fos)
+            }
+        }
+        return out.absolutePath
     }
 
     // ------------------------------------------------------------------ 通知
