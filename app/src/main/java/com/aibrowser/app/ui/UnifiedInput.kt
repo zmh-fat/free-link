@@ -25,7 +25,14 @@ class UnifiedInput(
     fun init() {
         b.btnSubmit.setOnClickListener { submit() }
         b.modeChip.setOnClickListener { host.showModePicker() }
-        b.btnPhoto.setOnClickListener { host.pickImageForAi() }
+        b.btnPhoto.setOnClickListener {
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(host)
+                .setTitle("添加")
+                .setItems(arrayOf("图片（相册 / 拍照）", "文件（文本类）")) { _, which ->
+                    if (which == 0) host.pickImageForAi() else host.pickFileForAi()
+                }
+                .show()
+        }
 
         b.inputField.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEND ||

@@ -104,6 +104,13 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     private var lastBackPressAt = 0L
     private var pendingImageDesc: String? = null
+
+    /** 附加的文本文件内容 */
+    private var pendingFileText: String? = null
+
+    private val filePicker = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onFilePicked(uri) }
     /** 多模态模式下的待发图片（data URL） */
     private var pendingImageDataUrl: String? = null
 
@@ -206,13 +213,15 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     fun sendToAgent(message: String) {
         // 发出去就收键盘，把地方还给对话
         hideIme()
-        val hidden = pendingImageDesc
+        val hidden = listOfNotNull(pendingImageDesc, pendingFileText)
+            .joinToString("\n\n").ifBlank { null }
         // 只发了图、没写字：给个默认问法，别让发送按钮变成哑巴
         val text = message.trim().ifEmpty {
             if (hidden != null) "帮我看看这张照片" else ""
         }
         if (text.isEmpty()) return
         pendingImageDesc = null
+        pendingFileText = null
         startPage.setAttachment(null)
 
         // 协作模式：按成员顺序依次发言
@@ -256,6 +265,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     fun detachImage() {
         pendingImageDesc = null
         pendingImageDataUrl = null
+        pendingFileText = null
     }
 
     /**
@@ -604,6 +614,43 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             .onFailure { toast("打不开相册：${it.message}") }
     }
 
+    fun pickFileForAi() {
+        runCatching { filePicker.launch(arrayOf("*/*")) }
+            .onFailure { toast("打不开文件选择器：${it.message}") }
+    }
+
+    private fun onFilePicked(uri: Uri) {
+        lifecycleScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                runCatching {
+                    val name = queryFileName(uri)
+                    val text = contentResolver.openInputStream(uri)?.use { input ->
+                        val buf = ByteArray(200 * 1024)
+                        val n = input.read(buf)
+                        if (n <= 0) "" else String(buf, 0, n, Charsets.UTF_8)
+                    }.orEmpty()
+                    name to text
+                }.getOrNull()
+            }
+            if (res == null || res.second.isBlank()) {
+                toast("这个文件读不出文字（可能是二进制），暂时只支持文本类")
+                return@launch
+            }
+            pendingFileText = "【用户附加的文件：${res.first}】\n" + res.second
+            startPage.setAttachment("已附加文件：${res.first}（${res.second.length} 字符）")
+            toast("文件已附上，说句话一起发出去")
+        }
+    }
+
+    private fun queryFileName(uri: Uri): String {
+        return runCatching {
+            contentResolver.query(uri, null, null, null, null)?.use { c ->
+                val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (i >= 0 && c.moveToFirst()) c.getString(i) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment ?: "文件"
+    }
+
     private fun analyzeImage(uri: Uri) {
         // 多模态：缩到 1024、压 JPEG、转 base64，随消息直接上传
         if (AiProfileStore.active()?.supportsVision == true) {
@@ -817,7 +864,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         // shell_exec 只在「完全权限」露出，且每次仍要用户确认
         if (currentMode() == ChatMode.FULL) list.addAll(shellTools.create())
         // PC 模式：整段脚本一次跑完
-        if (currentMode() == ChatMode.PC) list.addAll(scriptTools.create(forSelfBuild = false))
+        if (currentMode() == ChatMode.PTC) list.addAll(scriptTools.create(forSelfBuild = false))
         // 自构造：脚本 + 写自己源码
         if (currentMode() == ChatMode.SELF_BUILD) {
             list.addAll(shellTools.create())

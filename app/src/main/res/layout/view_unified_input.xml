@@ -40,6 +40,18 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <ImageButton
+        android:id="@+id/btnPhoto"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginEnd="2dp"
+        android:layout_marginBottom="3dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="添加图片或文件"
+        android:padding="8dp"
+        android:src="@drawable/ic_add"
+        app:tint="@color/on_surface_variant" />
+
     <EditText
         android:id="@+id/inputField"
         android:layout_width="0dp"
@@ -59,17 +71,6 @@
         android:textColor="@color/on_surface"
         android:textColorHint="@color/on_surface_variant"
         android:textSize="14.5sp" />
-
-    <ImageButton
-        android:id="@+id/btnPhoto"
-        android:layout_width="34dp"
-        android:layout_height="34dp"
-        android:layout_marginBottom="3dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="发照片给 AI"
-        android:padding="8dp"
-        android:src="@drawable/ic_photo"
-        app:tint="@color/on_surface_variant" />
 
     <ImageButton
         android:id="@+id/btnSubmit"

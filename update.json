@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.28/free-net-26.0.6.28.apk",
-    "code":  26000628,
-    "version":  "26.0.6.28",
-    "notes":  "Agent 可以选 API 供应商（不只是模型）：供应商 → 模型两级选择"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.29/free-net-26.0.6.29.apk",
+    "code":  26000629,
+    "version":  "26.0.6.29",
+    "notes":  "输入框加号可传图片/文件；新增极限模式（极致省 token）；PTC 模式正名"
 }

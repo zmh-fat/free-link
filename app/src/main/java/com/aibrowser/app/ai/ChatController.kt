@@ -327,7 +327,16 @@ object ChatController {
 
         addItem(ChatItem.User(nextKey(), text))
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
-        apiMessages.add(ApiMessage(role = "user", content = payload, imageDataUrl = imageDataUrl))
+        // 极限模式：让模型用英文思考、极简回答，最后给一段中文
+        val finalPayload = if (com.aibrowser.app.data.ChatModeStore.current(
+                com.aibrowser.app.App.ctx
+            ) == com.aibrowser.app.data.ChatMode.EXTREME
+        ) {
+            payload + "\n\n[Mode: EXTREME] Think in English, answer in at most 3 short " +
+                    "sentences with no preamble or filler. Then output \"【中文】\" followed by " +
+                    "a Chinese translation of exactly the same content."
+        } else payload
+        apiMessages.add(ApiMessage(role = "user", content = finalPayload, imageDataUrl = imageDataUrl))
 
         // system 消息每次发送都刷新，保证当前网址等信息是最新的
         val systemText = systemPromptProvider()
