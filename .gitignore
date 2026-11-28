@@ -21,3 +21,10 @@ Thumbs.db
 # 发行包例外（只在 dist/ 里放当前版本）
 !dist/*.apk
 
+# OpenClaw 本机配置（含 key）与运行状态
+openclaw/openclaw.json
+openclaw/openclaw_state.json
+openclaw/logs/
+openclaw/server.log
+openclaw/server.err
+

@@ -1,0 +1,12 @@
+{
+  "host": "0.0.0.0",
+  "port": 8790,
+  "token": "",
+  "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+  "apiKey": "",
+  "model": "glm-4-flash",
+  "workdir": "D:\\Documents\\deepseek-harness\\default-workspace",
+  "max_steps": 12,
+  "step_timeout": 120,
+  "shell_allow": true
+}
