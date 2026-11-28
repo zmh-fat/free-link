@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.27/free-net-26.0.6.27.apk",
-    "code":  26000627,
-    "version":  "26.0.6.27",
-    "notes":  "Agent：模型可选、头像可上传、单独温度；对话界面改微信风格"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.28/free-net-26.0.6.28.apk",
+    "code":  26000628,
+    "version":  "26.0.6.28",
+    "notes":  "Agent 可以选 API 供应商（不只是模型）：供应商 → 模型两级选择"
 }

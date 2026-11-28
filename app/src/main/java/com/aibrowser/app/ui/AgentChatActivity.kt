@@ -82,7 +82,10 @@ class AgentChatActivity : AppCompatActivity() {
         val a = agent ?: return
         b.txtAgentName.text = a.name
         b.txtAgentSub.text = buildString {
-            append(if (a.model.isBlank()) "跟随当前接口" else a.model)
+            val prov = if (a.profileId.isBlank()) null
+            else AiProfileStore.all().firstOrNull { it.id == a.profileId }?.name
+            if (prov != null) append(prov).append(" · ")
+            append(if (a.model.isBlank()) "默认模型" else a.model)
             if (a.temperature >= 0f) append(" · 温度 ").append(a.temperature)
         }
         bindAvatar(b.txtAgentAvatar, a)
@@ -228,8 +231,11 @@ class AgentChatActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val reply = withContext(Dispatchers.IO) {
                 runCatching {
-                    val profile = AiProfileStore.active()
-                        ?: return@runCatching "还没有配置接口：设置 → AI 接口配置"
+                    val profile = (
+                        if (a.profileId.isBlank()) AiProfileStore.active()
+                        else AiProfileStore.all().firstOrNull { it.id == a.profileId }
+                            ?: AiProfileStore.active()
+                        ) ?: return@runCatching "还没有配置接口：设置 → AI 接口配置"
                     var p = if (a.model.isBlank()) profile else profile.copy(model = a.model)
                     if (a.temperature >= 0f) p = p.copy(temperature = a.temperature.toDouble())
                     val msgs = ArrayList<ApiMessage>()

@@ -140,7 +140,9 @@ class AgentActivity : AppCompatActivity() {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         col.addView(TextView(this).apply {
-            text = agent.prompt.replace("\n", " ").take(46).ifBlank { "未设置提示词" }
+            val prov = AiProfileStore.all().firstOrNull { it.id == agent.profileId }?.name
+            val head = if (prov == null) "" else prov + " · "
+            text = head + agent.prompt.replace("\n", " ").take(40).ifBlank { "未设置提示词" }
             textSize = 12f
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -212,15 +214,45 @@ class AgentActivity : AppCompatActivity() {
         }
         box.addView(promptInput)
 
-        // ---- 模型：从当前接口的多选模型里挑
+        // ---- 供应商：选接口配置
         val modelRow = valueRow(modelLabel(editing))
+        val providerRow = valueRow("供应商：" + providerLabel(editing))
+        box.addView(providerRow)
+        providerRow.setOnClickListener {
+            val profiles = AiProfileStore.all()
+            if (profiles.isEmpty()) {
+                Toast.makeText(this, "还没有配置接口", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val labels = (listOf("跟随当前接口") + profiles.map { it.name }).toTypedArray()
+            val checked = if (editing.profileId.isBlank()) 0
+            else profiles.indexOfFirst { it.id == editing.profileId } + 1
+            MaterialAlertDialogBuilder(this)
+                .setTitle("选择 API 供应商")
+                .setSingleChoiceItems(labels, checked.coerceAtLeast(0)) { d, which ->
+                    editing.profileId = if (which == 0) "" else profiles[which - 1].id
+                    // 换了供应商，原来的模型可能不存在了，清掉
+                    editing.model = ""
+                    providerRow.text = "供应商：" + providerLabel(editing)
+                    modelRow.text = modelLabel(editing)
+                    d.dismiss()
+                }
+                .show()
+        }
+
+        // ---- 模型：从所选供应商的多选模型里挑
         box.addView(modelRow)
         modelRow.setOnClickListener {
-            val choices = AiProfileStore.active()?.modelChoices().orEmpty()
-            val labels = (listOf("跟随当前接口") + choices).toTypedArray()
+            val provider = resolveProfile(editing)
+            val choices = provider?.modelChoices().orEmpty()
+            if (choices.isEmpty()) {
+                Toast.makeText(this, "这个供应商还没配模型", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val labels = (listOf("跟随该供应商默认") + choices).toTypedArray()
             val checked = if (editing.model.isBlank()) 0 else choices.indexOf(editing.model) + 1
             MaterialAlertDialogBuilder(this)
-                .setTitle("选择模型")
+                .setTitle("选择模型（" + (provider?.name ?: "") + "）")
                 .setSingleChoiceItems(labels, checked.coerceAtLeast(0)) { d, which ->
                     editing.model = if (which == 0) "" else choices[which - 1]
                     modelRow.text = modelLabel(editing)
@@ -305,8 +337,20 @@ class AgentActivity : AppCompatActivity() {
             .show()
     }
 
+    /** 解析这个 Agent 实际用的接口 */
+    private fun resolveProfile(a: Agent): com.aibrowser.app.ai.AiProfile? {
+        val all = AiProfileStore.all()
+        return if (a.profileId.isBlank()) AiProfileStore.active()
+        else all.firstOrNull { it.id == a.profileId } ?: AiProfileStore.active()
+    }
+
+    private fun providerLabel(a: Agent): String {
+        if (a.profileId.isBlank()) return "跟随当前接口"
+        return AiProfileStore.all().firstOrNull { it.id == a.profileId }?.name ?: "（已删除，回退当前）"
+    }
+
     private fun modelLabel(a: Agent): String =
-        "模型：" + (if (a.model.isBlank()) "跟随当前接口" else a.model)
+        "模型：" + (if (a.model.isBlank()) "该供应商默认" else a.model)
 
     private fun tempLabel(a: Agent): String =
         "温度：" + (if (a.temperature < 0f) "跟随接口" else a.temperature.toString())

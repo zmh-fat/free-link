@@ -20,7 +20,9 @@ data class Agent(
     var prompt: String = "",
     /** 头像用 emoji，省掉一堆图片资源 */
     var emoji: String = "🤖",
-    /** 指定模型；留空则跟随当前接口的默认模型 */
+    /** 指定 API 供应商（接口配置 id）；留空则跟随当前生效的接口 */
+    var profileId: String = "",
+    /** 指定模型；留空则跟随该接口的默认模型 */
     var model: String = "",
     /** 自定义头像（相册选的图，拷到内部存储后的绝对路径）；空则用 emoji */
     var avatarPath: String = "",
