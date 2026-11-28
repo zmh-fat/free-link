@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.30/free-net-26.0.6.30.apk",
-    "code":  26000630,
-    "version":  "26.0.6.30",
-    "notes":  "模式拆成「权限(单选) + 能力(多选)」：自构造/PTC/极限可叠加"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.31/free-net-26.0.6.31.apk",
+    "code":  26000631,
+    "version":  "26.0.6.31",
+    "notes":  "聊天记录导入导出：支持 ChatGPT / Claude 官方导出、本应用 JSON、通用 JSON/JSONL、纯文本"
 }

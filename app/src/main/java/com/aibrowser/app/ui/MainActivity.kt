@@ -409,6 +409,98 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         }
     }
 
+    // ------------------------------------------------------------------ 聊天记录导入导出
+
+    private val exportLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> if (uri != null) writeExport(uri, false) }
+
+    private val exportMdLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/markdown")
+    ) { uri -> if (uri != null) writeExport(uri, true) }
+
+    private val importLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) doImport(uri) }
+
+    fun exportChats(markdown: Boolean) {
+        if (ChatStore.all().isEmpty()) {
+            toast("还没有可导出的对话")
+            return
+        }
+        val name = "free-link-chats-" +
+                java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US)
+                    .format(java.util.Date()) + if (markdown) ".md" else ".json"
+        runCatching {
+            if (markdown) exportMdLauncher.launch(name) else exportLauncher.launch(name)
+        }.onFailure { toast("打不开保存对话框：${it.message}") }
+    }
+
+    private fun writeExport(uri: android.net.Uri, markdown: Boolean) {
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val body = if (markdown) com.aibrowser.app.ai.ChatIO.exportMarkdown()
+                    else com.aibrowser.app.ai.ChatIO.exportJson()
+                    contentResolver.openOutputStream(uri)?.use {
+                        it.write(body.toByteArray(Charsets.UTF_8))
+                    }
+                    true
+                }.getOrDefault(false)
+            }
+            toast(if (ok) "已导出" else "导出失败")
+        }
+    }
+
+    fun importChats() {
+        runCatching { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }
+            .onFailure { toast("打不开文件选择器：${it.message}") }
+    }
+
+    private fun doImport(uri: android.net.Uri) {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val raw = contentResolver.openInputStream(uri)?.use {
+                        it.readBytes().toString(Charsets.UTF_8)
+                    }.orEmpty()
+                    com.aibrowser.app.ai.ChatIO.parse(raw)
+                }
+            }
+            result.onSuccess { res ->
+                var n = 0
+                res.sessions.forEach { s ->
+                    runCatching {
+                        ChatStore.save(
+                            com.aibrowser.app.ai.ChatSession(
+                                id = s.id.ifBlank { java.util.UUID.randomUUID().toString() },
+                                title = s.title,
+                                createdAt = s.createdAt,
+                                updatedAt = s.updatedAt,
+                                messages = s.messages
+                            )
+                        )
+                        n++
+                    }
+                }
+                startPage.refresh()
+                val warn = if (res.warnings.isEmpty()) ""
+                else "\n（" + res.warnings.take(3).joinToString("；") + "）"
+                MaterialAlertDialogBuilder(this@MainActivity)
+                    .setTitle("导入完成")
+                    .setMessage("格式：${res.format}\n导入 $n 个对话$warn")
+                    .setPositiveButton("好", null)
+                    .show()
+            }.onFailure {
+                MaterialAlertDialogBuilder(this@MainActivity)
+                    .setTitle("导入失败")
+                    .setMessage(it.message ?: "认不出这个文件的格式")
+                    .setPositiveButton("好", null)
+                    .show()
+            }
+        }
+    }
+
     fun checkUpdateManually() {
         toast("正在检查更新…")
         lifecycleScope.launch {
@@ -830,6 +922,19 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         }
 
         binding.historyScrim.setOnClickListener { hideChatHistory() }
+        binding.btnHistoryImport.setOnClickListener {
+            hideChatHistory()
+            importChats()
+        }
+        binding.btnHistoryExport.setOnClickListener {
+            hideChatHistory()
+            MaterialAlertDialogBuilder(this)
+                .setTitle("导出聊天记录")
+                .setItems(arrayOf("JSON（可再导入）", "Markdown（给人看）")) { _, which ->
+                    exportChats(which == 1)
+                }
+                .show()
+        }
         binding.btnHistoryAgent.setOnClickListener {
             hideChatHistory()
             com.aibrowser.app.ui.AgentActivity.start(this)
