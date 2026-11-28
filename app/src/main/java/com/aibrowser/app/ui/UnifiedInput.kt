@@ -59,6 +59,11 @@ class UnifiedInput(
         ChatController.detach(this)
     }
 
+    /** 模式选择已挪到顶部，输入框里这个胶囊不再显示 */
+    fun hideModeChip() {
+        b.modeChip.visibility = android.view.View.GONE
+    }
+
     fun currentText(): String = b.inputField.text?.toString().orEmpty().trim()
 
     fun setText(text: String) {

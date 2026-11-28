@@ -50,6 +50,7 @@ import com.aibrowser.app.scheduler.TaskScheduler
 import com.aibrowser.app.tools.BotTools
 import com.aibrowser.app.tools.DeviceTools
 import com.aibrowser.app.tools.SensorTools
+import com.aibrowser.app.tools.ScriptTools
 import com.aibrowser.app.tools.ShellTools
 import com.aibrowser.app.tools.TaskTools
 import com.aibrowser.app.tools.FileTools
@@ -80,6 +81,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     private lateinit var botTools: BotTools
     private lateinit var taskTools: TaskTools
     private lateinit var shellTools: ShellTools
+    private lateinit var scriptTools: ScriptTools
     private var permCont: kotlinx.coroutines.CancellableContinuation<Boolean>? = null
 
     private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -120,6 +122,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         botTools = BotTools(this)
         taskTools = TaskTools(this)
         shellTools = ShellTools(this)
+        scriptTools = ScriptTools(this)
 
         drawer = DrawerPanel(this, binding)
         drawer.init()
@@ -753,6 +756,13 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         list.addAll(systemTools.create())
         // shell_exec 只在「完全权限」露出，且每次仍要用户确认
         if (currentMode() == ChatMode.FULL) list.addAll(shellTools.create())
+        // PC 模式：整段脚本一次跑完
+        if (currentMode() == ChatMode.PC) list.addAll(scriptTools.create(forSelfBuild = false))
+        // 自构造：脚本 + 写自己源码
+        if (currentMode() == ChatMode.SELF_BUILD) {
+            list.addAll(shellTools.create())
+            list.addAll(scriptTools.create(forSelfBuild = true))
+        }
         list.add(askUserTool())
         val tools = Tools(list)
         cachedTools = tools
@@ -778,10 +788,13 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         override suspend fun confirm(tool: AiTool, args: JSONObject): ConfirmDecision {
             return when {
                 // 完全权限：其余工具不再确认
-                currentMode() == ChatMode.FULL && tool.name != "shell_exec" ->
+                (currentMode() == ChatMode.FULL || currentMode() == ChatMode.SELF_BUILD) &&
+                        tool.name != "shell_exec" && tool.name != "script_run" &&
+                        tool.name != "self_patch" ->
                     ConfirmDecision.ALLOW
                 // shell_exec 能跑任意命令，任何模式下都必须确认
-                tool.name == "shell_exec" -> confirmDeviceAction(tool, args)
+                tool.name == "shell_exec" || tool.name == "script_run" ||
+                        tool.name == "self_patch" -> confirmDeviceAction(tool, args)
                 // 无障碍：操控手机的动作用免确认，拨号/短信/删除仍然问
                 currentMode() == ChatMode.ACCESS && tool.name.startsWith("device_") ->
                     ConfirmDecision.ALLOW

@@ -46,7 +46,7 @@ class ShellTools(private val host: ToolHost) {
         }
     )
 
-    private fun run(command: String, timeoutSec: Int): String {
+    fun run(command: String, timeoutSec: Int): String {
         val workDir = runCatching { FileStore_dir() }.getOrNull() ?: host.activity.filesDir
         // 开了「尝试 root」且设备上真有 su，就走 su -c；否则普通 shell
         val wantRoot = ShellPref.useRoot(host.activity)
@@ -116,5 +116,11 @@ class ShellTools(private val host: ToolHost) {
         val d = File(host.activity.filesDir, "shell")
         if (!d.exists()) d.mkdirs()
         return d
+    }
+
+    companion object {
+        /** 给其它工具复用：执行一个脚本文件 */
+        fun execFile(host: ToolHost, shell: String, path: String, timeoutSec: Int): String =
+            ShellTools(host).run("$shell '" + path.replace("'", "'\\''") + "'", timeoutSec)
     }
 }

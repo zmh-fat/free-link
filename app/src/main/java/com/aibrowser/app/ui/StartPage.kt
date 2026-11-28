@@ -85,6 +85,7 @@ class StartPage(
         // 左上角只负责历史对话；抽屉挪到长按
         setupScrollTools()
         b.modelChip.setOnClickListener { host.showModelPicker() }
+        b.btnModeTop.setOnClickListener { host.showModePicker() }
         setupReasoning()
         b.btnUsage.setOnClickListener { showUsage() }
         pickGreeting()
@@ -159,6 +160,8 @@ class StartPage(
         }
         val ap = AiProfileStore.active()
         // 这里显示「模型名」而不是接口配置名：用户关心的是在用哪个模型
+        b.btnModeTop.text = com.aibrowser.app.data.ChatModeStore.current(host).label
+        input.hideModeChip()
         b.modelText.text = when {
             ap == null -> "未配置"
             ap.model.isNotBlank() -> ap.model.trim()
