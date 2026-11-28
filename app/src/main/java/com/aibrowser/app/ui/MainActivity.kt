@@ -727,11 +727,6 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             }
         )
         flagRow(
-            "分段连发", "一条回复拆成几条发，间隔 1 秒左右（默认关）",
-            { com.aibrowser.app.data.ChatFlags.splitMessages(this) },
-            { com.aibrowser.app.data.ChatFlags.setSplitMessages(this, it) }
-        )
-        flagRow(
             "极限", "极致省 token：英文思考、最多 3 句、不挂工具",
             { com.aibrowser.app.data.ChatFlags.extreme(this) },
             { com.aibrowser.app.data.ChatFlags.setExtreme(this, it) }
