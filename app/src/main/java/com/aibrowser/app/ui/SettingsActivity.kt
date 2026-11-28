@@ -151,6 +151,41 @@ class SettingsActivity : BaseActivity() {
             }
         )
 
+        // ---------------- 拟人 ----------------
+        section("拟人")
+        val humanOn = com.aibrowser.app.data.ChatFlags.human(this)
+        val persona = com.aibrowser.app.data.PersonaStore.get(this)
+        addRow(
+            title = "拟人模式",
+            summary = if (humanOn) "已开启。说话像真人：短句、口语、不列清单。"
+            else "关闭。开启后 AI 会用日常语气聊天，而不是输出报告。",
+            value = if (humanOn) "已开启" else "关闭",
+            onClick = {
+                com.aibrowser.app.data.ChatFlags.setHuman(this, !humanOn)
+                if (!humanOn && com.aibrowser.app.data.ChatFlags.extreme(this)) {
+                    com.aibrowser.app.data.ChatFlags.setExtreme(this, false)
+                }
+                build()
+            }
+        )
+        addRow(
+            title = "人格设定",
+            summary = "名字「" + persona.name + "」· 口头禅「" + persona.catchphrase +
+                    "」· " + if (persona.style == "short") "短句" else "口语",
+            value = "编辑",
+            onClick = { editPersona() }
+        )
+        addRow(
+            title = "分段连发",
+            summary = "开着的话，一条回复会拆成几条发出去，像真人连发微信。默认关。",
+            value = if (com.aibrowser.app.data.ChatFlags.splitMessages(this)) "开" else "关",
+            onClick = {
+                val on = com.aibrowser.app.data.ChatFlags.splitMessages(this)
+                com.aibrowser.app.data.ChatFlags.setSplitMessages(this, !on)
+                build()
+            }
+        )
+
         // ---------------- 记忆 ----------------
         section("记忆")
         val upCount = com.aibrowser.app.data.UserProfileStore.count(this)
@@ -499,4 +534,70 @@ class SettingsActivity : BaseActivity() {
             .show()
     }
 
+
+    /** 编辑拟人人格：名字 / 口头禅 / 句式 / 禁用词 / 补充说明 */
+    private fun editPersona() {
+        val p = com.aibrowser.app.data.PersonaStore.get(this)
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+
+        fun field(label: String, value: String, hint: String): android.widget.EditText {
+            box.addView(android.widget.TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTextColor(androidx.core.content.ContextCompat.getColor(
+                    this@SettingsActivity, R.color.on_surface_variant))
+                setPadding(0, dp(10), 0, dp(2))
+            })
+            return android.widget.EditText(this).apply {
+                setText(value)
+                this.hint = hint
+                textSize = 14f
+                box.addView(this)
+            }
+        }
+
+        val nameIn = field("名字", p.name, "例如 小雨")
+        val catchIn = field("口头禅", p.catchphrase, "例如 其实（留空则不用）")
+        val bannedIn = field("禁用词（逗号分隔）", p.banned, "作为AI,希望对你有帮助")
+        val extraIn = field("补充说明", p.extra, "例如 话不多，但会接你的话")
+        val styleRow = android.widget.TextView(this).apply {
+            text = "句式：" + if (p.style == "short") "短句（更像微信）" else "口语（正常长度）"
+            textSize = 14f
+            setPadding(0, dp(14), 0, 0)
+            isClickable = true
+            setTextColor(androidx.core.content.ContextCompat.getColor(
+                this@SettingsActivity, R.color.on_surface))
+        }
+        box.addView(styleRow)
+        var style = p.style
+        styleRow.setOnClickListener {
+            style = if (style == "short") "medium" else "short"
+            styleRow.text = "句式：" + if (style == "short") "短句（更像微信）" else "口语（正常长度）"
+        }
+
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("人格设定")
+            .setView(android.widget.FrameLayout(this).apply { addView(box) })
+            .setPositiveButton("保存") { _, _ ->
+                com.aibrowser.app.data.PersonaStore.save(
+                    this,
+                    com.aibrowser.app.data.Persona(
+                        name = nameIn.text.toString().trim().ifBlank { "小雨" },
+                        catchphrase = catchIn.text.toString().trim(),
+                        style = style,
+                        banned = bannedIn.text.toString().trim(),
+                        extra = extraIn.text.toString().trim()
+                    )
+                )
+                build()
+                android.widget.Toast.makeText(
+                    this, "人格已更新", android.widget.Toast.LENGTH_SHORT
+                ).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 }

@@ -716,6 +716,22 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             { com.aibrowser.app.data.ChatFlags.setPtc(this, it) }
         )
         flagRow(
+            "拟人", "说话像真人：短句、口语、不列清单（重层，与极限互斥）",
+            { com.aibrowser.app.data.ChatFlags.human(this) },
+            {
+                com.aibrowser.app.data.ChatFlags.setHuman(this, it)
+                if (it && com.aibrowser.app.data.ChatFlags.extreme(this)) {
+                    com.aibrowser.app.data.ChatFlags.setExtreme(this, false)
+                    toast("拟人与极限互斥，已关掉极限")
+                }
+            }
+        )
+        flagRow(
+            "分段连发", "一条回复拆成几条发，间隔 1 秒左右（默认关）",
+            { com.aibrowser.app.data.ChatFlags.splitMessages(this) },
+            { com.aibrowser.app.data.ChatFlags.setSplitMessages(this, it) }
+        )
+        flagRow(
             "极限", "极致省 token：英文思考、最多 3 句、不挂工具",
             { com.aibrowser.app.data.ChatFlags.extreme(this) },
             { com.aibrowser.app.data.ChatFlags.setExtreme(this, it) }
@@ -1099,6 +1115,16 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         // 有用户画像就接在后面，新对话一上来就知道对方是谁
         val persona = com.aibrowser.app.data.UserProfileStore.promptSection(this)
         var out = if (persona.isBlank()) base else base + "\n\n" + persona
+        if (com.aibrowser.app.data.ChatFlags.human(this)) {
+            out += "\n\n" + com.aibrowser.app.data.PersonaStore.promptSection(
+                com.aibrowser.app.data.PersonaStore.get(this)
+            )
+        }
+        if (com.aibrowser.app.data.ChatFlags.human(this)) {
+            out += "\n\n" + com.aibrowser.app.data.PersonaStore.promptSection(
+                com.aibrowser.app.data.PersonaStore.get(this)
+            )
+        }
         if (com.aibrowser.app.data.ChatFlags.extreme(this)) {
             out += "\n\n[极限模式] 用英文思考，最多 3 句，不要寒暄和铺垫；" +
                     "末尾输出「【中文】」+ 同样内容的中文。不要调用工具。"

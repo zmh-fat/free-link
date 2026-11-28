@@ -18,6 +18,8 @@ object ChatFlags {
     private const val K_SELF_BUILD = "self_build"
     private const val K_PTC = "ptc"
     private const val K_EXTREME = "extreme"
+    private const val K_HUMAN = "human"
+    private const val K_SPLIT = "split"
 
     /** 能读写自己的源码 */
     fun selfBuild(ctx: Context): Boolean = get(ctx, K_SELF_BUILD)
@@ -33,6 +35,15 @@ object ChatFlags {
             .edit().putBoolean(key, on).apply()
     }
 
+    /** 拟人：说话像真人（重层） */
+    fun human(ctx: Context): Boolean = get(ctx, K_HUMAN)
+
+    /** 分段连发：一条回复拆成几条发出去（默认关） */
+    fun splitMessages(ctx: Context): Boolean = get(ctx, K_SPLIT)
+
+    fun setHuman(ctx: Context, on: Boolean) = set(ctx, K_HUMAN, on)
+    fun setSplitMessages(ctx: Context, on: Boolean) = set(ctx, K_SPLIT, on)
+
     fun setSelfBuild(ctx: Context, on: Boolean) = set(ctx, K_SELF_BUILD, on)
     fun setPtc(ctx: Context, on: Boolean) = set(ctx, K_PTC, on)
     fun setExtreme(ctx: Context, on: Boolean) = set(ctx, K_EXTREME, on)
@@ -45,5 +56,6 @@ object ChatFlags {
         if (selfBuild(ctx)) append(" +自造")
         if (ptc(ctx)) append(" +PTC")
         if (extreme(ctx)) append(" +极限")
+        if (human(ctx)) append(" +拟人")
     }
 }
