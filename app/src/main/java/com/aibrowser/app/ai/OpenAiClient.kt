@@ -149,7 +149,7 @@ class OpenAiClient(private val profile: AiProfile) {
         for (model in listOf<String?>(null) + fallbackChain(profile.model)) {
             try {
                 // 换了备选模型就顺手关掉思考：降级的目的就是“快”
-                return perform(
+                return performWithRetry(
                     endpoint, messages, toolSchemas, onDelta, onReasoning,
                     model, if (model == null) null else false
                 )
@@ -160,6 +160,46 @@ class OpenAiClient(private val profile: AiProfile) {
             }
         }
         throw lastError ?: AiException("请求失败")
+    }
+
+
+    /**
+     * 网络抖动重试。
+     *
+     * 应用切后台时系统会挂起 socket，回来经常直接报「网络错误」——
+     * 这不是接口的问题，重试一次基本就好。所以这里对网络类错误额外重试两次，
+     * HTTP 错误（429/401 之类）不在这里重试，交给上面的模型降级链。
+     */
+    private suspend fun performWithRetry(
+        endpoint: String,
+        messages: List<ApiMessage>,
+        toolSchemas: JSONArray?,
+        onDelta: ((String) -> Unit)?,
+        onReasoning: ((String) -> Unit)?,
+        modelOverride: String?,
+        thinkingOverride: Boolean?
+    ): StreamResult {
+        var last: AiException? = null
+        for (attempt in 0 until 3) {
+            try {
+                return perform(
+                    endpoint, messages, toolSchemas, onDelta, onReasoning,
+                    modelOverride, thinkingOverride
+                )
+            } catch (e: AiException) {
+                if (!isNetworkError(e)) throw e
+                last = e
+                if (attempt < 2) kotlinx.coroutines.delay(700L * (attempt + 1))
+            }
+        }
+        throw last ?: AiException("网络错误")
+    }
+
+    private fun isNetworkError(e: AiException): Boolean {
+        val m = e.message ?: return false
+        return m.contains("网络错误") || m.contains("超时") || m.contains("timeout") ||
+                m.contains("Unable to resolve host") || m.contains("Connection") ||
+                m.contains("SocketTimeout") || m.contains("connection")
     }
 
     /** 哪些错误值得换个模型重试。 */

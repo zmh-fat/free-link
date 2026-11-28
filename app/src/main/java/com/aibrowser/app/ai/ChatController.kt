@@ -359,7 +359,21 @@ object ChatController {
 
             when (outcome) {
                 is RunOutcome.Failed -> {
-                    addItem(ChatItem.Note(nextKey(), "请求失败：${outcome.message}", true))
+                    // 已经生成的部分保留下来，别让气泡一直闪着「生成中」
+                    val idx = _items.indexOfLast {
+                        it is ChatItem.Assistant && it.streaming
+                    }
+                    if (idx >= 0) {
+                        (_items[idx] as ChatItem.Assistant).streaming = false
+                        notifyChange(idx)
+                    }
+                    addItem(
+                        ChatItem.Note(
+                            nextKey(),
+                            "网络中断，回答不完整：${outcome.message}\n可以直接再发一次，或者往上滑看看已经生成的部分。",
+                            true
+                        )
+                    )
                 }
                 RunOutcome.Cancelled -> {
                     addItem(ChatItem.Note(nextKey(), "已停止生成。", false))
