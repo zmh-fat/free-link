@@ -328,9 +328,9 @@ object ChatController {
         addItem(ChatItem.User(nextKey(), text))
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
         // 极限模式：让模型用英文思考、极简回答，最后给一段中文
-        val finalPayload = if (com.aibrowser.app.data.ChatModeStore.current(
+        val finalPayload = if (com.aibrowser.app.data.ChatFlags.extreme(
                 com.aibrowser.app.App.ctx
-            ) == com.aibrowser.app.data.ChatMode.EXTREME
+            )
         ) {
             payload + "\n\n[Mode: EXTREME] Think in English, answer in at most 3 short " +
                     "sentences with no preamble or filler. Then output \"【中文】\" followed by " +

@@ -160,7 +160,8 @@ class StartPage(
         }
         val ap = AiProfileStore.active()
         // 这里显示「模型名」而不是接口配置名：用户关心的是在用哪个模型
-        b.btnModeTop.text = com.aibrowser.app.data.ChatModeStore.current(host).label
+        b.btnModeTop.text = com.aibrowser.app.data.ChatModeStore.current(host).label +
+            com.aibrowser.app.data.ChatFlags.suffix(host)
         input.hideModeChip()
         b.modelText.text = when {
             ap == null -> "未配置"

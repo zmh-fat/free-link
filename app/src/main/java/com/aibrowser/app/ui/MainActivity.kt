@@ -510,35 +510,53 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         }
     }
 
-    /** 模式选择：底部抽屉，每个模式一张卡片（标题 + 说明分行） */
+    /**
+     * 模式选择：底部抽屉，分两段
+     *  - 权限模式：互斥，只能选一个
+     *  - 能力：可多选，叠加在权限之上
+     */
     fun showModePicker() {
-        val modes = ChatMode.entries
-        val cur = currentMode()
         val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
         val box = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(20))
         }
-        box.addView(android.widget.TextView(this).apply {
-            text = "对话模式"
-            textSize = 16f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
-            setPadding(dp(4), 0, 0, dp(10))
-        })
 
-        modes.forEach { mode ->
-            val row = android.widget.LinearLayout(this).apply {
+        fun sectionTitle(text: String) {
+            box.addView(android.widget.TextView(this).apply {
+                this.text = text
+                textSize = 12f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface_variant))
+                setPadding(dp(6), dp(12), dp(6), dp(6))
+            })
+        }
+
+        fun card(bottom: Int = 8): android.widget.LinearLayout =
+            android.widget.LinearLayout(this).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
-                setPadding(dp(14), dp(12), dp(14), dp(12))
+                setPadding(dp(14), dp(11), dp(14), dp(11))
                 isClickable = true
                 isFocusable = true
                 setBackgroundResource(R.drawable.bg_section_card)
                 layoutParams = android.widget.LinearLayout.LayoutParams(
                     android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
                     android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(8) }
+                ).apply { bottomMargin = dp(bottom) }
             }
+
+        box.addView(android.widget.TextView(this).apply {
+            text = "模式"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
+            setPadding(dp(4), 0, 0, dp(4))
+        })
+
+        // ---------- 权限模式（单选，点完即关）
+        sectionTitle("权限（选一个）")
+        val cur = currentMode()
+        ChatMode.entries.forEach { mode ->
+            val row = card()
             val isCur = mode == cur
             row.addView(android.widget.TextView(this).apply {
                 text = mode.label + if (isCur) "　✓" else ""
@@ -562,14 +580,57 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
                 cachedTools = null
                 startPage.refreshMode()
                 syncCapsuleOverlay()
-                toast("已切换到「" + mode.label + "」")
+                toast("权限：" + mode.label)
                 runCatching { sheet.dismiss() }
             }
             box.addView(row)
         }
 
+        // ---------- 能力（多选，点了不关）
+        sectionTitle("能力（可多选，叠加在上面的权限之上）")
+        fun flagRow(title: String, desc: String, get: () -> Boolean, set: (Boolean) -> Unit) {
+            val row = card()
+            val head = android.widget.TextView(this).apply {
+                text = (if (get()) "☑ " else "☐ ") + title
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(BuildContextColor(get()))
+            }
+            row.addView(head)
+            row.addView(android.widget.TextView(this).apply {
+                text = desc
+                textSize = 12f
+                setPadding(0, dp(4), 0, 0)
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface_variant))
+            })
+            row.setOnClickListener {
+                set(!get())
+                head.text = (if (get()) "☑ " else "☐ ") + title
+                head.setTextColor(BuildContextColor(get()))
+                cachedTools = null
+                startPage.refreshMode()
+            }
+            box.addView(row)
+        }
+
+        flagRow(
+            "自构造", "能改自己的源码、跑脚本、执行 shell（改动仍要你确认）",
+            { com.aibrowser.app.data.ChatFlags.selfBuild(this@MainActivity) },
+            { com.aibrowser.app.data.ChatFlags.setSelfBuild(this, it) }
+        )
+        flagRow(
+            "PTC", "能写一整段脚本一次跑完，适合批处理",
+            { com.aibrowser.app.data.ChatFlags.ptc(this) },
+            { com.aibrowser.app.data.ChatFlags.setPtc(this, it) }
+        )
+        flagRow(
+            "极限", "极致省 token：英文思考、最多 3 句、不挂工具",
+            { com.aibrowser.app.data.ChatFlags.extreme(this) },
+            { com.aibrowser.app.data.ChatFlags.setExtreme(this, it) }
+        )
+
         // 协作入口
-        val collab = android.widget.TextView(this).apply {
+        box.addView(android.widget.TextView(this).apply {
             text = collabLabel()
             textSize = 14f
             setPadding(dp(14), dp(14), dp(14), dp(14))
@@ -577,12 +638,15 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             setBackgroundResource(R.drawable.bg_section_card)
             setTextColor(ContextCompat.getColor(this@MainActivity, R.color.brand_primary))
             setOnClickListener { runCatching { sheet.dismiss() }; openCollab() }
-        }
-        box.addView(collab)
+        })
 
         sheet.setContentView(android.widget.ScrollView(this).apply { addView(box) })
         sheet.show()
     }
+
+    private fun BuildContextColor(on: Boolean) = ContextCompat.getColor(
+        this, if (on) R.color.brand_primary else R.color.on_surface
+    )
 
     /** 模式弹窗底部的协作入口文案。 */
     private fun collabLabel(): String {
@@ -861,15 +925,17 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         list.addAll(taskTools.create())
         list.addAll(deviceTools.create())
         list.addAll(systemTools.create())
-        // shell_exec 只在「完全权限」露出，且每次仍要用户确认
-        if (currentMode() == ChatMode.FULL) list.addAll(shellTools.create())
-        // PC 模式：整段脚本一次跑完
-        if (currentMode() == ChatMode.PTC) list.addAll(scriptTools.create(forSelfBuild = false))
-        // 自构造：脚本 + 写自己源码
-        if (currentMode() == ChatMode.SELF_BUILD) {
-            list.addAll(shellTools.create())
-            list.addAll(scriptTools.create(forSelfBuild = true))
+        // 极限：不挂任何工具，纯省 token
+        if (com.aibrowser.app.data.ChatFlags.extreme(this)) {
+            val pure = Tools(listOf(askUserTool()))
+            cachedTools = pure
+            return pure
         }
+        // 能力开关可叠加
+        val selfBuild = com.aibrowser.app.data.ChatFlags.selfBuild(this@MainActivity)
+        val ptc = com.aibrowser.app.data.ChatFlags.ptc(this)
+        if (currentMode() == ChatMode.FULL || selfBuild) list.addAll(shellTools.create())
+        if (ptc || selfBuild) list.addAll(scriptTools.create(forSelfBuild = selfBuild))
         list.add(askUserTool())
         val tools = Tools(list)
         cachedTools = tools
@@ -895,7 +961,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         override suspend fun confirm(tool: AiTool, args: JSONObject): ConfirmDecision {
             return when {
                 // 完全权限：其余工具不再确认
-                (currentMode() == ChatMode.FULL || currentMode() == ChatMode.SELF_BUILD) &&
+                (currentMode() == ChatMode.FULL || com.aibrowser.app.data.ChatFlags.selfBuild(this@MainActivity)) &&
                         tool.name != "shell_exec" && tool.name != "script_run" &&
                         tool.name != "self_patch" ->
                     ConfirmDecision.ALLOW
@@ -927,7 +993,12 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         else Prompts.DEFAULT_SYSTEM + "\n\n" + env
         // 有用户画像就接在后面，新对话一上来就知道对方是谁
         val persona = com.aibrowser.app.data.UserProfileStore.promptSection(this)
-        return if (persona.isBlank()) base else base + "\n\n" + persona
+        var out = if (persona.isBlank()) base else base + "\n\n" + persona
+        if (com.aibrowser.app.data.ChatFlags.extreme(this)) {
+            out += "\n\n[极限模式] 用英文思考，最多 3 句，不要寒暄和铺垫；" +
+                    "末尾输出「【中文】」+ 同样内容的中文。不要调用工具。"
+        }
+        return out
     }
 
     private suspend fun confirmDeviceAction(tool: AiTool, args: JSONObject): ConfirmDecision =
