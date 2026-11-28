@@ -17,3 +17,7 @@ captures/
 # 系统
 .DS_Store
 Thumbs.db
+
+# 发行包例外（只在 dist/ 里放当前版本）
+!dist/*.apk
+
