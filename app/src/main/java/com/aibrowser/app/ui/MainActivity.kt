@@ -719,6 +719,11 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         }
 
         binding.historyScrim.setOnClickListener { hideChatHistory() }
+        binding.btnHistoryAgent.setOnClickListener {
+            hideChatHistory()
+            com.aibrowser.app.ui.AgentActivity.start(this)
+        }
+
         binding.btnHistoryClear.setOnClickListener {
             MaterialAlertDialogBuilder(this)
                 .setTitle("清空所有历史对话？")

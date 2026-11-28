@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.23/free-net-26.0.6.23.apk",
-    "code":  26000623,
-    "version":  "26.0.6.23",
-    "notes":  "模式选择改底部抽屉、每项分行；PC 模式正名为 PTC 模式；模型按钮加边框"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.24/free-net-26.0.6.24.apk",
+    "code":  26000624,
+    "version":  "26.0.6.24",
+    "notes":  "新增 Agent 模式：无对话、可自定义提示词/头像/模型，跑完推通知"
 }

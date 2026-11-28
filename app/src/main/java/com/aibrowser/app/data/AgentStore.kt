@@ -1,0 +1,63 @@
+package com.aibrowser.app.data
+
+import android.content.Context
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import java.util.UUID
+
+/**
+ * Agent：一个固定职责的执行者。
+ *
+ * 和「对话」的区别：
+ *  - 没有会话线程，只有「任务 → 结果」
+ *  - 每个 Agent 自带提示词、头像、模型
+ *  - 跑完可以推一条通知
+ */
+data class Agent(
+    var id: String = UUID.randomUUID().toString(),
+    var name: String = "新 Agent",
+    /** 这个 Agent 的角色提示词，运行时作为 system 消息 */
+    var prompt: String = "",
+    /** 头像用 emoji，省掉一堆图片资源 */
+    var emoji: String = "🤖",
+    /** 指定模型；留空则跟随当前接口的默认模型 */
+    var model: String = "",
+    /** 跑完是否推送通知 */
+    var notify: Boolean = true,
+    var createdAt: Long = System.currentTimeMillis()
+)
+
+object AgentStore {
+
+    private const val PREF = "agents_store"
+    private const val KEY = "list"
+
+    private val gson = Gson()
+
+    fun all(ctx: Context): List<Agent> {
+        val raw = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            .getString(KEY, null) ?: return emptyList()
+        return runCatching {
+            val type = object : TypeToken<List<Agent>>() {}.type
+            gson.fromJson<List<Agent>>(raw, type) ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+
+    fun save(ctx: Context, list: List<Agent>) {
+        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
+            .edit().putString(KEY, gson.toJson(list)).apply()
+    }
+
+    fun upsert(ctx: Context, agent: Agent) {
+        val list = all(ctx).toMutableList()
+        val i = list.indexOfFirst { it.id == agent.id }
+        if (i >= 0) list[i] = agent else list.add(agent)
+        save(ctx, list)
+    }
+
+    fun delete(ctx: Context, id: String) {
+        save(ctx, all(ctx).filterNot { it.id == id })
+    }
+
+    fun get(ctx: Context, id: String): Agent? = all(ctx).firstOrNull { it.id == id }
+}

@@ -160,6 +160,11 @@
             android:theme="@style/Theme.AIBrowser" />
 
         <activity
+            android:name=".ui.AgentActivity"
+            android:exported="false"
+            android:theme="@style/Theme.AIBrowser" />
+
+        <activity
             android:name=".ui.CollabActivity"
             android:exported="false"
             android:label="多 AI 协作" />
@@ -231,3 +236,4 @@
         </provider>
     </application>
 </manifest>
+
