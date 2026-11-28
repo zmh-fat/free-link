@@ -61,6 +61,11 @@ class FilesActivity : BaseActivity() {
     }
 
     private fun open(file: File) {
+        // 代码/文本先用内置查看器（带高亮），其它类型再交给系统
+        if (CodeHighlighter.isText(file.name) && file.length() <= 2 * 1024 * 1024) {
+            CodeViewerActivity.openFile(this, file)
+            return
+        }
         runCatching {
             val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
             val intent = Intent(Intent.ACTION_VIEW)

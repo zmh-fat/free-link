@@ -160,6 +160,19 @@
             android:theme="@style/Theme.AIBrowser" />
 
         <activity
+            android:name=".ui.CodeViewerActivity"
+            android:exported="true"
+            android:theme="@style/Theme.AIBrowser">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/*" />
+                <data android:mimeType="application/json" />
+                <data android:mimeType="application/xml" />
+            </intent-filter>
+        </activity>
+
+        <activity
             android:name=".ui.AgentChatActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize"
