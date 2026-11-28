@@ -500,23 +500,78 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         }
     }
 
+    /** 模式选择：底部抽屉，每个模式一张卡片（标题 + 说明分行） */
     fun showModePicker() {
         val modes = ChatMode.entries
-        val labels = modes.map { "${it.label}　——　${it.desc}" }.toTypedArray()
-        val checked = modes.indexOf(currentMode())
-        MaterialAlertDialogBuilder(this)
-            .setTitle("对话模式")
-            .setSingleChoiceItems(labels, checked) { d, which ->
-                ChatModeStore.set(this, modes[which])
+        val cur = currentMode()
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(20))
+        }
+        box.addView(android.widget.TextView(this).apply {
+            text = "对话模式"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
+            setPadding(dp(4), 0, 0, dp(10))
+        })
+
+        modes.forEach { mode ->
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                isClickable = true
+                isFocusable = true
+                setBackgroundResource(R.drawable.bg_section_card)
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+            }
+            val isCur = mode == cur
+            row.addView(android.widget.TextView(this).apply {
+                text = mode.label + if (isCur) "　✓" else ""
+                textSize = 15f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(
+                    ContextCompat.getColor(
+                        this@MainActivity,
+                        if (isCur) R.color.brand_primary else R.color.on_surface
+                    )
+                )
+            })
+            row.addView(android.widget.TextView(this).apply {
+                text = mode.desc
+                textSize = 12f
+                setPadding(0, dp(4), 0, 0)
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface_variant))
+            })
+            row.setOnClickListener {
+                ChatModeStore.set(this, mode)
                 cachedTools = null
                 startPage.refreshMode()
-                toast("已切换到「${modes[which].label}」")
                 syncCapsuleOverlay()
-                d.dismiss()
+                toast("已切换到「" + mode.label + "」")
+                runCatching { sheet.dismiss() }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .setNeutralButton(collabLabel()) { _, _ -> openCollab() }
-            .show()
+            box.addView(row)
+        }
+
+        // 协作入口
+        val collab = android.widget.TextView(this).apply {
+            text = collabLabel()
+            textSize = 14f
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            isClickable = true
+            setBackgroundResource(R.drawable.bg_section_card)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.brand_primary))
+            setOnClickListener { runCatching { sheet.dismiss() }; openCollab() }
+        }
+        box.addView(collab)
+
+        sheet.setContentView(android.widget.ScrollView(this).apply { addView(box) })
+        sheet.show()
     }
 
     /** 模式弹窗底部的协作入口文案。 */
