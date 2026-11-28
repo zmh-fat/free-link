@@ -2,7 +2,8 @@
 >
 > **[⬇️ 点这里下载最新版 APK](dist/free-net-26.0.6.20.apk)**（26.0.6.20，约 11 MB，Android 12+）
 >
-> - 所有历史版本：[VERSIONS.md](VERSIONS.md) · [Tags](https://github.com/zmh-fat/free-link/tags)
+> - **所有历年版本安装包：[Releases 页面](https://github.com/zmh-fat/free-link/releases)**（每个版本一个 APK）
+- 更新日志：[CHANGELOG.md](CHANGELOG.md) · 版本对照：[VERSIONS.md](VERSIONS.md) · [Tags](https://github.com/zmh-fat/free-link/tags)
 > - 安装：下载后用文件管理器打开，允许「安装未知应用」即可
 > - 需要自行在「设置 → AI 接口配置」里填一个 OpenAI 兼容接口（内置 Candy AI 已配好，可直接用）
 
