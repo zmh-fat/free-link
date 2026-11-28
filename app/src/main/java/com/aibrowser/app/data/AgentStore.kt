@@ -24,10 +24,44 @@ data class Agent(
     var model: String = "",
     /** 跑完是否推送通知 */
     var notify: Boolean = true,
-    var createdAt: Long = System.currentTimeMillis()
+    var createdAt: Long = System.currentTimeMillis(),
+    /**
+     * 这个 Agent 唯一的对话线（JSON 数组：[{role,content}]）。
+     * 没有「新建对话」的概念 —— 它就是一个常驻实体，记忆一直累积。
+     */
+    var messages: String = ""
 )
 
 object AgentStore {
+
+    /** 追加一条消息并落盘 */
+    fun appendMessage(ctx: Context, agentId: String, role: String, content: String) {
+        val a = get(ctx, agentId) ?: return
+        val arr = runCatching { org.json.JSONArray(a.messages.ifBlank { "[]" }) }
+            .getOrElse { org.json.JSONArray() }
+        arr.put(org.json.JSONObject().put("role", role).put("content", content))
+        a.messages = arr.toString()
+        upsert(ctx, a)
+    }
+
+    /** 读出成对的 role/content；给请求用 */
+    fun historyOf(agent: Agent): List<Pair<String, String>> {
+        val arr = runCatching { org.json.JSONArray(agent.messages.ifBlank { "[]" }) }
+            .getOrElse { org.json.JSONArray() }
+        val out = ArrayList<Pair<String, String>>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            out.add(o.optString("role") to o.optString("content"))
+        }
+        return out
+    }
+
+    fun clearMessages(ctx: Context, agentId: String) {
+        val a = get(ctx, agentId) ?: return
+        a.messages = ""
+        upsert(ctx, a)
+    }
+
 
     private const val PREF = "agents_store"
     private const val KEY = "list"

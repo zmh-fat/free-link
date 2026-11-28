@@ -160,6 +160,12 @@
             android:theme="@style/Theme.AIBrowser" />
 
         <activity
+            android:name=".ui.AgentChatActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.AIBrowser" />
+
+        <activity
             android:name=".ui.AgentActivity"
             android:exported="false"
             android:theme="@style/Theme.AIBrowser" />

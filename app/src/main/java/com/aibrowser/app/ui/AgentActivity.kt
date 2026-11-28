@@ -17,6 +17,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.aibrowser.app.R
+import com.aibrowser.app.ui.AgentChatActivity
 import com.aibrowser.app.ai.AiProfileStore
 import com.aibrowser.app.ai.ApiMessage
 import com.aibrowser.app.ai.OpenAiClient
@@ -123,9 +124,11 @@ class AgentActivity : AppCompatActivity() {
             setBackgroundResource(R.drawable.bg_chip_button)
             layoutParams = LinearLayout.LayoutParams(dp(42), dp(34))
             setTextColor(ContextCompat.getColor(this@AgentActivity, R.color.chip_selected_text))
-            setOnClickListener { askTask(agent) }
+            setOnClickListener { AgentChatActivity.start(this@AgentActivity, agent.id) }
         }
         row.addView(run)
+
+        row.setOnClickListener { AgentChatActivity.start(this, agent.id) }
 
         row.setOnLongClickListener {
             MaterialAlertDialogBuilder(this)
@@ -227,67 +230,6 @@ class AgentActivity : AppCompatActivity() {
                 render()
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    // ------------------------------------------------------------------ 运行
-
-    private fun askTask(agent: Agent) {
-        val input = EditText(this).apply {
-            hint = "要它做什么？例如「总结今天的科技新闻」"
-            textSize = 14f
-            minLines = 2
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(agent.name)
-            .setView(FrameLayout(this).apply {
-                setPadding(dp(20), dp(6), dp(20), 0)
-                addView(input)
-            })
-            .setPositiveButton("开始") { _, _ ->
-                val task = input.text.toString().trim()
-                if (task.isBlank()) return@setPositiveButton
-                runAgent(agent, task)
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
-    }
-
-    private fun runAgent(agent: Agent, task: String) {
-        val toast = Toast.makeText(this, "「" + agent.name + "」执行中…", Toast.LENGTH_SHORT)
-        toast.show()
-        lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    val profile = AiProfileStore.active()
-                        ?: return@runCatching "还没有配置接口：设置 → AI 接口配置"
-                    val p = if (agent.model.isBlank()) profile else profile.copy(model = agent.model)
-                    val sys = agent.prompt.ifBlank { "你是一个高效的任务执行助手。" }
-                    val r = OpenAiClient(p).chat(
-                        messages = listOf(
-                            ApiMessage(role = "system", content = sys),
-                            ApiMessage(role = "user", content = task)
-                        ),
-                        toolSchemas = null
-                    )
-                    r.content
-                }.getOrElse { "执行失败：" + (it.message ?: "未知错误") }
-            }
-            showResult(agent, task, result)
-            if (agent.notify) notifyDone(agent, result)
-        }
-    }
-
-    private fun showResult(agent: Agent, task: String, result: String) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(agent.emoji + " " + agent.name)
-            .setMessage("任务：" + task + "\n\n" + result.take(4000))
-            .setPositiveButton("好", null)
-            .setNeutralButton("复制") { _, _ ->
-                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("agent", result))
-                Toast.makeText(this, "已复制", Toast.LENGTH_SHORT).show()
-            }
             .show()
     }
 

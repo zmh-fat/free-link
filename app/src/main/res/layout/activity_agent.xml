@@ -57,7 +57,7 @@
         android:paddingStart="18dp"
         android:paddingEnd="18dp"
         android:paddingBottom="8dp"
-        android:text="没有对话，只有任务。每个 Agent 有自己的提示词、头像和模型，跑完可以推通知。"
+        android:text="每个 Agent 都是常驻实体：点进去一直聊，记忆自己累积，没有「新建对话」。"
         android:textColor="@color/on_surface_variant"
         android:textSize="12sp" />
 
