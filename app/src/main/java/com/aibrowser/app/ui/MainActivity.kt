@@ -14,6 +14,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import com.aibrowser.app.BuildConfig
 import com.aibrowser.app.R
 import com.aibrowser.app.accessibility.AutoAccessibilityService
 import com.aibrowser.app.ai.AiProfile
@@ -380,6 +381,104 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
                 else "已记住 " + added.size + " 条关于你的信息"
             )
         }
+    }
+
+    // ------------------------------------------------------------------ 自动更新
+
+    /** 启动时静默检查一次（12 小时内不重复），有新版才弹窗 */
+    fun checkUpdateOnLaunch() {
+        if (!com.aibrowser.app.update.UpdateChecker.shouldAutoCheck(this)) return
+        lifecycleScope.launch {
+            val info = runCatching {
+                com.aibrowser.app.update.UpdateChecker.check(this@MainActivity, BuildConfig.VERSION_CODE)
+            }.getOrNull() ?: return@launch
+            showUpdateDialog(info)
+        }
+    }
+
+    fun checkUpdateManually() {
+        toast("正在检查更新…")
+        lifecycleScope.launch {
+            val info = runCatching {
+                com.aibrowser.app.update.UpdateChecker.check(this@MainActivity, BuildConfig.VERSION_CODE)
+            }.getOrNull()
+            if (info == null) toast("已是最新版本（" + BuildConfig.VERSION_NAME + "）")
+            else showUpdateDialog(info)
+        }
+    }
+
+    private fun showUpdateDialog(info: com.aibrowser.app.update.UpdateChecker.Info) {
+        if (isFinishing) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle("发现新版本 " + info.version)
+            .setMessage(
+                (if (info.notes.isBlank()) "" else info.notes + "\n\n") +
+                        "当前版本 " + BuildConfig.VERSION_NAME +
+                        "\n下载走加速镜像，不用直连 GitHub。"
+            )
+            .setPositiveButton("更新") { _, _ -> startUpdateDownload(info) }
+            .setNegativeButton("稍后", null)
+            .show()
+    }
+
+    private fun startUpdateDownload(info: com.aibrowser.app.update.UpdateChecker.Info) {
+        val progress = android.app.ProgressDialog(this).apply {
+            setMessage("正在下载 " + info.version + "…")
+            setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL)
+            max = 100
+            setCancelable(false)
+            show()
+        }
+        lifecycleScope.launch {
+            val file = withContext(Dispatchers.IO) {
+                com.aibrowser.app.update.UpdateChecker.download(this@MainActivity, info) { pct ->
+                    runOnUiThread { runCatching { progress.progress = pct } }
+                }
+            }
+            runCatching { progress.dismiss() }
+            if (file == null) {
+                toast("下载失败，所有镜像都没连上，稍后再试")
+                return@launch
+            }
+            installApk(file)
+        }
+    }
+
+    private fun installApk(file: java.io.File) {
+        // Android 8+ 需要「安装未知应用」权限
+        if (android.os.Build.VERSION.SDK_INT >= 26 &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("需要安装权限")
+                .setMessage("允许本应用安装应用后，会继续安装新版本。")
+                .setPositiveButton("去授权") { _, _ ->
+                    runCatching {
+                        startActivity(
+                            android.content.Intent(
+                                android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                android.net.Uri.parse("package:$packageName")
+                            )
+                        )
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+            return
+        }
+        runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.fileprovider", file
+            )
+            startActivity(
+                android.content.Intent(android.content.Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                    )
+            )
+        }.onFailure { toast("打开安装器失败：" + it.message) }
     }
 
     fun currentMode(): ChatMode = ChatModeStore.current(this)

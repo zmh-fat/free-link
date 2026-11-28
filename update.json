@@ -1,0 +1,6 @@
+{
+  "version": "26.0.6.21",
+  "code": 26000621,
+  "url": "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.21/free-net-26.0.6.21.apk",
+  "notes": "新增启动自动检查更新（走加速镜像）；历史对话面板闪烁修复"
+}

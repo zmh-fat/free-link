@@ -210,6 +210,19 @@ class SettingsActivity : BaseActivity() {
         // ---------------- 关于 ----------------
         section("关于")
         addRow(
+            title = "检查更新",
+            summary = "启动时自动检查（12 小时内不重复），走加速镜像，不直连 GitHub",
+            value = com.aibrowser.app.BuildConfig.VERSION_NAME,
+            onClick = {
+                startActivity(
+                    android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://github.com/zmh-fat/free-link/releases")
+                    )
+                )
+            }
+        )
+        addRow(
             title = "版本号",
             summary = "构建号 " + BuildConfig.VERSION_CODE + " · " + BuildConfig.BUILD_TYPE,
             value = BuildConfig.VERSION_NAME
