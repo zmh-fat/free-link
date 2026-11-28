@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.View
 import android.provider.Settings as AndroidSettings
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -257,6 +258,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
      * 两级菜单：先选接口配置，再选这套接口下的模型。
      * 配置里只挂了一个模型时，直接应用，不再多弹一层。
      */
+    /** 第一级：底部抽屉，列出所有接口 */
     fun showModelPicker() {
         val profiles = AiProfileStore.all()
         if (profiles.isEmpty()) {
@@ -264,29 +266,83 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             return
         }
         val activeId = AiProfileStore.active()?.id
-        val labels = profiles.map { p ->
+        val sheet = bottomSheet("选择接口")
+        profiles.forEach { p ->
             val n = p.modelChoices().size
-            p.name + "（" + n + " 个模型）" + if (p.id == activeId) "　✓" else ""
-        }.toTypedArray()
+            val mark = if (p.id == activeId) "　✓" else ""
+            sheet.addView(sheetRow(p.name + "（" + n + " 个模型）" + mark) {
+                hideCurrentSheet()
+                showModelSheet(p)
+            })
+        }
+        showSheet(sheet)
+    }
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle("选择接口")
-            .setItems(labels) { _, which ->
-                val p = profiles[which]
-                val models = p.modelChoices()
-                if (models.size <= 1) {
-                    applyModelChoice(p, models.firstOrNull() ?: p.model)
-                } else {
-                    MaterialAlertDialogBuilder(this)
-                        .setTitle(p.name + " · 选择模型")
-                        .setItems(models.toTypedArray()) { _, k ->
-                            applyModelChoice(p, models[k])
-                        }
-                        .show()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+    /** 第二级：同一个抽屉里换成模型列表 */
+    private fun showModelSheet(p: AiProfile) {
+        val models = p.modelChoices()
+        if (models.size <= 1) {
+            applyModelChoice(p, models.firstOrNull() ?: p.model)
+            return
+        }
+        val sheet = bottomSheet(p.name + " · 选择模型")
+        models.forEach { m ->
+            val mark = if (m == p.model) "　✓" else ""
+            sheet.addView(sheetRow(m + mark) {
+                hideCurrentSheet()
+                applyModelChoice(p, m)
+            })
+        }
+        showSheet(sheet)
+    }
+
+    // ------------------------------------------------------------------ 底部抽屉小工具
+
+    private var activeSheet: com.google.android.material.bottomsheet.BottomSheetDialog? = null
+
+    private fun bottomSheet(title: String): android.widget.LinearLayout {
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(24))
+        }
+        box.addView(android.widget.TextView(this).apply {
+            text = title
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
+            setPadding(dp(6), 0, 0, dp(8))
+        })
+        return box
+    }
+
+    private fun sheetRow(label: String, onClick: () -> Unit): android.widget.TextView =
+        android.widget.TextView(this).apply {
+            text = label
+            textSize = 15f
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            isClickable = true
+            isFocusable = true
+            setBackgroundResource(R.drawable.bg_section_card)
+            layoutParams = android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(6) }
+            setOnClickListener { onClick() }
+        }
+
+    private fun showSheet(content: android.view.View) {
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val scroll = android.widget.ScrollView(this).apply { addView(content) }
+        sheet.setContentView(scroll)
+        sheet.behavior.peekHeight = dp(420)
+        activeSheet = sheet
+        sheet.show()
+    }
+
+    private fun hideCurrentSheet() {
+        runCatching { activeSheet?.dismiss() }
+        activeSheet = null
     }
 
     private fun applyModelChoice(p: AiProfile, model: String) {
@@ -464,32 +520,84 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     fun exitApp() = finish()
 
     fun showChatHistory() {
+        val host = binding.historyHost
+        val box = binding.historyBox
+        val list = binding.historyList
+        list.removeAllViews()
+
         val sessions = ChatStore.all()
-        if (sessions.isEmpty()) {
-            toast("还没有历史对话")
-            return
-        }
-        val labels = sessions.map { s ->
-            val count = s.messages.count { it.role == "user" }
-            "${s.title}　（${count} 轮）"
-        }.toTypedArray()
-        MaterialAlertDialogBuilder(this)
-            .setTitle("历史对话")
-            .setItems(labels) { _, which -> continueChat(sessions[which].id) }
-            .setNeutralButton("清空全部") { _, _ ->
-                MaterialAlertDialogBuilder(this)
-                    .setTitle("清空所有历史对话？")
-                    .setMessage("此操作不可恢复。")
-                    .setPositiveButton("清空") { _, _ ->
-                        ChatController.clearAllSessions()
-                        startPage.refresh()
-                        toast("已清空")
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+        binding.txtHistoryEmpty.visibility = if (sessions.isEmpty()) View.VISIBLE else View.GONE
+
+        sessions.forEach { s ->
+            val rounds = s.messages.count { it.role == "user" }
+            val row = android.widget.LinearLayout(this).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                isClickable = true
+                isFocusable = true
+                setBackgroundResource(R.drawable.bg_section_card)
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            row.addView(android.widget.TextView(this).apply {
+                text = s.title
+                textSize = 14f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface))
+            })
+            row.addView(android.widget.TextView(this).apply {
+                text = "$rounds 轮 · " + java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(s.updatedAt))
+                textSize = 11.5f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface_variant))
+                setPadding(0, dp(3), 0, 0)
+            })
+            row.setOnClickListener {
+                hideChatHistory()
+                continueChat(s.id)
+            }
+            list.addView(row)
+        }
+
+        binding.historyScrim.setOnClickListener { hideChatHistory() }
+        binding.btnHistoryClear.setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("清空所有历史对话？")
+                .setMessage("此操作不可恢复。")
+                .setPositiveButton("清空") { _, _ ->
+                    ChatController.clearAllSessions()
+                    startPage.refresh()
+                    hideChatHistory()
+                    toast("已清空")
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+
+        host.visibility = View.VISIBLE
+        binding.historyScrim.alpha = 0f
+        binding.historyScrim.animate().alpha(1f).setDuration(180).start()
+        box.post {
+            val wpx = box.width.toFloat().takeIf { it > 0f } ?: 900f
+            box.translationX = -wpx
+            box.animate().translationX(0f).setDuration(220).start()
+        }
+    }
+
+    private fun hideChatHistory() {
+        val host = binding.historyHost
+        if (host.visibility != View.VISIBLE) return
+        val box = binding.historyBox
+        val wpx = box.width.toFloat().takeIf { it > 0f } ?: 900f
+        box.animate().translationX(-wpx).setDuration(180)
+            .withEndAction {
+                host.visibility = View.GONE
+                box.translationX = 0f
+            }
+            .start()
+        binding.historyScrim.animate().alpha(0f).setDuration(180).start()
     }
 
     fun continueChat(sessionId: String) {

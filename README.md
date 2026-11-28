@@ -1,3 +1,13 @@
+> ### 📦 下载安装包
+>
+> **[⬇️ 点这里下载最新版 APK](dist/free-net-26.0.6.19.apk)**（26.0.6.19，约 11 MB，Android 12+）
+>
+> - 所有历史版本：[VERSIONS.md](VERSIONS.md) · [Tags](https://github.com/zmh-fat/free-link/tags)
+> - 安装：下载后用文件管理器打开，允许「安装未知应用」即可
+> - 需要自行在「设置 → AI 接口配置」里填一个 OpenAI 兼容接口（内置 Candy AI 已配好，可直接用）
+
+---
+
 # Free net悦联
 
 一个 **AI 助手**，需要看网页时会把页面递到你面前。
