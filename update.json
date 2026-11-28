@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.25/free-net-26.0.6.25.apk",
-    "code":  26000625,
-    "version":  "26.0.6.25",
-    "notes":  "Agent 改为常驻实体：点进去一直聊，记忆自己累积，没有新建对话"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.26/free-net-26.0.6.26.apk",
+    "code":  26000626,
+    "version":  "26.0.6.26",
+    "notes":  "紧急修复：启动即闪退（Agent 按钮被误插进 ScrollView）"
 }
