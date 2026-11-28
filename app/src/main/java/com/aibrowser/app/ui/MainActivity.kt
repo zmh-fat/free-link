@@ -576,14 +576,13 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
                 .show()
         }
 
+        // 先摆到屏幕外再显示，否则会有一帧停在原位 → 肉眼看到「闪一下」
+        val wpx = dp(300).toFloat()
+        box.translationX = -wpx
         host.visibility = View.VISIBLE
         binding.historyScrim.alpha = 0f
         binding.historyScrim.animate().alpha(1f).setDuration(180).start()
-        box.post {
-            val wpx = box.width.toFloat().takeIf { it > 0f } ?: 900f
-            box.translationX = -wpx
-            box.animate().translationX(0f).setDuration(220).start()
-        }
+        box.animate().translationX(0f).setDuration(220).start()
     }
 
     private fun hideChatHistory() {

@@ -1,6 +1,6 @@
-> ### 📦 下载安装包
+﻿> ### 📦 下载安装包
 >
-> **[⬇️ 点这里下载最新版 APK](dist/free-net-26.0.6.19.apk)**（26.0.6.19，约 11 MB，Android 12+）
+> **[⬇️ 点这里下载最新版 APK](dist/free-net-26.0.6.20.apk)**（26.0.6.20，约 11 MB，Android 12+）
 >
 > - 所有历史版本：[VERSIONS.md](VERSIONS.md) · [Tags](https://github.com/zmh-fat/free-link/tags)
 > - 安装：下载后用文件管理器打开，允许「安装未知应用」即可
@@ -756,3 +756,4 @@ AIBrowser/
 | 1.0.0 | 初版 |
 
 **版本号规则**：`26.0.0.N`，N 每次构建 +1。
+
