@@ -326,6 +326,15 @@ object ChatController {
         filesThisTurn.clear()
 
         addItem(ChatItem.User(nextKey(), text))
+
+        // Ocean Lolita 通道：走分条协议，完全不走 OpenAI 兼容层
+        val lolitaProfile = profile
+        if (lolitaProfile?.isLolita == true) {
+            apiMessages.add(ApiMessage(role = "user", content = text))
+            persist()
+            runLolita(lolitaProfile, text)
+            return
+        }
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
         // 极限模式：让模型用英文思考、极简回答，最后给一段中文
         val finalPayload = if (com.aibrowser.app.data.ChatFlags.extreme(
@@ -420,6 +429,79 @@ object ChatController {
         addItem(ChatItem.Files(nextKey(), filesThisTurn.toList()))
         filesThisTurn.clear()
     }
+
+    /**
+     * Ocean Lolita 通道。
+     *
+     * 与普通路径的区别：不发 system、不做工具循环、多条气泡逐条落地，
+     * 失败也不降级到别家（换模型会让用户以为人格崩了）。
+     */
+    private fun runLolita(profile: AiProfile, text: String) {
+        setBusy(true)
+        setStatus("她正在输入…")
+
+        val history = ArrayList<Pair<String, String>>()
+        apiMessages.filter { it.role != "system" }.takeLast(24).forEach { m ->
+            val c = m.content
+            if (!c.isNullOrBlank()) history.add(m.role to c)
+        }
+        if (history.isEmpty() || history.last().first != "user") history.add("user" to text)
+
+        val base = profile.chatEndpoint().removeSuffix("/chat/completions")
+        val buffers = HashMap<Int, StringBuilder>()
+        val client = LolitaClient(base, profile.apiKey)
+
+        client.send(history, profile.personaId, object : LolitaClient.Callback {
+            override fun onMeta(turnId: String, model: String, trainedAt: String, personaId: String) {
+                // 记下来给反馈接口用
+                lastLolitaTurnId = turnId
+                lastLolitaModel = model
+            }
+
+            override fun onMessageStart(index: Int, typingMs: Int) {
+                setStatus(if (typingMs > 600) "她正在输入…" else "")
+            }
+
+            override fun onDelta(index: Int, delta: String) {
+                buffers.getOrPut(index) { StringBuilder() }.append(delta)
+            }
+
+            override fun onBreak(index: Int) = Unit
+
+            override fun onMessageEnd(index: Int) {
+                val body = buffers[index]?.toString()?.trim().orEmpty()
+                buffers[index] = StringBuilder()
+                if (body.isEmpty()) return
+                addItem(
+                    ChatItem.Assistant(
+                        nextKey(), body,
+                        streaming = false,
+                        meta = (lastLolitaModel.ifBlank { "lolita-latest" }) + " · " + profile.personaId,
+                        brand = "ocean"
+                    )
+                )
+                setStatus("")
+            }
+
+            override fun onDone(messages: List<String>, typingMs: List<Int>, completionTokens: Int) {
+                setStatus("")
+                setBusy(false)
+                persist()
+            }
+
+            override fun onError(message: String) {
+                setStatus("")
+                setBusy(false)
+                addItem(ChatItem.Note(nextKey(), message, true))
+            }
+        })
+    }
+
+    /** 反馈要用：最近一轮的 turn_id / 模型版本 */
+    var lastLolitaTurnId: String = ""
+        private set
+    var lastLolitaModel: String = ""
+        private set
 
     private fun addItem(item: ChatItem) {
         _items.add(item)

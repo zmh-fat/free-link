@@ -1,0 +1,54 @@
+event: meta
+data: {"model": "lolita-1", "trained_at": "2026-11-29T13:00:00+08:00", "turn_id": "t_mock_1795930686484", "persona_id": "haiyumeng"}
+
+event: message_start
+data: {"index": 0, "typing_ms": 400}
+
+data: {"delta": "作", "index": 0}
+
+data: {"delta": "业", "index": 0}
+
+data: {"delta": "。", "index": 0}
+
+data: {"delta": "。", "index": 0}
+
+data: {"delta": "。", "index": 0}
+
+data: {"delta": "。", "index": 0}
+
+event: message_end
+data: {"index": 0}
+
+event: message_break
+data: {"index": 1}
+
+event: message_start
+data: {"index": 1, "typing_ms": 650}
+
+data: {"delta": "不", "index": 1}
+
+data: {"delta": "会", "index": 1}
+
+event: message_end
+data: {"index": 1}
+
+event: message_break
+data: {"index": 2}
+
+event: message_start
+data: {"index": 2, "typing_ms": 900}
+
+data: {"delta": "在", "index": 2}
+
+data: {"delta": "看", "index": 2}
+
+data: {"delta": "小", "index": 2}
+
+data: {"delta": "说", "index": 2}
+
+event: message_end
+data: {"index": 2}
+
+event: done
+data: {"model": "lolita-1", "split_messages": ["作业。。。。", "不会", "在看小说"], "typing_ms": [400, 650, 900], "usage": {"completion_tokens": 12}}
+

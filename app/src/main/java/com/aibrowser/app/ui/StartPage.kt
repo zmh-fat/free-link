@@ -160,6 +160,12 @@ class StartPage(
         }
         val ap = AiProfileStore.active()
         // 这里显示「模型名」而不是接口配置名：用户关心的是在用哪个模型
+        // 合规：所有通道都标「由程序生成」；Lolita 额外说明不是真人
+        b.txtAiDisclosure.text = if (ap?.isLolita == true) {
+            "由程序生成 · 以某种说话方式为参照训练，非真人"
+        } else {
+            "由程序生成"
+        }
         b.btnModeTop.text = com.aibrowser.app.data.ChatModeStore.current(host).label +
             com.aibrowser.app.data.ChatFlags.suffix(host)
         input.hideModeChip()

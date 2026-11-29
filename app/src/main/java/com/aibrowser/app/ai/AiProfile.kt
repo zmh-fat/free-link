@@ -44,6 +44,10 @@ data class AiProfile(
     var supportsTools: Boolean = true,
     /** 该模型支持看图（多模态）：开了就直接传图，否则走本地 YOLO 转文字 */
     var supportsVision: Boolean = false,
+    /** Ocean Lolita 通道：不发 system、返回多气泡、采样参数固定 */
+    var isLolita: Boolean = false,
+    /** Lolita 的人设 id，由服务端注入 */
+    var personaId: String = "haiyumeng",
     /** 智谱 4.5+ 的思考模式：开着更聪明但慢很多（实测 20s+），聊天场景要关 */
     var thinking: Boolean = false,
     /** 额外请求头，每行一条 Key: Value */

@@ -191,6 +191,19 @@
     </ScrollView>
 
     <!-- 对话态 -->
+    <!-- 合规标注：固定显示，不可隐藏 -->
+    <TextView
+        android:id="@+id/txtAiDisclosure"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="4dp"
+        android:text="由程序生成"
+        android:textColor="@color/on_surface_variant"
+        android:textSize="10.5sp" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/messageList"
         android:layout_width="match_parent"
