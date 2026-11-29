@@ -17,11 +17,11 @@ import com.aibrowser.app.ai.AiProfileStore
 object OceanPresets {
 
     const val LOLITA = "Ocean Lolita"
-    const val CORE = "Ocean Core"
+    const val CODE = "Ocean Code"
 
     // ---------------------------------------------------------------- 待填
     /** 例如 https://api.oceanai.com/v1 （是否已含 /v1 见注释） */
-    private const val BASE = "https://u950717-1ubmipzzqjv0gg8t5qbbdroeqslnw4im-984d-84ff8bef.bjb1.seetacloud.com:8443/v1"
+    private const val BASE = "https://uu950717-ibqmgzri3orlwbfoaedywyigiliz8ozb-984d-84ff8bef.bjb1.seetacloud.com:8443/v1"
 
     /** 鉴权用的 key；留空则整套预设不生效 */
     private const val KEY = "dev_mock"
@@ -30,7 +30,7 @@ object OceanPresets {
     private const val MODEL_LITE = "lolita-latest"
 
     /** 工程向用的模型 id */
-    private const val MODEL_PRO = "ocean-core"
+    private const val MODEL_PRO = "code-latest"
 
     /** 该接口是否接受 temperature（不接受的模型要关掉） */
     private const val SEND_TEMPERATURE = true
@@ -72,8 +72,8 @@ object OceanPresets {
         if (!isConfigured()) return
         // Lolita：纯聊天，人设由服务端注入，不传 system
         ensureOne(LOLITA, persona = "", model = MODEL_LITE, maxTokens = 64, lolita = true)
-        // Core：工具/长任务通道，前端拼 system
-        ensureOne(CORE, persona = PERSONA_PRO, model = MODEL_PRO, maxTokens = 4096, lolita = false)
+        // Code：代码补全，标准 OpenAI 结构，不走分条
+        ensureOne(CODE, persona = PERSONA_PRO, model = MODEL_PRO, maxTokens = 2048, lolita = false)
 
         // 默认走 Lolita：没有生效配置，或者还停在 Candy 上时切过来
         val cur = AiProfileStore.active()
@@ -110,6 +110,8 @@ object OceanPresets {
         profile.supportsVision = SUPPORTS_VISION
         profile.omitTemperature = !SEND_TEMPERATURE || lolita
         profile.isLolita = lolita
+        // Code 模型必须带 language，默认 python，用户可在接口编辑里改
+        profile.codeLanguage = if (lolita) "" else "python"
         profile.maxTokens = maxTokens
         profile.iconKey = existing?.iconKey
         AiProfileStore.upsert(profile)
