@@ -329,7 +329,9 @@ object ChatController {
 
         // Ocean Lolita 通道：走分条协议，完全不走 OpenAI 兼容层
         val lolitaProfile = profile
-        if (lolitaProfile?.isLolita == true) {
+        if (lolitaProfile?.isLolita == true ||
+            com.aibrowser.app.data.OceanPresets.isLolitaModel(lolitaProfile?.model)
+        ) {
             apiMessages.add(ApiMessage(role = "user", content = text))
             persist()
             runLolita(lolitaProfile, text)

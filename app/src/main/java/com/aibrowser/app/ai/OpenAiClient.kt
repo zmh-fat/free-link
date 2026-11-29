@@ -68,7 +68,9 @@ class OpenAiClient(private val profile: AiProfile) {
         val body = JSONObject()
         body.put("model", modelOverride ?: profile.model)
         // Ocean Code 需要显式声明语言，否则默认按 python 作答
-        if (profile.codeLanguage.isNotBlank()) {
+        if (profile.codeLanguage.isNotBlank() &&
+            com.aibrowser.app.data.OceanPresets.isCodeModel(profile.model)
+        ) {
             body.put("language", profile.codeLanguage)
         }
         // 某些模型不接受 temperature（如 Claude Opus 5.5 的兼容层），按配置省略

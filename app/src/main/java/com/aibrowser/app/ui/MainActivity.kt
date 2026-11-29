@@ -363,7 +363,11 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     private fun applyModelChoice(p: AiProfile, model: String) {
         AiProfileStore.setActive(p.id)
         if (model.isNotBlank() && model != p.model) {
-            AiProfileStore.upsert(p.copy(model = model))
+            // Ocean 的两个模型行为不同（分条 / 代码），切模型要同步派生字段
+            val next = if (com.aibrowser.app.data.OceanPresets.isOcean(p.name))
+                com.aibrowser.app.data.OceanPresets.applyModel(p, model)
+            else p.copy(model = model)
+            AiProfileStore.upsert(next)
         }
         cachedTools = null
         startPage.refresh()
@@ -1030,6 +1034,13 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         cachedTools?.let { return it }
         // 聊天模式：纯对话，一个工具都不给
         if (currentMode() == ChatMode.CHAT) {
+            val pure = Tools(emptyList())
+            cachedTools = pure
+            return pure
+        }
+        // 接口本身声明不支持工具（例如 Ocean Lolita/Code），一律不挂，
+        // 否则无障碍/完全权限模式下会把这些 schema 塞过去导致请求失败
+        if (AiProfileStore.active()?.supportsTools == false) {
             val pure = Tools(emptyList())
             cachedTools = pure
             return pure

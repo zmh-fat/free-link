@@ -4,116 +4,98 @@ import com.aibrowser.app.ai.AiProfile
 import com.aibrowser.app.ai.AiProfileStore
 
 /**
- * 内置的 Ocean AI（自有模型）。
+ * 内置的 Ocean AI。
  *
- * 和 CandyPresets 同构：两份预设，一份聊天向、一份工程向。
+ * v0.3 起是**一个接口、两个模型**：
+ *   lolita-latest  → 拟人对话（分条协议，前端不发 system）
+ *   code-latest    → 代码补全（标准 OpenAI 结构，必须带 language）
  *
- * ⚠️ 目前是**空配置**：BASE / KEY / 模型名都还没填。
- * 在它们被填上之前，ensure() 会直接返回，不会创建任何预设、
- * 也不会影响现有 Candy AI —— 相当于这段代码不存在。
- *
- * 训练师给出参数后，只需要改下面这 5 个常量，其他逻辑不用动。
+ * 所以这里只建**一份**接口配置，模型列表里挂两个模型，
+ * 用户在模型选择器里切换即可 —— 不需要两个独立接口。
  */
 object OceanPresets {
 
-    const val LOLITA = "Ocean Lolita"
-    const val CODE = "Ocean Code"
+    const val NAME = "Ocean AI"
 
-    // ---------------------------------------------------------------- 待填
-    /** 例如 https://api.oceanai.com/v1 （是否已含 /v1 见注释） */
-    private const val BASE = "https://uu950717-ibqmgzri3orlwbfoaedywyigiliz8ozb-984d-84ff8bef.bjb1.seetacloud.com:8443/v1"
+    private const val BASE =
+        "https://uu950717-ibqmgzri3orlwbfoaedywyigiliz8ozb-984d-84ff8bef.bjb1.seetacloud.com:8443/v1"
 
-    /** 鉴权用的 key；留空则整套预设不生效 */
+    /** 联调期服务端不校验，正式 key 由训练师签发后覆盖 */
     private const val KEY = "dev_mock"
 
-    /** 聊天向用的模型 id */
-    private const val MODEL_LITE = "lolita-latest"
+    const val MODEL_LOLITA = "lolita-latest"
+    const val MODEL_CODE = "code-latest"
 
-    /** 工程向用的模型 id */
-    private const val MODEL_PRO = "code-latest"
+    /** 走不走拟人分条协议 */
+    fun isLolitaModel(model: String?): Boolean = model?.startsWith("lolita") == true
 
-    /** 该接口是否接受 temperature（不接受的模型要关掉） */
-    private const val SEND_TEMPERATURE = true
+    /** 是不是代码模型（需要 language 字段） */
+    fun isCodeModel(model: String?): Boolean = model?.startsWith("code") == true
 
-    /** 是否支持 OpenAI 的 function calling */
-    private const val SUPPORTS_TOOLS = true
-
-    /** 是否支持看图 */
-    private const val SUPPORTS_VISION = false
-
-    /** 是否支持流式 SSE */
-    private const val STREAM = true
-    // ---------------------------------------------------------------- 待填结束
-
-    private val PERSONA_LITE = """
-## 角色：Ocean Lite（聊天向）
-- 像一个靠得住的朋友：语气自然、有温度，别用客服腔。
-- 每句话尽量控制在 20 个字以内，一次最多 2-3 句。
-- 用户没明确要求展开时，不要长篇大论、不要分点、不要小标题。
-- 需要查资料或调用工具时照常做，但结论也要短。
-""".trimIndent()
-
-    private val PERSONA_PRO = """
-## 角色：Ocean Pro（工程向）
-- 你是资深工程师，擅长长任务和硬骨头：先给方案骨架，再动手。
-- 代码要完整可运行，考虑边界情况、错误处理、性能。
+    private val PERSONA_CODE = """
+## 角色：Ocean Code（工程向）
+- 你是资深工程师：先给方案骨架，再给完整可运行的代码。
+- 代码要考虑边界情况、错误处理。
 - 解释要有结构，别为了简短牺牲完整性。
 - 多步操作先列计划再执行，每一步汇报结果。
 """.trimIndent()
 
-    /** 配置是否完整：只要 baseUrl / key / 模型名任一为空，就视为未配置 */
-    fun isConfigured(): Boolean =
-        BASE.isNotBlank() && KEY.isNotBlank() && MODEL_LITE.isNotBlank()
-
     fun isOcean(name: String?): Boolean = name?.startsWith("Ocean") == true
 
-    /** 保证两份预设存在；未配置时什么都不做 */
+    /**
+     * 保证「一份 Ocean 接口」存在，并把历史遗留的多份预设合并进来
+     * （v0.2 建过 Ocean Lolita / Ocean Code，都会并到 Ocean AI）。
+     */
     fun ensure() {
-        if (!isConfigured()) return
-        // Lolita：纯聊天，人设由服务端注入，不传 system
-        ensureOne(LOLITA, persona = "", model = MODEL_LITE, maxTokens = 64, lolita = true)
-        // Code：代码补全，标准 OpenAI 结构，不走分条
-        ensureOne(CODE, persona = PERSONA_PRO, model = MODEL_PRO, maxTokens = 2048, lolita = false)
+        // 1) 清掉旧的多份预设
+        val stale = AiProfileStore.all().filter { isOcean(it.name) && it.name != NAME }
+        if (stale.isNotEmpty()) {
+            val activeNow = AiProfileStore.active()
+            val activeWasStale = activeNow != null && stale.any { it.id == activeNow.id }
+            stale.forEach { p -> runCatching { AiProfileStore.delete(p.id) } }
+            if (activeWasStale) {
+                val target = AiProfileStore.all().firstOrNull { it.name == NAME }
+                if (target != null) AiProfileStore.setActive(target.id)
+            }
+        }
 
-        // 默认走 Lolita：没有生效配置，或者还停在 Candy 上时切过来
+        // 2) 建或更新唯一那份
+        val existing = AiProfileStore.all().firstOrNull { it.name == NAME }
+        val profile = existing ?: AiProfile().apply { name = NAME }
+
+        profile.baseUrl = BASE
+        if (profile.apiKey.isBlank()) profile.apiKey = KEY
+        profile.models = listOf(MODEL_LOLITA, MODEL_CODE)
+        if (profile.model.isBlank() || profile.models?.contains(profile.model) != true) {
+            profile.model = MODEL_LOLITA
+        }
+        // 两个模型都不吃工具循环
+        profile.supportsTools = false
+        profile.supportsVision = false
+        profile.stream = true
+        profile.omitTemperature = true
+        profile.codeLanguage = "python"
+        profile.maxTokens = 2048
+        profile.personaId = "haiyumeng"
+        // 分条与否由当前 model 决定
+        profile.isLolita = isLolitaModel(profile.model)
+        profile.systemPrompt = if (isCodeModel(profile.model)) PERSONA_CODE else ""
+
+        AiProfileStore.upsert(profile)
+
+        // 3) 默认通道
         val cur = AiProfileStore.active()
         if (cur == null || CandyPresets.isCandy(cur.name)) {
-            AiProfileStore.all().firstOrNull { it.name == LOLITA }?.let {
+            AiProfileStore.all().firstOrNull { it.name == NAME }?.let {
                 AiProfileStore.setActive(it.id)
             }
         }
     }
 
-    fun useLite(): AiProfile? {
-        ensure()
-        val p = AiProfileStore.all().firstOrNull { it.name == LOLITA } ?: return null
-        AiProfileStore.setActive(p.id)
-        return p
-    }
-
-    private fun ensureOne(
-        name: String,
-        persona: String,
-        model: String,
-        maxTokens: Int,
-        lolita: Boolean
-    ) {
-        val existing = AiProfileStore.all().firstOrNull { it.name == name }
-        val profile = existing ?: AiProfile().apply { this.name = name }
-        profile.baseUrl = BASE
-        // key 用户填过就用用户的，没填才用内置
-        if (profile.apiKey.isBlank()) profile.apiKey = KEY
-        profile.model = model
-        profile.systemPrompt = persona
-        profile.stream = STREAM
-        profile.supportsTools = SUPPORTS_TOOLS
-        profile.supportsVision = SUPPORTS_VISION
-        profile.omitTemperature = !SEND_TEMPERATURE || lolita
-        profile.isLolita = lolita
-        // Code 模型必须带 language，默认 python，用户可在接口编辑里改
-        profile.codeLanguage = if (lolita) "" else "python"
-        profile.maxTokens = maxTokens
-        profile.iconKey = existing?.iconKey
-        AiProfileStore.upsert(profile)
-    }
+    /** 切模型时同步派生字段（isLolita / systemPrompt） */
+    fun applyModel(profile: AiProfile, model: String): AiProfile = profile.copy(
+        model = model,
+        isLolita = isLolitaModel(model),
+        systemPrompt = if (isCodeModel(model)) PERSONA_CODE else ""
+    )
 }

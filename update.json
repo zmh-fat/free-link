@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.38/free-net-26.0.6.38.apk",
-    "code":  26000638,
-    "version":  "26.0.6.38",
-    "notes":  "Ocean 双模型：lolita-latest 拟人 / code-latest 代码；新地址"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.39/free-net-26.0.6.39.apk",
+    "code":  26000639,
+    "version":  "26.0.6.39",
+    "notes":  "三个 Ocean 预设合并为一个接口；修复无障碍/完全权限下 Ocean 不可用"
 }
