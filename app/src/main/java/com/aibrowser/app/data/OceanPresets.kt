@@ -21,7 +21,7 @@ object OceanPresets {
 
     // ---------------------------------------------------------------- 待填
     /** 例如 https://api.oceanai.com/v1 （是否已含 /v1 见注释） */
-    private const val BASE = "http://127.0.0.1:8000/v1"
+    private const val BASE = "https://u950717-1ubmipzzqjv0gg8t5qbbdroeqslnw4im-984d-84ff8bef.bjb1.seetacloud.com:8443/v1"
 
     /** 鉴权用的 key；留空则整套预设不生效 */
     private const val KEY = "dev_mock"
@@ -65,7 +65,7 @@ object OceanPresets {
     fun isConfigured(): Boolean =
         BASE.isNotBlank() && KEY.isNotBlank() && MODEL_LITE.isNotBlank()
 
-    fun isOcean(name: String?): Boolean = name?.startsWith("Ocean AI") == true
+    fun isOcean(name: String?): Boolean = name?.startsWith("Ocean") == true
 
     /** 保证两份预设存在；未配置时什么都不做 */
     fun ensure() {
@@ -74,6 +74,14 @@ object OceanPresets {
         ensureOne(LOLITA, persona = "", model = MODEL_LITE, maxTokens = 64, lolita = true)
         // Core：工具/长任务通道，前端拼 system
         ensureOne(CORE, persona = PERSONA_PRO, model = MODEL_PRO, maxTokens = 4096, lolita = false)
+
+        // 默认走 Lolita：没有生效配置，或者还停在 Candy 上时切过来
+        val cur = AiProfileStore.active()
+        if (cur == null || CandyPresets.isCandy(cur.name)) {
+            AiProfileStore.all().firstOrNull { it.name == LOLITA }?.let {
+                AiProfileStore.setActive(it.id)
+            }
+        }
     }
 
     fun useLite(): AiProfile? {
@@ -90,12 +98,11 @@ object OceanPresets {
         maxTokens: Int,
         lolita: Boolean
     ) {
-        // 只补齐缺失的，不覆盖用户改过的参数
         val existing = AiProfileStore.all().firstOrNull { it.name == name }
-        if (existing != null && existing.apiKey.isNotBlank()) return
         val profile = existing ?: AiProfile().apply { this.name = name }
         profile.baseUrl = BASE
-        profile.apiKey = KEY
+        // key 用户填过就用用户的，没填才用内置
+        if (profile.apiKey.isBlank()) profile.apiKey = KEY
         profile.model = model
         profile.systemPrompt = persona
         profile.stream = STREAM

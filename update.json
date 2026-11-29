@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.36/free-net-26.0.6.36.apk",
-    "code":  26000636,
-    "version":  "26.0.6.36",
-    "notes":  "接入 Ocean AI 双通道：Lolita 分条协议 + Core 工具通道；全通道「由程序生成」标注"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.37/free-net-26.0.6.37.apk",
+    "code":  26000637,
+    "version":  "26.0.6.37",
+    "notes":  "Ocean AI 正式地址接入；两个 Ocean 通道置顶并默认选中"
 }

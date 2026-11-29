@@ -141,7 +141,12 @@ object AiProfileStore {
         _live.postValue(load().toList())
     }
 
-    fun all(): List<AiProfile> = synchronized(lock) { load().toList() }
+    fun all(): List<AiProfile> = synchronized(lock) {
+        // Ocean 的两个通道永远排最前，其余保持原顺序
+        load().toList().sortedBy {
+            if (com.aibrowser.app.data.OceanPresets.isOcean(it.name)) 0 else 1
+        }
+    }
 
     fun get(id: String): AiProfile? = synchronized(lock) { load().firstOrNull { it.id == id } }
 
