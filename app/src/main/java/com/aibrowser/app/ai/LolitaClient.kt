@@ -215,7 +215,8 @@ class LolitaClient(
 
     private fun httpMessage(code: Int, body: String): String = when (code) {
         401, 403 -> "她那边说没权限（$code）"
-        404 -> "接口地址不对（404）"
+        404 -> "Ocean 服务地址已失效（AutoDL 实例重启后地址会变）" +
+                "，找训练师要新地址，或先切到别的接口"
         429 -> "现在找她的人太多了，等一下再试"
         in 500..599 -> "她那边出问题了（$code）"
         else -> "请求失败（$code）"
