@@ -495,6 +495,28 @@ object ChatController {
                 setStatus("")
                 setBusy(false)
                 addItem(ChatItem.Note(nextKey(), message, true))
+
+                // 连接级失败（服务地址失效/网络不通），不是模型拒绝：
+                // 临时把下一条切到备用接口，避免整个 App 不可用。
+                // 只切「下一条」，不是静默替换本轮结果；用户可以一键切回。
+                val connectionLevel = message.contains("失效") ||
+                        message.contains("网络不通") || message.contains("404")
+                if (connectionLevel) {
+                    val fallback = AiProfileStore.all().firstOrNull {
+                        !com.aibrowser.app.data.OceanPresets.isOcean(it.name) && it.isValid()
+                    }
+                    if (fallback != null) {
+                        AiProfileStore.setActive(fallback.id)
+                        addItem(
+                            ChatItem.Note(
+                                nextKey(),
+                                "已临时切到「" + fallback.name + "」，下一条会用它。" +
+                                        "想回到 Ocean 点输入框上方的模型按钮。",
+                                false
+                            )
+                        )
+                    }
+                }
             }
         })
     }

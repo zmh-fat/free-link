@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.40/free-net-26.0.6.40.apk",
-    "code":  26000640,
-    "version":  "26.0.6.40",
-    "notes":  "Ocean 服务 404 时给出可执行提示（AutoDL 重启会换地址）"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.41/free-net-26.0.6.41.apk",
+    "code":  26000641,
+    "version":  "26.0.6.41",
+    "notes":  "Ocean 服务不可达时自动把下一条切到备用接口，并明确告知可一键切回"
 }
