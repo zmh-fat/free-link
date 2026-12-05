@@ -226,6 +226,13 @@ class OpenAiClient(private val profile: AiProfile) {
         else -> emptyList()
     }
 
+    private suspend fun performLogging(code: Int, ctype: String?, len: Int, model: String?) {
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "openai",
+            "-> " + code + " ctype=" + ctype + " len=" + len + " model=" + model
+        )
+    }
+
     private suspend fun perform(
         endpoint: String,
         messages: List<ApiMessage>,

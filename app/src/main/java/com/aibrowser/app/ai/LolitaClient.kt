@@ -97,6 +97,11 @@ class LolitaClient(
 
                 val code = conn.responseCode
                 val turnHeader = conn.getHeaderField("X-Turn-Id").orEmpty()
+                com.aibrowser.app.diag.NetLog.log(
+                    com.aibrowser.app.App.ctx, "lolita",
+                    "POST " + url + " -> " + code +
+                            " ctype=" + conn.contentType + " turn=" + turnHeader
+                )
 
                 if (code !in 200..299) {
                     val err = runCatching {
@@ -109,10 +114,23 @@ class LolitaClient(
                 val reader = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8))
                 var eventName: String? = null
                 var gotMeta = false
+                var gotDone = false
                 var total = 0
 
                 while (true) {
-                    val line = reader.readLine() ?: break
+                    val raw = reader.readLine()
+                    if (raw == null) {
+                        com.aibrowser.app.diag.NetLog.log(
+                            com.aibrowser.app.App.ctx, "lolita", "连接关闭（无更多数据）"
+                        )
+                        break
+                    }
+                    val line = raw
+                    if (line.isNotEmpty()) {
+                        com.aibrowser.app.diag.NetLog.log(
+                            com.aibrowser.app.App.ctx, "lolita.frame", line
+                        )
+                    }
                     when {
                         line.isEmpty() -> eventName = null
                         line.startsWith("event:") ->
@@ -158,6 +176,7 @@ class LolitaClient(
                                     }
                                 }
                                 "done" -> {
+                                    gotDone = true
                                     val o = JSONObject(payload)
                                     val parts = ArrayList<String>()
                                     o.optJSONArray("split_messages")?.let { a ->
@@ -193,7 +212,14 @@ class LolitaClient(
                     }
                 }
                 reader.close()
+                com.aibrowser.app.diag.NetLog.log(
+                    com.aibrowser.app.App.ctx, "lolita",
+                    "读取结束：data 帧数=" + total + " gotMeta=" + gotMeta
+                )
                 if (total == 0) main.post { cb.onError("她好像没看到") }
+                else if (!gotDone) main.post {
+                    cb.onError("连接提前结束（收到 " + total + " 帧但没有 done）")
+                }
             } catch (e: java.net.SocketTimeoutException) {
                 main.post { cb.onError("她好像没看到") }
             } catch (e: Exception) {

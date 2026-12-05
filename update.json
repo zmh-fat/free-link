@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.44/free-net-26.0.6.44.apk",
-    "code":  26000644,
-    "version":  "26.0.6.44",
-    "notes":  "洛丽塔空回复兜底：用 done 帧的 split_messages 补渲染，空内容给出明确提示"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.45/free-net-26.0.6.45.apk",
+    "code":  26000645,
+    "version":  "26.0.6.45",
+    "notes":  "加网络日志：记录请求状态码与原始帧，设置→诊断→网络日志可复制"
 }

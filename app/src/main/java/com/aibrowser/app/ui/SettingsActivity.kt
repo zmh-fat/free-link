@@ -186,6 +186,36 @@ class SettingsActivity : BaseActivity() {
             }
         )
 
+        // ---------------- 诊断 ----------------
+        section("诊断")
+        addRow(
+            title = "网络日志",
+            summary = "记录每次请求的状态码与收到的原始帧。出问题时点开复制给我。当前 " +
+                    com.aibrowser.app.diag.NetLog.sizeText(this),
+            value = "查看",
+            onClick = {
+                val body = com.aibrowser.app.diag.NetLog.tail(this, 300)
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle("网络日志（最近 300 行）")
+                    .setMessage(body)
+                    .setPositiveButton("复制") { _, _ ->
+                        val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                                as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("netlog", body))
+                        android.widget.Toast.makeText(
+                            this, "已复制，发给我就行",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                    .setNeutralButton("清空") { _, _ ->
+                        com.aibrowser.app.diag.NetLog.clear(this)
+                        build()
+                    }
+                    .setNegativeButton("关闭", null)
+                    .show()
+            }
+        )
+
         // ---------------- 记忆 ----------------
         section("记忆")
         val upCount = com.aibrowser.app.data.UserProfileStore.count(this)
