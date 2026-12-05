@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.49/free-net-26.0.6.49.apk",
-    "code":  26000649,
-    "version":  "26.0.6.49",
-    "notes":  "给 Cadence 兼容路径加 HTTP 探针：请求地址/模型/状态码/异常"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.50/free-net-26.0.6.50.apk",
+    "code":  26000650,
+    "version":  "26.0.6.50",
+    "notes":  "根因修复：Ocean 不再发送 49 个工具定义（服务端不支持，导致 200 空响应）"
 }

@@ -77,7 +77,8 @@ object OceanPresets {
         if (profile.model.isBlank() || profile.models?.contains(profile.model) != true) {
             profile.model = MODEL_LOLITA
         }
-        profile.supportsTools = isCadenceModel(profile.model)   // 洛丽塔不挂工具
+        // Ocean 两个模型都不支持 function calling，一律不挂工具
+        profile.supportsTools = false
         profile.supportsVision = false
         // Cadence 会忽略 stream:true 直接返回整包 JSON，
         // 所以 Ocean 接口一律用非流式；洛丽塔有自己的 SSE 客户端，不受影响
@@ -103,8 +104,8 @@ object OceanPresets {
     fun applyModel(profile: AiProfile, model: String): AiProfile = profile.copy(
         model = model,
         stream = false,
+        supportsTools = false,
         isLolita = isLolitaModel(model),
-        supportsTools = isCadenceModel(model),
         systemPrompt = if (isCadenceModel(model)) PERSONA_CADENCE else ""
     )
 
