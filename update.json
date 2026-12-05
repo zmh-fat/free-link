@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.42/free-net-26.0.6.42.apk",
-    "code":  26000642,
-    "version":  "26.0.6.42",
-    "notes":  "按 v1.0 接入 Ocean 双模型；删除内置 Candy；洛丽塔只聊天、Cadence 可执行任务"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.43/free-net-26.0.6.43.apk",
+    "code":  26000643,
+    "version":  "26.0.6.43",
+    "notes":  "修复 Cadence 忽略 stream 参数导致的「接口没有返回任何内容」"
 }
