@@ -2,100 +2,146 @@ package com.aibrowser.app.data
 
 import com.aibrowser.app.ai.AiProfile
 import com.aibrowser.app.ai.AiProfileStore
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
- * 内置的 Ocean AI。
+ * 内置 Ocean AI（v1.0 接入说明）。
  *
- * v0.3 起是**一个接口、两个模型**：
- *   lolita-latest  → 拟人对话（分条协议，前端不发 system）
- *   code-latest    → 代码补全（标准 OpenAI 结构，必须带 language）
+ * 一个地址、两个模型：
+ *   ocean-lolita-latest  拟人对话（角色 HUA），分条连发，**只能聊天**
+ *   ocean-cadence-1      通用对话（Qwen3-14B），一句话完整回复，**可执行任何任务**
  *
- * 所以这里只建**一份**接口配置，模型列表里挂两个模型，
- * 用户在模型选择器里切换即可 —— 不需要两个独立接口。
+ * 注意：
+ *  - 目前无鉴权，地址本身就是凭证，别外传（说明第八条第 1 点）
+ *  - 地址是 AutoDL 端口映射，实例变化就换；所以只在这里放常量，别散落到别处
+ *  - GPU 实例空闲会关机，此时 /v1/health 里两个模型都是 down:xxx
  */
 object OceanPresets {
 
     const val NAME = "Ocean AI"
 
-    private const val BASE =
-        "https://uu950717-ibqmgzri3orlwbfoaedywyigiliz8ozb-984d-84ff8bef.bjb1.seetacloud.com:8443/v1"
+    /** v1.0 公网地址（不含 /v1，路径里自己带） */
+    private const val HOST =
+        "https://u950717-1ubmipzzqjv0gg8t5qbbdroeqslnw4im-984d-84ff8bef.bjb1.seetacloud.com:8443"
 
-    /** 联调期服务端不校验，正式 key 由训练师签发后覆盖 */
-    private const val KEY = "dev_mock"
+    const val MODEL_LOLITA = "ocean-lolita-latest"
+    const val MODEL_CADENCE = "ocean-cadence-1"
 
-    const val MODEL_LOLITA = "lolita-latest"
-    const val MODEL_CODE = "code-latest"
+    /** 拟人模型：只聊天，走分条协议 */
+    fun isLolitaModel(model: String?): Boolean =
+        model?.contains("lolita", ignoreCase = true) == true
 
-    /** 走不走拟人分条协议 */
-    fun isLolitaModel(model: String?): Boolean = model?.startsWith("lolita") == true
+    /** 通用模型：可以挂工具、执行任务 */
+    fun isCadenceModel(model: String?): Boolean =
+        model?.contains("cadence", ignoreCase = true) == true
 
-    /** 是不是代码模型（需要 language 字段） */
-    fun isCodeModel(model: String?): Boolean = model?.startsWith("code") == true
-
-    private val PERSONA_CODE = """
-## 角色：Ocean Code（工程向）
-- 你是资深工程师：先给方案骨架，再给完整可运行的代码。
-- 代码要考虑边界情况、错误处理。
-- 解释要有结构，别为了简短牺牲完整性。
-- 多步操作先列计划再执行，每一步汇报结果。
-""".trimIndent()
+    /** 保留：早期 code-latest 模型已下线，判断仍留给 language 字段用 */
+    fun isCodeModel(model: String?): Boolean =
+        model?.contains("code", ignoreCase = true) == true
 
     fun isOcean(name: String?): Boolean = name?.startsWith("Ocean") == true
 
+    /** 拟人角色说明（合规：虚构人物、非真人） */
+    const val LOLITA_NOTICE = "由程序生成 · 角色为虚构人物，以某种说话方式为参照训练，非真人"
+
+    private val PERSONA_CADENCE = """
+## 角色：Ocean Cadence
+- 你是通用助手，可以执行任何任务：查资料、写代码、改文件、多步操作。
+- 先给结论，再给必要的细节；代码要完整可运行。
+- 多步任务先列计划再执行，每步汇报结果。
+""".trimIndent()
+
     /**
-     * 保证「一份 Ocean 接口」存在，并把历史遗留的多份预设合并进来
-     * （v0.2 建过 Ocean Lolita / Ocean Code，都会并到 Ocean AI）。
+     * 保证「一份 Ocean 接口」存在，清掉历史遗留的多份预设，
+     * 并**删除内置 Candy AI 的全部预设**（产品决定：只用自有模型）。
      */
     fun ensure() {
-        // 1) 清掉旧的多份预设
+        // 1) 清掉历史遗留的 Ocean 预设（v0.2/v0.3 时期建过两三份）
         val stale = AiProfileStore.all().filter { isOcean(it.name) && it.name != NAME }
-        if (stale.isNotEmpty()) {
-            val activeNow = AiProfileStore.active()
-            val activeWasStale = activeNow != null && stale.any { it.id == activeNow.id }
-            stale.forEach { p -> runCatching { AiProfileStore.delete(p.id) } }
-            if (activeWasStale) {
-                val target = AiProfileStore.all().firstOrNull { it.name == NAME }
-                if (target != null) AiProfileStore.setActive(target.id)
-            }
-        }
+        val activeNow = AiProfileStore.active()
+        val activeWasStale = activeNow != null && stale.any { it.id == activeNow.id }
+        stale.forEach { p -> runCatching { AiProfileStore.delete(p.id) } }
 
-        // 2) 建或更新唯一那份
+        // 2) 删掉 Candy 的两份预设
+        CandyPresets.purge()
+
+        // 3) 建或更新唯一那份
         val existing = AiProfileStore.all().firstOrNull { it.name == NAME }
         val profile = existing ?: AiProfile().apply { name = NAME }
 
-        profile.baseUrl = BASE
-        if (profile.apiKey.isBlank()) profile.apiKey = KEY
-        profile.models = listOf(MODEL_LOLITA, MODEL_CODE)
+        profile.baseUrl = "$HOST/v1"
+        profile.apiKey = ""          // 无鉴权
+        profile.models = listOf(MODEL_LOLITA, MODEL_CADENCE)
         if (profile.model.isBlank() || profile.models?.contains(profile.model) != true) {
             profile.model = MODEL_LOLITA
         }
-        // 两个模型都不吃工具循环
-        profile.supportsTools = false
+        profile.supportsTools = isCadenceModel(profile.model)   // 洛丽塔不挂工具
         profile.supportsVision = false
         profile.stream = true
-        profile.omitTemperature = true
-        profile.codeLanguage = "python"
+        profile.omitTemperature = true   // 采样参数由服务端固定
         profile.maxTokens = 2048
-        profile.personaId = "haiyumeng"
-        // 分条与否由当前 model 决定
+        profile.personaId = "hua"
         profile.isLolita = isLolitaModel(profile.model)
-        profile.systemPrompt = if (isCodeModel(profile.model)) PERSONA_CODE else ""
+        profile.systemPrompt = if (isCadenceModel(profile.model)) PERSONA_CADENCE else ""
 
         AiProfileStore.upsert(profile)
 
-        // 3) 默认通道
+        // 4) 默认通道
         val cur = AiProfileStore.active()
-        if (cur == null || CandyPresets.isCandy(cur.name)) {
+        if (cur == null || cur.name != NAME || activeWasStale) {
             AiProfileStore.all().firstOrNull { it.name == NAME }?.let {
                 AiProfileStore.setActive(it.id)
             }
         }
     }
 
-    /** 切模型时同步派生字段（isLolita / systemPrompt） */
+    /** 切模型时同步派生字段 */
     fun applyModel(profile: AiProfile, model: String): AiProfile = profile.copy(
         model = model,
         isLolita = isLolitaModel(model),
-        systemPrompt = if (isCodeModel(model)) PERSONA_CODE else ""
+        supportsTools = isCadenceModel(model),
+        systemPrompt = if (isCadenceModel(model)) PERSONA_CADENCE else ""
     )
+
+    // ------------------------------------------------------------------ 健康检查
+
+    /** 引擎在线状态 */
+    data class Health(val ok: Boolean, val detail: String)
+
+    /**
+     * 请求 /v1/health，判断两个模型是否在线。
+     * 说明第 7 条：值是 "down: xxx" 就是没起来；不是就能用。
+     */
+    fun checkHealth(): Health {
+        var conn: HttpURLConnection? = null
+        return try {
+            conn = (URL("$HOST/v1/health").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 6000
+                requestMethod = "GET"
+            }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                return Health(false, if (code == 503) "算力紧张" else "服务异常（$code）")
+            }
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val json = JSONObject(body)
+            val lolita = json.optString("lolita")
+            val cadence = json.optString("cadence")
+            val online = listOf(lolita, cadence).count {
+                it.isNotBlank() && !it.startsWith("down")
+            }
+            when {
+                online == 0 -> Health(false, "算力紧张")
+                online == 1 -> Health(true, "部分模型在线")
+                else -> Health(true, "在线")
+            }
+        } catch (e: Exception) {
+            Health(false, "连不上")
+        } finally {
+            runCatching { conn?.disconnect() }
+        }
+    }
 }

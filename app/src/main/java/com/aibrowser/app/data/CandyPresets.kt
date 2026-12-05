@@ -43,6 +43,13 @@ object CandyPresets {
     fun isCandy(name: String?): Boolean = name?.startsWith("Candy AI") == true
 
     /** 保证 Flash / GenX 两份配置存在，并把 key、模型、人格对齐到最新。 */
+    /** 产品决定：内置 Candy 已下线，启动时删除残留预设 */
+    fun purge() {
+        AiProfileStore.all().filter { isCandy(it.name) }.forEach { p ->
+            runCatching { AiProfileStore.delete(p.id) }
+        }
+    }
+
     fun ensure() {
         ensureOne(FLASH, PERSONA_FLASH, MODEL_FAST, thinking = false, maxTokens = 1024)
         ensureOne(GENX, PERSONA_GENX, MODEL_HEAVY, thinking = true, maxTokens = 4096)

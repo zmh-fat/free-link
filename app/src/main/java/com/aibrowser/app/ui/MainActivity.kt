@@ -142,7 +142,6 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
         setupBackHandling()
 
-        runCatching { ensureCandyProfile() }
         runCatching { com.aibrowser.app.data.OceanPresets.ensure() }
         runCatching { TaskScheduler.rescheduleAll(this) }
         handleIntent(intent)
@@ -1038,9 +1037,12 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             cachedTools = pure
             return pure
         }
-        // 接口本身声明不支持工具（例如 Ocean Lolita/Code），一律不挂，
-        // 否则无障碍/完全权限模式下会把这些 schema 塞过去导致请求失败
-        if (AiProfileStore.active()?.supportsTools == false) {
+        // Ocean 洛丽塔只能聊天：不挂任何工具（说明第二条）
+        // 其它接口按自己的 supportsTools 标记决定
+        val activeNow = AiProfileStore.active()
+        val lolitaOnly = activeNow != null &&
+                com.aibrowser.app.data.OceanPresets.isLolitaModel(activeNow.model)
+        if (lolitaOnly || activeNow?.supportsTools == false) {
             val pure = Tools(emptyList())
             cachedTools = pure
             return pure
