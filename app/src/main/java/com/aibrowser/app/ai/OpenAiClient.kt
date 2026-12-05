@@ -245,11 +245,21 @@ class OpenAiClient(private val profile: AiProfile) {
         val wantStream = profile.stream
         val body = buildBody(messages, toolSchemas, wantStream, modelOverride, thinkingOverride)
         val request = newRequest(endpoint, body, "POST")
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "http.req",
+            "url=" + endpoint + " model=" + (modelOverride ?: profile.model) +
+                    " stream=" + wantStream + " msgs=" + messages.size +
+                    " tools=" + (toolSchemas?.length() ?: 0)
+        )
 
         val call = http.newCall(request)
         active = call
         try {
             call.execute().use { resp ->
+                com.aibrowser.app.diag.NetLog.log(
+                    com.aibrowser.app.App.ctx, "http.resp",
+                    "code=" + resp.code + " ctype=" + resp.header("Content-Type")
+                )
                 if (!resp.isSuccessful) {
                     val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
                     throw AiException("请求失败 HTTP ${resp.code}：${extractError(text)}")
@@ -272,6 +282,10 @@ class OpenAiClient(private val profile: AiProfile) {
         } catch (e: AiException) {
             throw e
         } catch (e: java.io.IOException) {
+            com.aibrowser.app.diag.NetLog.log(
+                com.aibrowser.app.App.ctx, "http.io",
+                e.javaClass.simpleName + ": " + (e.message ?: "")
+            )
             coroutineContext.ensureActive()
             throw AiException("网络错误：${e.message ?: e.javaClass.simpleName}")
         } finally {

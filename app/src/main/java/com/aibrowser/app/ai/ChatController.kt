@@ -392,6 +392,9 @@ object ChatController {
 
         persist()
 
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "openai.launch", "准备发起请求"
+        )
         running = scope.launch {
             // 单 AI 对话也要设品牌：头像按当前接口的模型走
             currentAuthor = ""
@@ -412,6 +415,10 @@ object ChatController {
 
             when (outcome) {
                 is RunOutcome.Failed -> {
+                    com.aibrowser.app.diag.NetLog.log(
+                        com.aibrowser.app.App.ctx, "openai.failed",
+                        "原因=" + outcome.message
+                    )
                     // 已经生成的部分保留下来，别让气泡一直闪着「生成中」
                     val idx = _items.indexOfLast {
                         it is ChatItem.Assistant && it.streaming
@@ -1056,6 +1063,9 @@ object ChatController {
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
         persist()
 
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "openai.launch", "准备发起请求"
+        )
         running = scope.launch {
             setBusy(true)
             val answers = LinkedHashMap<String, String>()

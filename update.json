@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.48/free-net-26.0.6.48.apk",
-    "code":  26000648,
-    "version":  "26.0.6.48",
-    "notes":  "发送流程四处探针，用于定位 send.enter 之后中断的位置"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.49/free-net-26.0.6.49.apk",
+    "code":  26000649,
+    "version":  "26.0.6.49",
+    "notes":  "给 Cadence 兼容路径加 HTTP 探针：请求地址/模型/状态码/异常"
 }
