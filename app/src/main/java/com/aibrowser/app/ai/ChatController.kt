@@ -450,6 +450,11 @@ object ChatController {
         if (history.isEmpty() || history.last().first != "user") history.add("user" to text)
 
         val base = profile.chatEndpoint().removeSuffix("/chat/completions")
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "send",
+            "base=" + base + " model=" + profile.model + " persona=" + profile.personaId +
+                    " msgs=" + history.size
+        )
         val buffers = HashMap<Int, StringBuilder>()
         val addedKeys = ArrayList<String>()
         val client = LolitaClient(base, profile.apiKey)
@@ -494,7 +499,16 @@ object ChatController {
                 if (addedKeys.isEmpty()) {
                     val fallback = messages.filter { it.isNotBlank() }
                     if (fallback.isEmpty()) {
-                        addItem(ChatItem.Note(nextKey(), "她没说话（服务返回空内容），可以再发一次", true))
+                        val tail = com.aibrowser.app.diag.NetLog.tail(
+                            com.aibrowser.app.App.ctx, 12
+                        )
+                        addItem(
+                            ChatItem.Note(
+                                nextKey(),
+                                "她没说话（服务返回空内容）。\n--- 网络日志 ---\n" + tail,
+                                true
+                            )
+                        )
                     } else {
                         fallback.forEach { body ->
                             addItem(
@@ -515,7 +529,10 @@ object ChatController {
             override fun onError(message: String) {
                 setStatus("")
                 setBusy(false)
-                addItem(ChatItem.Note(nextKey(), message, true))
+                val tail = com.aibrowser.app.diag.NetLog.tail(
+                    com.aibrowser.app.App.ctx, 12
+                )
+                addItem(ChatItem.Note(nextKey(), message + "\n--- 网络日志 ---\n" + tail, true))
 
                 // 连接级失败（服务地址失效/网络不通），不是模型拒绝：
                 // 临时把下一条切到备用接口，避免整个 App 不可用。
