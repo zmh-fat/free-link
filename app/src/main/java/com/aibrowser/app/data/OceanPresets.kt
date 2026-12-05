@@ -29,8 +29,12 @@ object OceanPresets {
     const val MODEL_LOLITA = "ocean-lolita-latest"
     const val MODEL_CADENCE = "ocean-cadence-1"
 
-    /** 训练师 2026-12-05 公告：Lolita 回复长度回退未修好，主动下线 */
-    private val MAINTENANCE = setOf(MODEL_LOLITA)
+    /**
+     * 维护开关（kill switch）。
+     * 2026-12-05 训练师一度把 Lolita 下线，现已按产品要求开放 —— 留空。
+     * 以后再遇到某个模型不可用，把模型名加进这个集合即可，不用改别处。
+     */
+    private val MAINTENANCE = emptySet<String>()
 
     fun isMaintenance(model: String?): Boolean = model != null && MAINTENANCE.contains(model)
 
@@ -82,8 +86,7 @@ object OceanPresets {
         if (profile.model.isBlank() || profile.models?.contains(profile.model) != true ||
             isMaintenance(profile.model)
         ) {
-            // 默认走 Cadence：Lolita 维护中
-            profile.model = MODEL_CADENCE
+            profile.model = MODEL_LOLITA
         }
         // Ocean 两个模型都不支持 function calling，一律不挂工具
         profile.supportsTools = false

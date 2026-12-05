@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.53/free-net-26.0.6.53.apk",
-    "code":  26000653,
-    "version":  "26.0.6.53",
-    "notes":  "渲染层探针：解析内容长度、onDelta 是否为空、三个回调的 key/items"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.54/free-net-26.0.6.54.apk",
+    "code":  26000654,
+    "version":  "26.0.6.54",
+    "notes":  "开放 Lolita：取消维护置灰，并恢复为默认模型"
 }
