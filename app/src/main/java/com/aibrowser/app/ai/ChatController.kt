@@ -332,6 +332,11 @@ object ChatController {
             addItem(ChatItem.Note(nextKey(), "还没有配置 AI 接口。请到「设置 → AI 接口配置」添加一个。", true))
             return
         }
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "send.profile",
+            "name=" + profile.name + " model=" + profile.model +
+                    " base=" + profile.baseUrl + " isLolita=" + profile.isLolita
+        )
         if (!profile.isValid()) {
             addItem(ChatItem.Note(nextKey(), "当前的 AI 接口配置不完整（缺少地址或模型名），请先去补全。", true))
             return
@@ -343,9 +348,17 @@ object ChatController {
         filesThisTurn.clear()
 
         addItem(ChatItem.User(nextKey(), text))
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "send.user", "用户气泡已加入"
+        )
 
         // Ocean Lolita 通道：走分条协议，完全不走 OpenAI 兼容层
         val lolitaProfile = profile
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "send.branch",
+            "byFlag=" + (lolitaProfile.isLolita) + " byModel=" +
+                    com.aibrowser.app.data.OceanPresets.isLolitaModel(lolitaProfile.model)
+        )
         if (lolitaProfile?.isLolita == true ||
             com.aibrowser.app.data.OceanPresets.isLolitaModel(lolitaProfile?.model)
         ) {
@@ -354,6 +367,9 @@ object ChatController {
             runLolita(lolitaProfile, text)
             return
         }
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "send.openai", "走 OpenAI 兼容路径"
+        )
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
         // 极限模式：让模型用英文思考、极简回答，最后给一段中文
         val finalPayload = if (com.aibrowser.app.data.ChatFlags.extreme(
@@ -1034,6 +1050,9 @@ object ChatController {
         // 先把历史抓下来（此时还没插入本轮消息）
         val prior = buildHistoryMessages()
         addItem(ChatItem.User(nextKey(), text))
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "send.openai", "走 OpenAI 兼容路径"
+        )
         val payload = if (hiddenContext.isBlank()) text else text + "\n\n" + hiddenContext
         persist()
 

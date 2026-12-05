@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.47/free-net-26.0.6.47.apk",
-    "code":  26000647,
-    "version":  "26.0.6.47",
-    "notes":  "发送入口全留痕 + 35 秒看门狗：不会再静默无反应"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.48/free-net-26.0.6.48.apk",
+    "code":  26000648,
+    "version":  "26.0.6.48",
+    "notes":  "发送流程四处探针，用于定位 send.enter 之后中断的位置"
 }
