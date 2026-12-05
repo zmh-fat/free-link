@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.46/free-net-26.0.6.46.apk",
-    "code":  26000646,
-    "version":  "26.0.6.46",
-    "notes":  "空回复/报错时把网络日志直接贴在对话里，截图即可定位"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.47/free-net-26.0.6.47.apk",
+    "code":  26000647,
+    "version":  "26.0.6.47",
+    "notes":  "发送入口全留痕 + 35 秒看门狗：不会再静默无反应"
 }

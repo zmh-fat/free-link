@@ -308,7 +308,24 @@ object ChatController {
         imageDataUrl: String? = null
     ) {
         val text = userText.trim()
-        if (text.isEmpty() || busy) return
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "send.enter",
+            "busy=" + busy + " len=" + text.length
+        )
+        if (text.isEmpty()) {
+            addItem(ChatItem.Note(nextKey(), "没读到输入内容，请重新输入", true))
+            return
+        }
+        if (busy) {
+            addItem(
+                ChatItem.Note(
+                    nextKey(),
+                    "上一轮还没结束（busy=true），这次的发送被跳过。稍等几秒再发。",
+                    true
+                )
+            )
+            return
+        }
 
         val profile = AiProfileStore.active()
         if (profile == null) {
@@ -439,7 +456,29 @@ object ChatController {
      * 失败也不降级到别家（换模型会让用户以为人格崩了）。
      */
     private fun runLolita(profile: AiProfile, text: String) {
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "lolita.enter",
+            "model=" + profile.model + " base=" + profile.baseUrl
+        )
         setBusy(true)
+        // 看门狗：35 秒内没有 done/error，强制收尾并说明，避免静默卡死
+        val watchdog = android.os.Handler(android.os.Looper.getMainLooper())
+        val watchdogTask = Runnable {
+            com.aibrowser.app.diag.NetLog.log(
+                com.aibrowser.app.App.ctx, "lolita", "看门狗触发：35 秒无 done"
+            )
+            setStatus("")
+            setBusy(false)
+            addItem(
+                ChatItem.Note(
+                    nextKey(),
+                    "35 秒没有收到完整回复，已结束本轮。\n--- 网络日志 ---\n" +
+                            com.aibrowser.app.diag.NetLog.tail(com.aibrowser.app.App.ctx, 15),
+                    true
+                )
+            )
+        }
+        watchdog.postDelayed(watchdogTask, 35_000L)
         setStatus("她正在输入…")
 
         val history = ArrayList<Pair<String, String>>()
@@ -494,6 +533,7 @@ object ChatController {
             }
 
             override fun onDone(messages: List<String>, typingMs: List<Int>, completionTokens: Int) {
+                watchdog.removeCallbacks(watchdogTask)
                 setStatus("")
                 // 兜底：如果流式过程里一条都没落地，用 done 帧的 split_messages 渲染
                 if (addedKeys.isEmpty()) {
@@ -527,6 +567,7 @@ object ChatController {
             }
 
             override fun onError(message: String) {
+                watchdog.removeCallbacks(watchdogTask)
                 setStatus("")
                 setBusy(false)
                 val tail = com.aibrowser.app.diag.NetLog.tail(
@@ -960,7 +1001,24 @@ object ChatController {
         hiddenContext: String = ""
     ) {
         val text = userText.trim()
-        if (text.isEmpty() || busy) return
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "send.enter",
+            "busy=" + busy + " len=" + text.length
+        )
+        if (text.isEmpty()) {
+            addItem(ChatItem.Note(nextKey(), "没读到输入内容，请重新输入", true))
+            return
+        }
+        if (busy) {
+            addItem(
+                ChatItem.Note(
+                    nextKey(),
+                    "上一轮还没结束（busy=true），这次的发送被跳过。稍等几秒再发。",
+                    true
+                )
+            )
+            return
+        }
 
         val usable = members.mapNotNull { p -> profileOf(p)?.let { p to it } }
         if (usable.isEmpty()) {
