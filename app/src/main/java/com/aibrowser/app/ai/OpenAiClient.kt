@@ -293,6 +293,9 @@ class OpenAiClient(private val profile: AiProfile) {
                 } else {
                     // 有些服务端会忽略 stream 参数直接返回整包 JSON，这里做兼容。
                     val text = responseBody.string()
+                    com.aibrowser.app.diag.NetLog.log(
+                        com.aibrowser.app.App.ctx, "http.body", text.take(400)
+                    )
                     if (text.trimStart().startsWith("data:")) {
                         parseSse(okio.Buffer().writeUtf8(text), onDelta, onReasoning)
                     } else {
@@ -423,6 +426,19 @@ class OpenAiClient(private val profile: AiProfile) {
                 onDelta?.let { cb -> withContext(Dispatchers.Main) { cb(it) } }
             }
             str(msg, "reasoning_content")?.let { result.reasoning = it }
+            // Ocean 约定：split_messages 是权威结果；content 偶尔为空
+            if (result.content.isBlank()) {
+                json.optJSONArray("split_messages")?.let { arr ->
+                    val joined = (0 until arr.length())
+                        .map { arr.optString(it) }
+                        .filter { it.isNotBlank() }
+                        .joinToString("\n")
+                    if (joined.isNotBlank()) {
+                        result.content = joined
+                        onDelta?.let { cb -> withContext(Dispatchers.Main) { cb(joined) } }
+                    }
+                }
+            }
             msg.optJSONArray("tool_calls")?.let { tcs ->
                 for (i in 0 until tcs.length()) {
                     val tc = tcs.optJSONObject(i) ?: continue

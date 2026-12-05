@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.51/free-net-26.0.6.51.apk",
-    "code":  26000651,
-    "version":  "26.0.6.51",
-    "notes":  "按训练师 v1.2：默认 Cadence、Lolita 标注维护中、503 退避重试 2/5/10 秒"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.52/free-net-26.0.6.52.apk",
+    "code":  26000652,
+    "version":  "26.0.6.52",
+    "notes":  "记录响应正文；content 为空时改用 split_messages 兜底"
 }
