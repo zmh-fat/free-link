@@ -451,6 +451,7 @@ object ChatController {
 
         val base = profile.chatEndpoint().removeSuffix("/chat/completions")
         val buffers = HashMap<Int, StringBuilder>()
+        val addedKeys = ArrayList<String>()
         val client = LolitaClient(base, profile.apiKey)
 
         client.send(history, profile.personaId, object : LolitaClient.Callback {
@@ -474,9 +475,11 @@ object ChatController {
                 val body = buffers[index]?.toString()?.trim().orEmpty()
                 buffers[index] = StringBuilder()
                 if (body.isEmpty()) return
+                val k = nextKey()
+                addedKeys.add(k)
                 addItem(
                     ChatItem.Assistant(
-                        nextKey(), body,
+                        k, body,
                         streaming = false,
                         meta = (lastLolitaModel.ifBlank { "lolita-latest" }) + " · " + profile.personaId,
                         brand = "ocean"
@@ -487,6 +490,24 @@ object ChatController {
 
             override fun onDone(messages: List<String>, typingMs: List<Int>, completionTokens: Int) {
                 setStatus("")
+                // 兜底：如果流式过程里一条都没落地，用 done 帧的 split_messages 渲染
+                if (addedKeys.isEmpty()) {
+                    val fallback = messages.filter { it.isNotBlank() }
+                    if (fallback.isEmpty()) {
+                        addItem(ChatItem.Note(nextKey(), "她没说话（服务返回空内容），可以再发一次", true))
+                    } else {
+                        fallback.forEach { body ->
+                            addItem(
+                                ChatItem.Assistant(
+                                    nextKey(), body,
+                                    streaming = false,
+                                    meta = (lastLolitaModel.ifBlank { "ocean-lolita" }) + " · " + profile.personaId,
+                                    brand = "ocean"
+                                )
+                            )
+                        }
+                    }
+                }
                 setBusy(false)
                 persist()
             }

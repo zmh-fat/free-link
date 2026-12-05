@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.43/free-net-26.0.6.43.apk",
-    "code":  26000643,
-    "version":  "26.0.6.43",
-    "notes":  "修复 Cadence 忽略 stream 参数导致的「接口没有返回任何内容」"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.44/free-net-26.0.6.44.apk",
+    "code":  26000644,
+    "version":  "26.0.6.44",
+    "notes":  "洛丽塔空回复兜底：用 done 帧的 split_messages 补渲染，空内容给出明确提示"
 }
