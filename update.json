@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.50/free-net-26.0.6.50.apk",
-    "code":  26000650,
-    "version":  "26.0.6.50",
-    "notes":  "根因修复：Ocean 不再发送 49 个工具定义（服务端不支持，导致 200 空响应）"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.51/free-net-26.0.6.51.apk",
+    "code":  26000651,
+    "version":  "26.0.6.51",
+    "notes":  "按训练师 v1.2：默认 Cadence、Lolita 标注维护中、503 退避重试 2/5/10 秒"
 }

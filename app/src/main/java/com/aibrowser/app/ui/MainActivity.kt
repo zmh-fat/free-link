@@ -301,11 +301,23 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         }
         val sheet = bottomSheet(p.name + " · 选择模型")
         models.forEach { m ->
-            val mark = if (m == p.model) "　✓" else ""
-            sheet.addView(sheetRow(m + mark) {
+            val maint = com.aibrowser.app.data.OceanPresets.isMaintenance(m)
+            val mark = when {
+                maint -> "　（维护中）"
+                m == p.model -> "　✓"
+                else -> ""
+            }
+            val row = sheetRow(m + mark) {
+                if (maint) {
+                    hideCurrentSheet()
+                    toast("Lolita 维护中，暂时用不了，先选 Cadence")
+                    return@sheetRow
+                }
                 hideCurrentSheet()
                 applyModelChoice(p, m)
-            })
+            }
+            if (maint) row.alpha = 0.45f
+            sheet.addView(row)
         }
         showSheet(sheet)
     }

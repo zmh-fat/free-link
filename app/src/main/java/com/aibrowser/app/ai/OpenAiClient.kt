@@ -193,12 +193,33 @@ class OpenAiClient(private val profile: AiProfile) {
                     modelOverride, thinkingOverride
                 )
             } catch (e: AiException) {
-                if (!isNetworkError(e)) throw e
-                last = e
-                if (attempt < 2) kotlinx.coroutines.delay(700L * (attempt + 1))
+                when {
+                    isServiceUnavailable(e) -> {
+                        last = e
+                        val waits = longArrayOf(2000L, 5000L, 10000L)
+                        if (attempt < waits.size) {
+                            com.aibrowser.app.diag.NetLog.log(
+                                com.aibrowser.app.App.ctx, "retry",
+                                "503/维护中，等待 " + waits[attempt] + "ms 后重试"
+                            )
+                            kotlinx.coroutines.delay(waits[attempt])
+                        } else throw e
+                    }
+                    isNetworkError(e) -> {
+                        last = e
+                        if (attempt < 2) kotlinx.coroutines.delay(700L * (attempt + 1))
+                    }
+                    else -> throw e
+                }
             }
         }
         throw last ?: AiException("网络错误")
+    }
+
+    /** 训练师建议：503 时退避重试 2s / 5s / 10s，覆盖部署窗口期 */
+    private fun isServiceUnavailable(e: AiException): Boolean {
+        val m = e.message ?: return false
+        return m.contains("503") || m.contains("维护中") || m.contains("算力紧张")
     }
 
     private fun isNetworkError(e: AiException): Boolean {

@@ -29,6 +29,11 @@ object OceanPresets {
     const val MODEL_LOLITA = "ocean-lolita-latest"
     const val MODEL_CADENCE = "ocean-cadence-1"
 
+    /** 训练师 2026-12-05 公告：Lolita 回复长度回退未修好，主动下线 */
+    private val MAINTENANCE = setOf(MODEL_LOLITA)
+
+    fun isMaintenance(model: String?): Boolean = model != null && MAINTENANCE.contains(model)
+
     /** 拟人模型：只聊天，走分条协议 */
     fun isLolitaModel(model: String?): Boolean =
         model?.contains("lolita", ignoreCase = true) == true
@@ -74,8 +79,11 @@ object OceanPresets {
         profile.baseUrl = "$HOST/v1"
         profile.apiKey = ""          // 无鉴权
         profile.models = listOf(MODEL_LOLITA, MODEL_CADENCE)
-        if (profile.model.isBlank() || profile.models?.contains(profile.model) != true) {
-            profile.model = MODEL_LOLITA
+        if (profile.model.isBlank() || profile.models?.contains(profile.model) != true ||
+            isMaintenance(profile.model)
+        ) {
+            // 默认走 Cadence：Lolita 维护中
+            profile.model = MODEL_CADENCE
         }
         // Ocean 两个模型都不支持 function calling，一律不挂工具
         profile.supportsTools = false
@@ -85,7 +93,7 @@ object OceanPresets {
         profile.stream = false
         profile.omitTemperature = true   // 采样参数由服务端固定
         profile.maxTokens = 2048
-        profile.personaId = "hua"
+        profile.personaId = if (isCadenceModel(profile.model)) "cadence" else "hua"
         profile.isLolita = isLolitaModel(profile.model)
         profile.systemPrompt = if (isCadenceModel(profile.model)) PERSONA_CADENCE else ""
 
@@ -103,6 +111,7 @@ object OceanPresets {
     /** 切模型时同步派生字段 */
     fun applyModel(profile: AiProfile, model: String): AiProfile = profile.copy(
         model = model,
+        personaId = if (isCadenceModel(model)) "cadence" else "hua",
         stream = false,
         supportsTools = false,
         isLolita = isLolitaModel(model),
