@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.52/free-net-26.0.6.52.apk",
-    "code":  26000652,
-    "version":  "26.0.6.52",
-    "notes":  "记录响应正文；content 为空时改用 split_messages 兜底"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.53/free-net-26.0.6.53.apk",
+    "code":  26000653,
+    "version":  "26.0.6.53",
+    "notes":  "渲染层探针：解析内容长度、onDelta 是否为空、三个回调的 key/items"
 }

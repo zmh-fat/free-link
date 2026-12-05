@@ -689,6 +689,9 @@ object ChatController {
         }
 
         override fun onAssistantStart() {
+            com.aibrowser.app.diag.NetLog.log(
+                com.aibrowser.app.App.ctx, "cb.start", "items=" + _items.size
+            )
             assistantKey = null
             assistantBuffer = StringBuilder()
             toolKey = null
@@ -704,6 +707,10 @@ object ChatController {
         }
 
         override fun onAssistantDelta(text: String) {
+            com.aibrowser.app.diag.NetLog.log(
+                com.aibrowser.app.App.ctx, "cb.delta",
+                "len=" + text.length + " key=" + (assistantKey ?: "null")
+            )
             dropThinking()
             val key = assistantKey
             if (key == null) {
@@ -746,6 +753,11 @@ object ChatController {
         }
 
         override fun onAssistantEnd(fullText: String) {
+            com.aibrowser.app.diag.NetLog.log(
+                com.aibrowser.app.App.ctx, "cb.end",
+                "len=" + fullText.length + " key=" + (assistantKey ?: "null") +
+                        " items=" + _items.size
+            )
             dropThinking()
             if (fullText.isNotBlank()) lastAnswer = fullText
             if (fullText.isNotBlank()) lastTurnAnswerChars = fullText.length

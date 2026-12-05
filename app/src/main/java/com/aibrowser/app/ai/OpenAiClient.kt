@@ -423,6 +423,10 @@ class OpenAiClient(private val profile: AiProfile) {
         if (msg != null) {
             str(msg, "content")?.let {
                 result.content = it
+                com.aibrowser.app.diag.NetLog.log(
+                    com.aibrowser.app.App.ctx, "parse.content",
+                    "len=" + it.length + " onDelta=" + (onDelta != null)
+                )
                 onDelta?.let { cb -> withContext(Dispatchers.Main) { cb(it) } }
             }
             str(msg, "reasoning_content")?.let { result.reasoning = it }
