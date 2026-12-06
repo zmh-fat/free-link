@@ -121,8 +121,23 @@ class OpenAiClient(private val profile: AiProfile) {
         return body
     }
 
+    /** Ocean 独立站要求登录后带 X-Token */
+    private fun applyOceanToken(builder: okhttp3.Request.Builder): okhttp3.Request.Builder {
+        val host = profile.baseUrl
+        if (host.contains("189.24.78.12")) {
+            val tk = com.aibrowser.app.data.OceanAccount.token(com.aibrowser.app.App.ctx)
+            if (tk.isNotBlank()) builder.header("X-Token", tk)
+        }
+        return builder
+    }
+
     private fun newRequest(endpoint: String, body: JSONObject?, method: String): Request {
         val b = Request.Builder().url(endpoint)
+        // Ocean 独立站：登录后必须带 X-Token
+        if (profile.baseUrl.contains("189.24.78.12")) {
+            val tk = com.aibrowser.app.data.OceanAccount.token(com.aibrowser.app.App.ctx)
+            if (tk.isNotBlank()) b.header("X-Token", tk)
+        }
         profile.apiKey.trim().takeIf { it.isNotEmpty() }?.let {
             b.header("Authorization", "Bearer $it")
         }
@@ -282,6 +297,8 @@ class OpenAiClient(private val profile: AiProfile) {
                     "code=" + resp.code + " ctype=" + resp.header("Content-Type")
                 )
                 if (!resp.isSuccessful) {
+                    if (resp.code == 401) throw AiException("需要先登录 Ocean 账号（设置 → Ocean 账号）")
+                    if (resp.code == 403) throw AiException("本周对话未开放或名额已用完")
                     val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
                     if (resp.code == 404 || resp.code == 502 || resp.code == 503 || resp.code == 504) {
                         throw AiException("服务器暂时无法使用")
@@ -474,6 +491,8 @@ class OpenAiClient(private val profile: AiProfile) {
         http.newCall(newRequest(endpoint, null, "GET")).execute().use { resp ->
             val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
             if (!resp.isSuccessful) {
+                if (resp.code == 401) throw AiException("需要先登录 Ocean 账号（设置 → Ocean 账号）")
+                if (resp.code == 403) throw AiException("本周对话未开放或名额已用完")
                 throw AiException("HTTP ${resp.code}：${extractError(text)}")
             }
             val json = runCatching { JSONObject(text) }.getOrElse { return@use emptyList() }

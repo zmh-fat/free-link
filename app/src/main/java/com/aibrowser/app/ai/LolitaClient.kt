@@ -79,6 +79,8 @@ class LolitaClient(
                     setRequestProperty("Accept", "text/event-stream")
                     setRequestProperty("Authorization", "Bearer $apiKey")
                     setRequestProperty("X-Accel-Buffering", "no")
+                    val tk = com.aibrowser.app.data.OceanAccount.token(com.aibrowser.app.App.ctx)
+                    if (tk.isNotBlank()) setRequestProperty("X-Token", tk)
                 }
 
                 // 只放对话，不放 system
@@ -236,6 +238,8 @@ class LolitaClient(
     }
 
     private fun httpMessage(code: Int, body: String): String = when (code) {
+        401 -> "需要先登录 Ocean 账号（设置 → Ocean 账号）"
+        403 -> "本周对话未开放或名额已用完"
         429 -> "现在找她的人太多了，等一下再试"
         else -> "服务器暂时无法使用"
     }

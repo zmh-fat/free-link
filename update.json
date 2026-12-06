@@ -1,6 +1,6 @@
 {
-    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.55/free-net-26.0.6.55.apk",
-    "code":  26000655,
-    "version":  "26.0.6.55",
-    "notes":  "连接不通时统一提示「服务器暂时无法使用」，不再暴露状态码与日志"
+    "url":  "https://github.com/zmh-fat/free-link/releases/download/v26.0.6.56/free-net-26.0.6.56.apk",
+    "code":  26000656,
+    "version":  "26.0.6.56",
+    "notes":  "按 Ocean v2.0：固定 IP、登录（X-Token）、每周六名额制"
 }

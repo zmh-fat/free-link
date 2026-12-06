@@ -23,8 +23,7 @@ object OceanPresets {
     const val NAME = "Ocean AI"
 
     /** v1.0 公网地址（不含 /v1，路径里自己带） */
-    private const val HOST =
-        "https://u950717-1ubmipzzqjv0gg8t5qbbdroeqslnw4im-984d-84ff8bef.bjb1.seetacloud.com:8443"
+    private const val HOST = "http://189.24.78.12"
 
     const val MODEL_LOLITA = "ocean-lolita-latest"
     const val MODEL_CADENCE = "ocean-cadence-1"

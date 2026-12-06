@@ -186,6 +186,39 @@ class SettingsActivity : BaseActivity() {
             }
         )
 
+        // ---------------- Ocean 账号 ----------------
+        section("Ocean 账号")
+        val logged = com.aibrowser.app.data.OceanAccount.loggedIn(this)
+        val contact = com.aibrowser.app.data.OceanAccount.contact(this)
+        addRow(
+            title = "登录状态",
+            summary = if (logged) "已登录：" + contact + "（" +
+                    com.aibrowser.app.data.OceanAccount.userId(this) + "）"
+            else "未登录。对话需要先登录，点这里输入手机号或邮箱。",
+            value = if (logged) "退出" else "登录",
+            onClick = {
+                if (logged) {
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle("退出登录？")
+                        .setMessage("退出后需要重新登录才能对话。")
+                        .setPositiveButton("退出") { _, _ ->
+                            com.aibrowser.app.data.OceanAccount.logoutRemote(this)
+                            build()
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                } else {
+                    showLoginDialog()
+                }
+            }
+        )
+        addRow(
+            title = "本周名额",
+            summary = "对话仅在每周六 18:00–22:00 开放，每周 20 个名额。点开查看与抢名额。",
+            value = "查看",
+            onClick = { showSlotDialog() }
+        )
+
         // ---------------- 诊断 ----------------
         section("诊断")
         addRow(
@@ -630,4 +663,72 @@ class SettingsActivity : BaseActivity() {
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
+
+    /** 登录：手机号 11 位或邮箱 */
+    private fun showLoginDialog() {
+        val input = android.widget.EditText(this).apply {
+            hint = "手机号或邮箱"
+            textSize = 15f
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle("登录 Ocean")
+            .setMessage("当前不发验证码，输入即登录。")
+            .setView(android.widget.FrameLayout(this).apply {
+                setPadding(dp(20), dp(8), dp(20), 0)
+                addView(input)
+            })
+            .setPositiveButton("登录") { _, _ ->
+                val contact = input.text.toString().trim()
+                if (contact.isEmpty()) {
+                    toast("请输入手机号或邮箱")
+                    return@setPositiveButton
+                }
+                toast("正在登录…")
+                Thread {
+                    val r = com.aibrowser.app.data.OceanAccount.login(this, contact)
+                    runOnUiThread {
+                        toast(r.message)
+                        build()
+                    }
+                }.start()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** 名额：查看 + 抢 */
+    private fun showSlotDialog() {
+        toast("正在查询名额…")
+        Thread {
+            val slot = com.aibrowser.app.data.OceanAccount.slot(this)
+            runOnUiThread {
+                if (slot == null) {
+                    toast("服务器暂时无法使用")
+                    return@runOnUiThread
+                }
+                val body = buildString {
+                    append("状态：").append(if (slot.open) "开放中" else "未开放").append("\n")
+                    append("剩余名额：").append(slot.remaining).append(" / ").append(slot.total).append("\n")
+                    append("开放窗口：").append(slot.window).append("\n")
+                    if (!slot.open) append("下次开放：").append(slot.nextOpen)
+                }
+                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle("本周名额")
+                    .setMessage(body)
+                    .setPositiveButton("抢名额") { _, _ ->
+                        if (!com.aibrowser.app.data.OceanAccount.loggedIn(this)) {
+                            toast("请先登录 Ocean 账号")
+                            return@setPositiveButton
+                        }
+                        Thread {
+                            val r = com.aibrowser.app.data.OceanAccount.reserve(this)
+                            runOnUiThread { toast(r.message) }
+                        }.start()
+                    }
+                    .setNegativeButton("关闭", null)
+                    .show()
+            }
+        }.start()
+    }
+
 }
