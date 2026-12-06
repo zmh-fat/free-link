@@ -6,39 +6,36 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 检查更新。
+ * 检查更新（Ocean 独立站 v2.0）。
  *
- * GitHub 在部分网络下直连不通，所以**默认走加速镜像**，直连只作最后兜底：
- * 依次尝试 ghfast / ghproxy / gh-proxy，哪个先返回用哪个。
+ * 数据来自自家服务器 `GET /api/app/version`：
+ *   {"latest":"26.0.6.56","min_supported":"26.0.6.56",
+ *    "url":"http://189.24.78.12/ocean-app-26.0.6.56.apk",
+ *    "notes":"...","force":false}
  *
- * 版本信息来源是仓库根目录的 update.json（跟着 Release 一起更新），
- * 只有一个小 JSON，比请求 GitHub API 省流量也不受限流影响。
+ * 规则：
+ *  - 本地 < min_supported  → 强制更新（不可跳过）
+ *  - 本地 < latest         → 提示更新（可稍后）
+ *  - 其它                  → 不提示
+ *
+ * 不再依赖 GitHub：域名固定、包也在自家服务器上。
  */
 object UpdateChecker {
 
-    data class Info(
-        val version: String,
-        val code: Int,
-        val url: String,
-        val notes: String
-    )
-
-    private const val RAW_PATH =
-        "https://raw.githubusercontent.com/zmh-fat/free-link/main/update.json"
-
-    /** 加速器前缀，按顺序尝试；空串代表直连兜底 */
-    private val MIRRORS = listOf(
-        "https://ghfast.top/",
-        "https://ghproxy.net/",
-        "https://gh-proxy.com/",
-        ""
-    )
+    private const val VERSION_API = "http://189.24.78.12/api/app/version"
 
     private const val PREF = "update_pref"
     private const val KEY_LAST_CHECK = "last_check_ms"
+    /** 两次自动检查的最小间隔：6 小时 */
+    private const val MIN_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
-    /** 两次自动检查的最小间隔：12 小时 */
-    private const val MIN_INTERVAL_MS = 12 * 60 * 60 * 1000L
+    data class Info(
+        val latest: String,
+        val minSupported: String,
+        val url: String,
+        val notes: String,
+        val force: Boolean
+    )
 
     fun shouldAutoCheck(ctx: Context): Boolean {
         val last = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
@@ -52,68 +49,58 @@ object UpdateChecker {
     }
 
     /**
-     * @return 有新版本时返回信息；已是最新或全部镜像都失败时返回 null
+     * @param currentVersion BuildConfig.VERSION_NAME，例如 "26.0.6.56"
+     * @return 需要更新时返回信息；已是最新或接口不通返回 null
      */
-    suspend fun check(ctx: Context, currentCode: Int): Info? {
-        val text = fetchText(RAW_PATH) ?: return null
-        val info = runCatching { parse(text) }.getOrNull() ?: return null
+    fun check(ctx: Context, currentVersion: String): Info? {
+        val text = runCatching { httpGet(VERSION_API) }.getOrNull() ?: return null
+        val o = runCatching { JSONObject(text) }.getOrNull() ?: return null
         markChecked(ctx)
-        return if (info.code > currentCode) info else null
-    }
 
-    /** 把一个 GitHub 地址套上加速器逐个试，返回第一个能拿到的文本 */
-    private fun fetchText(githubUrl: String): String? {
-        for (m in MIRRORS) {
-            val url = if (m.isEmpty()) githubUrl else m + githubUrl
-            val body = runCatching { httpGet(url) }.getOrNull()
-            if (!body.isNullOrBlank()) return body
-        }
-        return null
-    }
+        val latest = o.optString("latest").trim()
+        if (latest.isBlank()) return null
+        val minSupported = o.optString("min_supported").trim().ifBlank { latest }
+        val url = o.optString("url").trim()
+        if (url.isBlank()) return null
 
-    private fun httpGet(url: String): String? {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 6000
-            readTimeout = 8000
-            instanceFollowRedirects = true
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "FreeLink-Updater")
-        }
-        return try {
-            if (conn.responseCode !in 200..299) return null
-            conn.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            runCatching { conn.disconnect() }
-        }
-    }
+        val needUpdate = compare(latest, currentVersion) > 0
+        if (!needUpdate) return null
 
-    private fun parse(text: String): Info {
-        val o = JSONObject(text)
+        val mustUpdate = o.optBoolean("force", false) ||
+                compare(minSupported, currentVersion) > 0
+
         return Info(
-            version = o.optString("version"),
-            code = o.optInt("code", 0),
-            url = o.optString("url"),
-            notes = o.optString("notes")
+            latest = latest,
+            minSupported = minSupported,
+            url = url,
+            notes = o.optString("notes"),
+            force = mustUpdate
         )
     }
 
-    /**
-     * 下载 APK 到应用缓存目录，返回本地文件；失败返回 null。
-     * 同样走加速器，优先 ghfast（国内实测最快）。
-     */
-    fun download(ctx: Context, info: Info, onProgress: (Int) -> Unit): java.io.File? {
-        if (info.url.isBlank()) return null
-        val dir = java.io.File(ctx.cacheDir, "update").apply { mkdirs() }
-        val out = java.io.File(dir, "free-net-${info.version}.apk")
-        if (out.exists() && out.length() > 1024 * 1024) return out
-
-        for (m in MIRRORS) {
-            val url = if (m.isEmpty()) info.url else m + info.url
-            val ok = runCatching { downloadTo(url, out, onProgress) }.getOrDefault(false)
-            if (ok && out.length() > 1024 * 1024) return out
-            runCatching { if (out.exists()) out.delete() }
+    /** 版本号比较：按点分段数值比较，"26.0.6.56" > "26.0.6.9" */
+    fun compare(a: String, b: String): Int {
+        val pa = a.trim().removePrefix("v").split(".", "-", "+")
+        val pb = b.trim().removePrefix("v").split(".", "-", "+")
+        val n = maxOf(pa.size, pb.size)
+        for (i in 0 until n) {
+            val x = pa.getOrNull(i)?.toIntOrNull() ?: 0
+            val y = pb.getOrNull(i)?.toIntOrNull() ?: 0
+            if (x != y) return if (x > y) 1 else -1
         }
-        return null
+        return 0
+    }
+
+    // ------------------------------------------------------------------ 下载
+
+    fun download(ctx: Context, info: Info, onProgress: (Int) -> Unit): java.io.File? {
+        val dir = java.io.File(ctx.cacheDir, "update").apply { mkdirs() }
+        val out = java.io.File(dir, "ocean-${info.latest}.apk")
+        if (out.exists() && out.length() > 1024 * 1024) return out
+        return runCatching {
+            val ok = downloadTo(info.url, out, onProgress)
+            if (ok && out.length() > 1024 * 1024) out else null
+        }.getOrNull()
     }
 
     private fun downloadTo(url: String, out: java.io.File, onProgress: (Int) -> Unit): Boolean {
@@ -121,7 +108,6 @@ object UpdateChecker {
             connectTimeout = 8000
             readTimeout = 20000
             instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "FreeLink-Updater")
         }
         return try {
             if (conn.responseCode !in 200..299) return false
@@ -144,6 +130,21 @@ object UpdateChecker {
                 }
             }
             true
+        } finally {
+            runCatching { conn.disconnect() }
+        }
+    }
+
+    private fun httpGet(url: String): String? {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 6000
+            readTimeout = 8000
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+        }
+        return try {
+            if (conn.responseCode !in 200..299) null
+            else conn.inputStream.bufferedReader().use { it.readText() }
         } finally {
             runCatching { conn.disconnect() }
         }

@@ -419,7 +419,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         if (!com.aibrowser.app.update.UpdateChecker.shouldAutoCheck(this)) return
         lifecycleScope.launch {
             val info = runCatching {
-                com.aibrowser.app.update.UpdateChecker.check(this@MainActivity, BuildConfig.VERSION_CODE)
+                com.aibrowser.app.update.UpdateChecker.check(this@MainActivity, BuildConfig.VERSION_NAME)
             }.getOrNull() ?: return@launch
             showUpdateDialog(info)
         }
@@ -521,7 +521,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         toast("正在检查更新…")
         lifecycleScope.launch {
             val info = runCatching {
-                com.aibrowser.app.update.UpdateChecker.check(this@MainActivity, BuildConfig.VERSION_CODE)
+                com.aibrowser.app.update.UpdateChecker.check(this@MainActivity, BuildConfig.VERSION_NAME)
             }.getOrNull()
             if (info == null) toast("已是最新版本（" + BuildConfig.VERSION_NAME + "）")
             else showUpdateDialog(info)
@@ -530,21 +530,26 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     private fun showUpdateDialog(info: com.aibrowser.app.update.UpdateChecker.Info) {
         if (isFinishing) return
-        MaterialAlertDialogBuilder(this)
-            .setTitle("发现新版本 " + info.version)
-            .setMessage(
-                (if (info.notes.isBlank()) "" else info.notes + "\n\n") +
-                        "当前版本 " + BuildConfig.VERSION_NAME +
-                        "\n下载走加速镜像，不用直连 GitHub。"
-            )
-            .setPositiveButton("更新") { _, _ -> startUpdateDownload(info) }
-            .setNegativeButton("稍后", null)
-            .show()
+        val body = buildString {
+            if (info.notes.isNotBlank()) append(info.notes).append("\n\n")
+            append("当前版本 ").append(BuildConfig.VERSION_NAME)
+            append(" → 新版本 ").append(info.latest)
+            if (info.force) {
+                append("\n\n这是一次必须完成的更新，旧版本将无法使用。")
+            }
+        }
+        val builder = MaterialAlertDialogBuilder(this)
+            .setTitle(if (info.force) "需要更新到 " + info.latest else "发现新版本 " + info.latest)
+            .setMessage(body)
+            .setPositiveButton("立即更新") { _, _ -> startUpdateDownload(info) }
+        // 强制更新：不给「稍后」
+        if (!info.force) builder.setNegativeButton("稍后", null)
+        builder.setCancelable(!info.force).show()
     }
 
     private fun startUpdateDownload(info: com.aibrowser.app.update.UpdateChecker.Info) {
         val progress = android.app.ProgressDialog(this).apply {
-            setMessage("正在下载 " + info.version + "…")
+            setMessage("正在下载 " + info.latest + "…")
             setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL)
             max = 100
             setCancelable(false)
