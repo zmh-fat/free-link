@@ -495,8 +495,7 @@ object ChatController {
             addItem(
                 ChatItem.Note(
                     nextKey(),
-                    "35 秒没有收到完整回复，已结束本轮。\n--- 网络日志 ---\n" +
-                            com.aibrowser.app.diag.NetLog.tail(com.aibrowser.app.App.ctx, 15),
+                    "服务器暂时无法使用",
                     true
                 )
             )
@@ -568,7 +567,7 @@ object ChatController {
                         addItem(
                             ChatItem.Note(
                                 nextKey(),
-                                "她没说话（服务返回空内容）。\n--- 网络日志 ---\n" + tail,
+                                "对方没有回复，可以再发一次",
                                 true
                             )
                         )
@@ -593,10 +592,7 @@ object ChatController {
                 watchdog.removeCallbacks(watchdogTask)
                 setStatus("")
                 setBusy(false)
-                val tail = com.aibrowser.app.diag.NetLog.tail(
-                    com.aibrowser.app.App.ctx, 12
-                )
-                addItem(ChatItem.Note(nextKey(), message + "\n--- 网络日志 ---\n" + tail, true))
+                addItem(ChatItem.Note(nextKey(), message, true))
 
                 // 连接级失败（服务地址失效/网络不通），不是模型拒绝：
                 // 临时把下一条切到备用接口，避免整个 App 不可用。

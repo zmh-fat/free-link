@@ -216,18 +216,14 @@ class LolitaClient(
                     com.aibrowser.app.App.ctx, "lolita",
                     "读取结束：data 帧数=" + total + " gotMeta=" + gotMeta
                 )
-                if (total == 0) main.post { cb.onError("她好像没看到") }
+                if (total == 0) main.post { cb.onError("服务器暂时无法使用") }
                 else if (!gotDone) main.post {
                     cb.onError("连接提前结束（收到 " + total + " 帧但没有 done）")
                 }
             } catch (e: java.net.SocketTimeoutException) {
-                main.post { cb.onError("她好像没看到") }
+                main.post { cb.onError("服务器暂时无法使用") }
             } catch (e: Exception) {
-                main.post {
-                    val m = e.message.orEmpty()
-                    cb.onError(if (m.contains("timeout", true) || m.contains("timed out", true))
-                        "她好像没看到" else "网络不通：$m")
-                }
+                main.post { cb.onError("服务器暂时无法使用") }
             } finally {
                 runCatching { conn?.disconnect() }
             }
@@ -240,11 +236,7 @@ class LolitaClient(
     }
 
     private fun httpMessage(code: Int, body: String): String = when (code) {
-        401, 403 -> "她那边说没权限（$code）"
-        404 -> "Ocean 服务地址已失效（AutoDL 实例重启后地址会变）" +
-                "，找训练师要新地址，或先切到别的接口"
         429 -> "现在找她的人太多了，等一下再试"
-        in 500..599 -> "她那边出问题了（$code）"
-        else -> "请求失败（$code）"
+        else -> "服务器暂时无法使用"
     }
 }

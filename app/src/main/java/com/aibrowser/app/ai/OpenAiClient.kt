@@ -283,6 +283,9 @@ class OpenAiClient(private val profile: AiProfile) {
                 )
                 if (!resp.isSuccessful) {
                     val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
+                    if (resp.code == 404 || resp.code == 502 || resp.code == 503 || resp.code == 504) {
+                        throw AiException("服务器暂时无法使用")
+                    }
                     throw AiException("请求失败 HTTP ${resp.code}：${extractError(text)}")
                 }
                 val responseBody = resp.body ?: throw AiException("接口返回了空响应")
@@ -311,7 +314,7 @@ class OpenAiClient(private val profile: AiProfile) {
                 e.javaClass.simpleName + ": " + (e.message ?: "")
             )
             coroutineContext.ensureActive()
-            throw AiException("网络错误：${e.message ?: e.javaClass.simpleName}")
+            throw AiException("服务器暂时无法使用")
         } finally {
             if (active === call) active = null
             runCatching { if (!call.isCanceled()) call.cancel() }
