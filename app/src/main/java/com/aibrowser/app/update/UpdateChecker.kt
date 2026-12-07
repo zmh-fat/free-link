@@ -22,6 +22,10 @@ import java.net.URL
  */
 object UpdateChecker {
 
+    /** 静态清单：nginx 直接返回，不依赖 api.py 的路由（训练师改代码也不会受影响） */
+    private const val VERSION_JSON = "http://189.24.78.12/version.json"
+
+    /** 备用：万一以后 /api/app/version 又有了，也认 */
     private const val VERSION_API = "http://189.24.78.12/api/app/version"
 
     private const val PREF = "update_pref"
@@ -53,7 +57,10 @@ object UpdateChecker {
      * @return 需要更新时返回信息；已是最新或接口不通返回 null
      */
     fun check(ctx: Context, currentVersion: String): Info? {
-        val text = runCatching { httpGet(VERSION_API) }.getOrNull() ?: return null
+        // 先读静态清单，不通再试 API
+        val text = runCatching { httpGet(VERSION_JSON) }.getOrNull()
+            ?: runCatching { httpGet(VERSION_API) }.getOrNull()
+            ?: return null
         val o = runCatching { JSONObject(text) }.getOrNull() ?: return null
         markChecked(ctx)
 

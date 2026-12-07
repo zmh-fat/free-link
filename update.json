@@ -1,6 +1,6 @@
 {
-    "url":  "http://189.24.78.12/ocean-app-26.0.6.57.apk",
-    "code":  26000657,
-    "version":  "26.0.6.57",
-    "notes":  "自动更新改走 Ocean 独立站 /api/app/version"
+    "url":  "http://189.24.78.12/ocean-app-26.0.6.58.apk",
+    "code":  26000658,
+    "version":  "26.0.6.58",
+    "notes":  "更新源改为静态 version.json"
 }
