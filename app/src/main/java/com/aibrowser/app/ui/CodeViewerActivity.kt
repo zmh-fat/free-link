@@ -79,7 +79,14 @@ class CodeViewerActivity : AppCompatActivity() {
             text = "复制"
             textSize = 13f
             setTextColor(0xFF7AA2F7.toInt())
-            setPadding(dp(10), dp(4), dp(10), dp(4))
+            // 圆角按钮：深底 + 1dp 描边，与顶栏区分开
+            setBackgroundResource(R.drawable.bg_code_btn)
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(6), dp(14), dp(6))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { marginStart = dp(6) }
             setOnClickListener {
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("code", content))

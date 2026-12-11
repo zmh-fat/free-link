@@ -1,6 +1,6 @@
 {
-    "url":  "http://189.24.78.12/ocean-app-26.0.6.58.apk",
-    "code":  26000658,
-    "version":  "26.0.6.58",
-    "notes":  "更新源改为静态 version.json"
+    "url":  "http://189.24.78.12/ocean-app-26.0.6.59.apk",
+    "code":  26000659,
+    "version":  "26.0.6.59",
+    "notes":  "代码查看器复制按钮改圆角"
 }
