@@ -100,6 +100,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     private lateinit var drawer: DrawerPanel
     private lateinit var startPage: StartPage
+    private var smartPanel: SmartHomePanel? = null
+    private var smartBuilt = false
     private lateinit var inAppCapsule: TaskCapsule
 
     private var lastBackPressAt = 0L
@@ -135,6 +137,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         drawer.init()
 
         startPage = StartPage(this, binding)
+        smartPanel = SmartHomePanel(this, binding.smartPage)
         startPage.init()
 
         inAppCapsule = TaskCapsule(binding.inAppCapsule)
@@ -1357,6 +1360,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             when (item.itemId) {
                 com.aibrowser.app.R.id.nav_chat -> switchTab(0)
                 com.aibrowser.app.R.id.nav_tools -> switchTab(1)
+                com.aibrowser.app.R.id.nav_smart -> switchTab(3)
                 com.aibrowser.app.R.id.nav_settings -> switchTab(2)
             }
             true
@@ -1392,6 +1396,11 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             if (index == 1) android.view.View.VISIBLE else android.view.View.GONE
         findViewById<android.view.View>(com.aibrowser.app.R.id.settingsPage)?.visibility =
             if (index == 2) android.view.View.VISIBLE else android.view.View.GONE
+        findViewById<android.view.View>(com.aibrowser.app.R.id.smartPage)?.visibility =
+            if (index == 3) android.view.View.VISIBLE else android.view.View.GONE
+        if (index == 3) {
+            smartPanel?.let { if (!smartBuilt) { it.build(); smartBuilt = true } }
+        }
         // 回到对话页不要把空的胶囊显示出来；有任务时 onTaskChanged 会自己显示
         if (index != 0) {
             findViewById<android.view.View>(com.aibrowser.app.R.id.capsuleHolder)
