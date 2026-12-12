@@ -50,6 +50,8 @@ data class AiProfile(
     var personaId: String = "haiyumeng",
     /** Ocean Code 专用：请求体里的 language 字段，不带服务端默认 python */
     var codeLanguage: String = "",
+    /** 自定义请求路径（如 Homer 的 /phone/v1/chat/completions）；空则按 chatEndpoint() 拼 */
+    var customPath: String = "",
     /** 智谱 4.5+ 的思考模式：开着更聪明但慢很多（实测 20s+），聊天场景要关 */
     var thinking: Boolean = false,
     /** 额外请求头，每行一条 Key: Value */
@@ -66,6 +68,9 @@ data class AiProfile(
 
     fun chatEndpoint(): String {
         val b = baseUrl.trim().trimEnd('/')
+        if (b.isNotEmpty() && customPath.isNotBlank()) {
+            return b + "/" + customPath.trim().trimStart('/')
+        }
         if (b.isEmpty()) return ""
         if (urlIsComplete || b.endsWith("/chat/completions")) return b
         // 已带版本段（/v1 /v2 /v4 …）就直接接 chat/completions

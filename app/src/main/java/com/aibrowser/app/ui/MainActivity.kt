@@ -146,6 +146,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         setupBackHandling()
 
         runCatching { com.aibrowser.app.data.OceanPresets.ensure() }
+        runCatching { com.aibrowser.app.data.OceanModels.sync(this) }
         runCatching { TaskScheduler.rescheduleAll(this) }
         handleIntent(intent)
         intent.getStringExtra("run_task_prompt")?.takeIf { it.isNotBlank() }?.let { p ->

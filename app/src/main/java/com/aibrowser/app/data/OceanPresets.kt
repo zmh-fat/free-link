@@ -27,6 +27,7 @@ object OceanPresets {
 
     const val MODEL_LOLITA = "ocean-lolita-latest"
     const val MODEL_CADENCE = "ocean-cadence-1"
+    const val NAME_HOMER = "Cadence Homer（手机端）"
 
     /**
      * 维护开关（kill switch）。
@@ -74,6 +75,24 @@ object OceanPresets {
 
         // 2) 删掉 Candy 的两份预设
         CandyPresets.purge()
+
+        // 2.5) 手机端 Homer：独立接口，路径 /phone/v1/chat/completions，不需要 model 字段
+        runCatching {
+            val h = AiProfileStore.all().firstOrNull { it.name == NAME_HOMER }
+                ?: AiProfile().apply { name = NAME_HOMER }
+            h.baseUrl = "$HOST"
+            h.customPath = "/phone/v1/chat/completions"
+            h.model = ""
+            h.apiKey = ""
+            h.stream = true
+            h.supportsTools = false
+            h.omitTemperature = true
+            h.maxTokens = 200
+            h.timeoutSec = 300          // 4 字/秒，200 字要 50 秒
+            h.isLolita = false
+            h.systemPrompt = ""
+            AiProfileStore.upsert(h)
+        }
 
         // 3) 建或更新唯一那份
         val existing = AiProfileStore.all().firstOrNull { it.name == NAME }

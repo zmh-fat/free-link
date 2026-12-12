@@ -66,7 +66,9 @@ class OpenAiClient(private val profile: AiProfile) {
         thinkingOverride: Boolean? = null
     ): JSONObject {
         val body = JSONObject()
-        body.put("model", modelOverride ?: profile.model)
+        // Homer 等单模型接口不需要 model 字段
+        val modelName = modelOverride ?: profile.model
+        if (modelName.isNotBlank()) body.put("model", modelName)
         // Ocean Code 需要显式声明语言，否则默认按 python 作答
         if (profile.codeLanguage.isNotBlank() &&
             com.aibrowser.app.data.OceanPresets.isCodeModel(profile.model)
@@ -300,6 +302,9 @@ class OpenAiClient(private val profile: AiProfile) {
                     if (resp.code == 401) throw AiException("需要先登录 Ocean 账号（设置 → Ocean 账号）")
                     if (resp.code == 403) throw AiException("本周对话未开放或名额已用完")
                     val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
+                    if (resp.code == 503 && profile.customPath.contains("phone")) {
+                        throw AiException("手机端暂时离线（Termux 被回收或隧道断开），可切回云端模型")
+                    }
                     if (resp.code == 404 || resp.code == 502 || resp.code == 503 || resp.code == 504) {
                         throw AiException("服务器暂时无法使用")
                     }
