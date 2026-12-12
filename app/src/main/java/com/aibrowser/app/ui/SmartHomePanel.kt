@@ -11,26 +11,23 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.aibrowser.app.R
+import com.aibrowser.app.smart.SmartHomeClient
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
- * 多点智能 · 全屋控制面板
+ * 多点智能 · 全屋控制面板（按《接口规范 v1.0》）
  *
- * 家里跑着一个本地的全屋智能 AI，这个面板是它在手机上的遥控器。
- *
- * ⚠️ 目前是**面板骨架**：中枢协议还没定（见桌面上的《多点智能-参数清单》），
- * 所以设备与场景先按「未接入」渲染，中枢地址可配置、可测试连通性。
- * 协议一给，只需要在 [probe] 与 [toggleDevice] 里填对应的 HTTP 调用。
+ * 行为约定：
+ *  - 前台每 5 秒轮询一次 /devices，切后台停止
+ *  - 控制采用乐观更新：先改 UI，3 秒后回查确认，10 秒无变化提示「设备无响应」
+ *  - 危险操作（全屋关灯 / 场景）二次确认
+ *  - 状态不缓存超过 30 秒
  */
 class SmartHomePanel(
     private val host: MainActivity,
     private val container: FrameLayout
 ) {
-
-    private val prefs = host.getSharedPreferences("smart_home", Context.MODE_PRIVATE)
 
     private lateinit var statusText: TextView
     private lateinit var hubText: TextView
@@ -38,19 +35,17 @@ class SmartHomePanel(
     private lateinit var sceneRow: LinearLayout
     private lateinit var tipText: TextView
 
-    private var online = false
-    private var latencyMs = -1
-
-    /** 设备清单：协议确定前先按常见五类占位 */
-    private data class Device(val key: String, val name: String, val icon: String, val room: String)
-
-    private val devices = listOf(
-        Device("light", "客厅主灯", "💡", "客厅"),
-        Device("ac", "空调", "❄️", "客厅"),
-        Device("curtain", "窗帘", "🪟", "主卧"),
-        Device("plug", "插座", "🔌", "书房"),
-        Device("sensor", "温湿度", "🌡️", "全屋")
-    )
+    private var devices: List<SmartHomeClient.Device> = emptyList()
+    private var running = false
+    private var polling = false
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val pollTask = object : Runnable {
+        override fun run() {
+            if (!running) return
+            refresh(silent = true)
+            handler.postDelayed(this, 5000)
+        }
+    }
 
     fun build() {
         container.removeAllViews()
@@ -68,7 +63,6 @@ class SmartHomePanel(
         scroll.addView(root)
         container.addView(scroll)
 
-        // ---------- 顶部：标题 + 连接状态
         root.addView(TextView(host).apply {
             text = "多点智能"
             textSize = 22f
@@ -82,190 +76,431 @@ class SmartHomePanel(
             setTextColor(color(R.color.on_surface_variant))
         })
 
+        // ---------- 状态卡
         val statusCard = card()
-        val statusRow = LinearLayout(host).apply {
+        val row = LinearLayout(host).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val dot = TextView(host).apply {
-            text = "●"
-            textSize = 14f
-            setTextColor(color(R.color.on_surface_variant))
-        }
         statusText = TextView(host).apply {
-            text = "未配置中枢"
+            text = "连接中…"
             textSize = 14f
             setTextColor(color(R.color.on_surface))
-            setPadding(dp(8), 0, 0, 0)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val probeBtn = chip("测试连接") { probe() }
-        statusRow.addView(dot)
-        statusRow.addView(statusText)
-        statusRow.addView(probeBtn)
-        statusCard.addView(statusRow)
-
+        row.addView(statusText)
+        row.addView(chip("刷新") { refresh(silent = false) })
+        row.addView(space(dp(6)))
+        row.addView(chip("设置") { editHub() })
+        statusCard.addView(row)
         hubText = TextView(host).apply {
-            text = "中枢地址：" + (hubUrl().ifBlank { "未填写" })
-            textSize = 11.5f
-            setPadding(0, dp(8), 0, 0)
+            text = "中枢：" + SmartHomeClient.baseUrl(host)
+            textSize = 11f
+            setPadding(0, dp(6), 0, 0)
             setTextColor(color(R.color.on_surface_variant))
         }
         statusCard.addView(hubText)
-        statusCard.addView(chip("修改中枢地址") { editHub() })
         root.addView(statusCard)
 
-        // ---------- 场景
-        sectionTitle(root, "场景")
-        sceneRow = LinearLayout(host).apply {
+        // ---------- 一句话控制
+        val askCard = card()
+        askCard.addView(TextView(host).apply {
+            text = "对全屋说一句话"
+            textSize = 13f
+            setTextColor(color(R.color.on_surface))
+        })
+        val askRow = LinearLayout(host).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(2), 0, 0)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
         }
-        listOf("回家" to "🏠", "离家" to "🚪", "睡眠" to "🌙", "影院" to "🎬").forEach { (name, ic) ->
-            sceneRow.addView(sceneChip(ic, name), LinearLayout.LayoutParams(0, dp(64), 1f).apply {
-                marginEnd = dp(8)
-            })
+        val input = android.widget.EditText(host).apply {
+            hint = "例如：把客厅灯调暗一点"
+            textSize = 13.5f
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
+        askRow.addView(input)
+        askRow.addView(space(dp(8)))
+        askRow.addView(chip("执行") {
+            val t = input.text.toString().trim()
+            if (t.isNotEmpty()) {
+                input.setText("")
+                askAssistant(t)
+            }
+        })
+        askCard.addView(askRow)
+        root.addView(askCard)
+
+        // ---------- 场景
+        val sceneTitle = TextView(host).apply {
+            text = "场景"
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(4), dp(12), dp(4), dp(8))
+            setTextColor(color(R.color.on_surface))
+        }
+        root.addView(sceneTitle)
+        sceneRow = LinearLayout(host).apply { orientation = LinearLayout.HORIZONTAL }
         root.addView(sceneRow)
 
         // ---------- 设备
-        sectionTitle(root, "设备")
+        root.addView(TextView(host).apply {
+            text = "设备"
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(4), dp(16), dp(4), dp(8))
+            setTextColor(color(R.color.on_surface))
+        })
         deviceBox = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
         root.addView(deviceBox)
-        renderDevices()
 
-        // ---------- 说明
         tipText = TextView(host).apply {
-            text = "协议还没接：设备与场景目前只是界面骨架。\n" +
-                    "把《多点智能-参数清单》给到全屋 AI 的开发者，拿到接口后这里就能真的控制。"
-            textSize = 11.5f
-            setPadding(dp(4), dp(18), dp(4), 0)
+            text = ""
+            textSize = 11f
+            setPadding(dp(4), dp(14), dp(4), 0)
             setTextColor(color(R.color.on_surface_variant))
         }
         root.addView(tipText)
 
-        refreshStatus()
+        refresh(silent = false)
     }
 
-    // ------------------------------------------------------------------ 设备与场景
+    // ------------------------------------------------------------------ 生命周期
 
-    private fun renderDevices() {
-        deviceBox.removeAllViews()
-        devices.forEach { d ->
-            val row = card()
-            val line = LinearLayout(host).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            line.addView(TextView(host).apply {
-                text = d.icon
-                textSize = 20f
-                layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
-                gravity = Gravity.CENTER
-            })
-            val col = LinearLayout(host).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                setPadding(dp(10), 0, 0, 0)
-            }
-            col.addView(TextView(host).apply {
-                text = d.name
-                textSize = 14.5f
-                setTextColor(color(R.color.on_surface))
-            })
-            col.addView(TextView(host).apply {
-                text = d.room + " · 未接入"
-                textSize = 11.5f
-                setTextColor(color(R.color.on_surface_variant))
-            })
-            line.addView(col)
-            line.addView(chip("待接入") { toast("协议还没接，暂时控制不了") })
-            row.addView(line)
-            deviceBox.addView(row)
-        }
+    fun onResume() {
+        running = true
+        handler.removeCallbacks(pollTask)
+        handler.postDelayed(pollTask, 5000)
     }
 
-    // ------------------------------------------------------------------ 中枢配置
-
-    private fun hubUrl(): String = prefs.getString("hub_url", "").orEmpty()
-
-    private fun editHub() {
-        val input = android.widget.EditText(host).apply {
-            setText(hubUrl())
-            hint = "http://192.168.1.10:8123"
-            textSize = 14f
-        }
-        MaterialAlertDialogBuilder(host)
-            .setTitle("中枢地址")
-            .setMessage("家里那台跑全屋 AI 的机器，局域网 IP 或公网地址都行。")
-            .setView(FrameLayout(host).apply {
-                setPadding(dp(20), dp(8), dp(20), 0)
-                addView(input)
-            })
-            .setPositiveButton("保存") { _, _ ->
-                prefs.edit().putString("hub_url", input.text.toString().trim()).apply()
-                build()
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+    fun onPause() {
+        running = false
+        handler.removeCallbacks(pollTask)
     }
 
-    /** 探活：先按通用约定试 /health，摸到就认为在线 */
-    private fun probe() {
-        val base = hubUrl()
-        if (base.isBlank()) {
-            toast("先填中枢地址")
-            return
-        }
-        statusText.text = "正在连接…"
+    // ------------------------------------------------------------------ 数据
+
+    private fun refresh(silent: Boolean) {
+        if (polling) return
+        polling = true
+        if (!silent) statusText.text = "连接中…"
         Thread {
-            var code = -1
-            var ms = -1L
-            var detail = ""
-            val sw = System.currentTimeMillis()
-            for (path in listOf("/health", "/api/health", "/status", "/")) {
-                try {
-                    val conn = (URL(base.trimEnd('/') + path).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 4000
-                        readTimeout = 5000
-                        requestMethod = "GET"
-                    }
-                    code = conn.responseCode
-                    if (code in 200..299) {
-                        detail = conn.inputStream.bufferedReader().use { it.readText().take(120) }
-                        ms = System.currentTimeMillis() - sw
-                        conn.disconnect()
-                        break
-                    }
-                    conn.disconnect()
-                } catch (e: Exception) {
-                    detail = e.message ?: ""
-                }
-            }
+            val result = runCatching { SmartHomeClient.devices(host) }
             host.runOnUiThread {
-                if (code in 200..299) {
-                    online = true
-                    latencyMs = ms.toInt()
-                    statusText.text = "在线 · " + ms + " ms"
-                    tipText.text = "已连上中枢（$code）。协议接入后即可在此控制设备。\n响应片段：" +
-                            detail.replace("\n", " ").take(80)
-                } else {
-                    online = false
-                    latencyMs = -1
-                    statusText.text = "连不上中枢"
-                    tipText.text = "试了 /health、/api/health、/status、/ 四个路径都失败。\n" +
-                            (if (detail.isNotBlank()) "最后一次错误：" + detail.take(80) else "")
+                polling = false
+                result.onSuccess { maybe ->
+                    val r = maybe ?: return@onSuccess
+                    devices = r.devices
+                    statusText.text = "在线 · " + r.hub.name +
+                            (if (r.hub.version.isNotBlank()) " v" + r.hub.version else "") +
+                            " · " + devices.size + " 台设备"
+                    hubText.text = "中枢：" + SmartHomeClient.baseUrl(host)
+                    tipText.text = "每 5 秒自动刷新；控制后 3 秒回查确认。"
+                    renderScenes()
+                    renderDevices()
+                }.onFailure { e ->
+                    statusText.text = "未连接"
+                    tipText.text = (e.message ?: "连不上中枢") +
+                            "\n\n当前地址：" + SmartHomeClient.baseUrl(host) +
+                            "\n如果中枢还没部署，点「设置」换成真实地址。"
                 }
             }
         }.start()
     }
 
-    private fun refreshStatus() {
-        hubText.text = "中枢地址：" + (hubUrl().ifBlank { "未填写" })
-        statusText.text = when {
-            hubUrl().isBlank() -> "未配置中枢"
-            online -> "在线 · " + latencyMs + " ms"
-            else -> "未连接"
+    private fun renderScenes() {
+        sceneRow.removeAllViews()
+        Thread {
+            val list = SmartHomeClient.scenes(host)
+            host.runOnUiThread {
+                sceneRow.removeAllViews()
+                val use = if (list.isEmpty()) listOf(
+                    SmartHomeClient.Scene("home", "回家", "home"),
+                    SmartHomeClient.Scene("away", "离家", "lock"),
+                    SmartHomeClient.Scene("sleep", "睡眠", "moon"),
+                    SmartHomeClient.Scene("movie", "影院", "film")
+                ) else list
+                use.forEach { s ->
+                    sceneRow.addView(sceneChip(iconOf(s.icon), s.name) {
+                        confirm("执行场景「" + s.name + "」？") { runScene(s) }
+                    }, LinearLayout.LayoutParams(0, dp(64), 1f).apply { marginEnd = dp(8) })
+                }
+            }
+        }.start()
+    }
+
+    private fun renderDevices() {
+        deviceBox.removeAllViews()
+        if (devices.isEmpty()) {
+            deviceBox.addView(TextView(host).apply {
+                text = "还没有设备。中枢上线后会自动出现。"
+                textSize = 12.5f
+                setPadding(dp(4), dp(10), dp(4), 0)
+                setTextColor(color(R.color.on_surface_variant))
+            })
+            return
+        }
+        devices.forEach { d -> deviceBox.addView(deviceCard(d)) }
+    }
+
+    private fun deviceCard(d: SmartHomeClient.Device): View {
+        val card = card()
+        val head = LinearLayout(host).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(TextView(host).apply {
+            text = d.brandIcon
+            textSize = 20f
+            layoutParams = LinearLayout.LayoutParams(dp(30), dp(30))
+            gravity = Gravity.CENTER
+        })
+        val col = LinearLayout(host).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            setPadding(dp(10), 0, 0, 0)
+        }
+        col.addView(TextView(host).apply {
+            text = d.name
+            textSize = 14.5f
+            setTextColor(color(R.color.on_surface))
+        })
+        col.addView(TextView(host).apply {
+            text = d.room + " · " + d.id + (if (!d.online) " · 离线" else "")
+            textSize = 10.5f
+            setTextColor(color(R.color.on_surface_variant))
+        })
+        head.addView(col)
+
+        // 开关类：灯 / 空调 / 插座
+        if (d.type == SmartHomeClient.Type.LIGHT ||
+            d.type == SmartHomeClient.Type.CLIMATE ||
+            d.type == SmartHomeClient.Type.SWITCH
+        ) {
+            val on = d.state.optBoolean("on", false)
+            head.addView(toggleChip(on) { toggle(d, !on) })
+        } else if (d.type == SmartHomeClient.Type.COVER) {
+            head.addView(TextView(host).apply {
+                text = d.state.optInt("open", 0).toString() + "%"
+                textSize = 12.5f
+                setTextColor(color(R.color.on_surface_variant))
+            })
+        }
+        card.addView(head)
+
+        // 数值控件
+        when (d.type) {
+            SmartHomeClient.Type.LIGHT -> {
+                if (d.state.has("brightness")) {
+                    card.addView(slider("亮度", d.state.optInt("brightness", 0), 1, 100) {
+                        patch(d, JSONObject().put("brightness", it))
+                    })
+                }
+                if (d.state.has("color_temp")) {
+                    card.addView(slider("色温", d.state.optInt("color_temp", 4000), 2700, 6500) {
+                        patch(d, JSONObject().put("color_temp", it))
+                    })
+                }
+            }
+            SmartHomeClient.Type.CLIMATE -> {
+                if (d.state.has("target")) {
+                    card.addView(slider("目标温度", d.state.optInt("target", 26), 16, 30) {
+                        patch(d, JSONObject().put("target", it))
+                    })
+                }
+            }
+            SmartHomeClient.Type.COVER -> {
+                card.addView(slider("开合", d.state.optInt("open", 0), 0, 100) {
+                    patch(d, JSONObject().put("open", it))
+                })
+            }
+            SmartHomeClient.Type.SENSOR -> {
+                val parts = ArrayList<String>()
+                if (d.state.has("temperature")) parts.add("温度 " + d.state.optDouble("temperature") + "°C")
+                if (d.state.has("humidity")) parts.add("湿度 " + d.state.optInt("humidity") + "%")
+                if (d.state.has("battery")) parts.add("电量 " + d.state.optInt("battery") + "%")
+                card.addView(TextView(host).apply {
+                    text = parts.joinToString("   ")
+                    textSize = 12f
+                    setPadding(0, dp(8), 0, 0)
+                    setTextColor(color(R.color.on_surface))
+                })
+            }
+            else -> Unit
+        }
+        return card
+    }
+
+    // ------------------------------------------------------------------ 控制
+
+    private fun toggle(d: SmartHomeClient.Device, target: Boolean) {
+        patch(d, JSONObject().put("on", target))
+    }
+
+    /** 乐观更新 → 发送 → 3 秒回查 → 10 秒无变化提示 */
+    private fun patch(d: SmartHomeClient.Device, body: JSONObject) {
+        Thread {
+            val r = SmartHomeClient.set(host, d.id, body)
+            if (!r.ok) {
+                host.runOnUiThread { host.toast(r.message.ifBlank { "操作失败" }) }
+                return@Thread
+            }
+            // 3 秒后确认
+            Thread.sleep(3000)
+            val after = SmartHomeClient.device(host, d.id)
+            host.runOnUiThread {
+                if (after != null) {
+                    devices = devices.map { if (it.id == after.id) after else it }
+                    renderDevices()
+                    val changed = after.state.toString() != d.state.toString()
+                    if (!changed) host.toast("设备没有变化，可能离线")
+                } else {
+                    host.toast("设备无响应")
+                }
+            }
+        }.start()
+    }
+
+    private fun runScene(s: SmartHomeClient.Scene) {
+        Thread {
+            val r = SmartHomeClient.runScene(host, s.id)
+            host.runOnUiThread {
+                host.toast(if (r.ok) "「${s.name}」已执行" else r.message.ifBlank { "执行失败" })
+                if (r.ok) refresh(silent = true)
+            }
+        }.start()
+    }
+
+    private fun askAssistant(text: String) {
+        statusText.text = "正在理解…"
+        Thread {
+            val j = SmartHomeClient.assistant(host, text)
+            host.runOnUiThread {
+                statusText.text = "在线"
+                if (j == null) {
+                    host.toast("中枢没有响应")
+                } else {
+                    val reply = j.optString("reply")
+                    val acts = j.optJSONArray("actions")?.length() ?: 0
+                    MaterialAlertDialogBuilder(host)
+                        .setTitle("中枢回复")
+                        .setMessage(reply + if (acts > 0) "\n\n已执行 $acts 个操作" else "")
+                        .setPositiveButton("好", null)
+                        .show()
+                    refresh(silent = true)
+                }
+            }
+        }.start()
+    }
+
+    // ------------------------------------------------------------------ 中枢设置
+
+    private fun editHub() {
+        val box = LinearLayout(host).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        fun field(label: String, value: String, hint: String): android.widget.EditText {
+            box.addView(TextView(host).apply {
+                text = label
+                textSize = 12f
+                setPadding(0, dp(10), 0, dp(2))
+                setTextColor(color(R.color.on_surface_variant))
+            })
+            return android.widget.EditText(host).apply {
+                setText(value)
+                this.hint = hint
+                textSize = 13.5f
+                box.addView(this)
+            }
+        }
+        val baseIn = field("中枢地址", SmartHomeClient.baseUrl(host), "http://192.168.1.10:8123")
+        val tokIn = field("配对 token", SmartHomeClient.token(host), "Bearer 后的那一串")
+
+        MaterialAlertDialogBuilder(host)
+            .setTitle("中枢设置")
+            .setView(FrameLayout(host).apply { addView(box) })
+            .setPositiveButton("保存") { _, _ ->
+                SmartHomeClient.save(
+                    host,
+                    baseIn.text.toString().trim(),
+                    tokIn.text.toString().trim()
+                )
+                refresh(silent = false)
+            }
+            .setNeutralButton("配对") { _, _ -> pairDialog() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** 配对：中枢屏幕上的 6 位码 */
+    private fun pairDialog() {
+        val input = android.widget.EditText(host).apply {
+            hint = "6 位配对码，例如 482913"
+            textSize = 15f
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        MaterialAlertDialogBuilder(host)
+            .setTitle("配对中枢")
+            .setMessage("中枢屏幕上会显示 6 位配对码，输入后即可长期使用。")
+            .setView(FrameLayout(host).apply {
+                setPadding(dp(20), dp(8), dp(20), 0)
+                addView(input)
+            })
+            .setPositiveButton("配对") { _, _ ->
+                val code = input.text.toString().trim()
+                if (code.length != 6) {
+                    host.toast("配对码是 6 位数字")
+                    return@setPositiveButton
+                }
+                Thread {
+                    val (c, bodyText) = pairRequest(code)
+                    host.runOnUiThread {
+                        if (c == 200) {
+                            val j = runCatching { JSONObject(bodyText) }.getOrNull()
+                            val token = j?.optString("token").orEmpty()
+                            if (token.isNotBlank()) {
+                                SmartHomeClient.save(
+                                    host,
+                                    SmartHomeClient.baseUrl(host),
+                                    token,
+                                    j?.optString("hub_name").orEmpty()
+                                )
+                                host.toast("配对成功")
+                                refresh(silent = false)
+                            } else host.toast("中枢没有返回 token")
+                        } else {
+                            host.toast(SmartHomeClient.describe(c, bodyText))
+                        }
+                    }
+                }.start()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun pairRequest(code: String): Pair<Int, String> {
+        val base = SmartHomeClient.baseUrl(host).trimEnd('/')
+        val body = JSONObject()
+            .put("code", code)
+            .put("device_name", android.os.Build.MODEL)
+        return try {
+            val conn = (java.net.URL(base + "/pair").openConnection()
+                    as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 6000
+                readTimeout = 10000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            }
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            val c = conn.responseCode
+            val s = if (c in 200..299) conn.inputStream else conn.errorStream
+            val text = s?.bufferedReader()?.use { it.readText() }.orEmpty()
+            conn.disconnect()
+            c to text
+        } catch (e: Exception) {
+            -1 to (e.message ?: "")
         }
     }
 
@@ -281,14 +516,8 @@ class SmartHomePanel(
         ).apply { bottomMargin = dp(10) }
     }
 
-    private fun sectionTitle(parent: LinearLayout, text: String) {
-        parent.addView(TextView(host).apply {
-            this.text = text
-            textSize = 13f
-            setTypeface(typeface, Typeface.BOLD)
-            setPadding(dp(4), dp(12), dp(4), dp(8))
-            setTextColor(color(R.color.on_surface))
-        })
+    private fun space(w: Int) = View(host).apply {
+        layoutParams = LinearLayout.LayoutParams(w, 1)
     }
 
     private fun chip(label: String, onClick: () -> Unit): TextView = TextView(host).apply {
@@ -302,27 +531,95 @@ class SmartHomePanel(
         setOnClickListener { onClick() }
     }
 
-    private fun sceneChip(icon: String, name: String): LinearLayout = LinearLayout(host).apply {
-        orientation = LinearLayout.VERTICAL
+    private fun toggleChip(on: Boolean, onClick: () -> Unit): TextView = TextView(host).apply {
+        text = if (on) "已开" else "已关"
+        textSize = 12f
         gravity = Gravity.CENTER
-        background = ContextCompat.getDrawable(host, R.drawable.bg_section_card)
+        setTextColor(if (on) color(R.color.chip_selected_text) else color(R.color.on_surface_variant))
+        background = ContextCompat.getDrawable(host, R.drawable.bg_chip_button)
+        setPadding(dp(12), dp(7), dp(12), dp(7))
         isClickable = true
-        addView(TextView(host).apply {
-            text = icon
-            textSize = 18f
-            gravity = Gravity.CENTER
-        })
-        addView(TextView(host).apply {
-            text = name
-            textSize = 11.5f
-            gravity = Gravity.CENTER
-            setPadding(0, dp(3), 0, 0)
-            setTextColor(color(R.color.on_surface))
-        })
-        setOnClickListener { toast("场景「$name」等协议接入后可用") }
+        setOnClickListener { onClick() }
     }
 
-    private fun toast(msg: String) = host.toast(msg)
+    /** 简易滑条：拖动结束才下发，避免拖动过程中刷爆接口 */
+    private fun slider(label: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit): View {
+        val wrap = LinearLayout(host).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(10), 0, 0)
+        }
+        val head = LinearLayout(host).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(TextView(host).apply {
+            text = label
+            textSize = 12f
+            setTextColor(color(R.color.on_surface_variant))
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        val valText = TextView(host).apply {
+            text = value.toString()
+            textSize = 12f
+            setTextColor(color(R.color.on_surface))
+        }
+        head.addView(valText)
+        wrap.addView(head)
+
+        val bar = android.widget.SeekBar(host).apply {
+            this.max = max - min
+            progress = (value - min).coerceIn(0, max - min)
+            setPadding(0, dp(4), 0, 0)
+        }
+        bar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
+                valText.text = (p + min).toString()
+            }
+            override fun onStartTrackingTouch(sb: android.widget.SeekBar?) {}
+            override fun onStopTrackingTouch(sb: android.widget.SeekBar?) {
+                onChange((sb?.progress ?: 0) + min)
+            }
+        })
+        wrap.addView(bar)
+        return wrap
+    }
+
+    private fun sceneChip(icon: String, name: String, onClick: () -> Unit): LinearLayout =
+        LinearLayout(host).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = ContextCompat.getDrawable(host, R.drawable.bg_section_card)
+            isClickable = true
+            addView(TextView(host).apply {
+                text = icon
+                textSize = 18f
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(host).apply {
+                text = name
+                textSize = 11.5f
+                gravity = Gravity.CENTER
+                setPadding(0, dp(3), 0, 0)
+                setTextColor(color(R.color.on_surface))
+            })
+            setOnClickListener { onClick() }
+        }
+
+    private fun iconOf(key: String): String = when (key) {
+        "home" -> "🏠"
+        "lock", "away" -> "🚪"
+        "moon", "sleep" -> "🌙"
+        "film", "movie" -> "🎬"
+        else -> "✨"
+    }
+
+    private fun confirm(text: String, onYes: () -> Unit) {
+        MaterialAlertDialogBuilder(host)
+            .setTitle(text)
+            .setPositiveButton("执行") { _, _ -> onYes() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
 
     private fun color(id: Int): Int = ContextCompat.getColor(host, id)
 

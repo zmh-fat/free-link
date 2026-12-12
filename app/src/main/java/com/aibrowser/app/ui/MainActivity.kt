@@ -1398,8 +1398,10 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             if (index == 2) android.view.View.VISIBLE else android.view.View.GONE
         findViewById<android.view.View>(com.aibrowser.app.R.id.smartPage)?.visibility =
             if (index == 3) android.view.View.VISIBLE else android.view.View.GONE
+        if (index != 3) smartPanel?.onPause()
         if (index == 3) {
             smartPanel?.let { if (!smartBuilt) { it.build(); smartBuilt = true } }
+            smartPanel?.onResume()
         }
         // 回到对话页不要把空的胶囊显示出来；有任务时 onTaskChanged 会自己显示
         if (index != 0) {
