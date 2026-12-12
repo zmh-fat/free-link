@@ -340,8 +340,9 @@ class SettingsActivity : BaseActivity() {
         addRow(
             title = "版本号",
             icon = "🏷️",
-            summary = "构建号 " + BuildConfig.VERSION_CODE + " · " + BuildConfig.BUILD_TYPE,
-            value = BuildConfig.VERSION_NAME
+            summary = "构建号 " + BuildConfig.VERSION_CODE +
+                    " · " + BuildConfig.BUILD_TYPE + " · 长期支持版本",
+            value = BuildConfig.VERSION_NAME + " LTS"
         )
         addRow(
             title = "安装标识",
