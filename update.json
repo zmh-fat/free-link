@@ -1,6 +1,6 @@
 {
-    "url":  "http://189.24.78.12/download/ocean-android-26.0.6.64.apk",
-    "code":  26000665,
-    "version":  "26.0.6.64",
-    "notes":  "Homer 手机端模型 + 模型目录同步"
+    "url":  "http://189.24.78.12/download/ocean-android-26.0.6.65.apk",
+    "code":  26000666,
+    "version":  "26.0.6.65",
+    "notes":  "修复 Homer 配置校验"
 }

@@ -107,7 +107,15 @@ data class AiProfile(
         return apiKey.substring(0, 6) + "…" + apiKey.takeLast(4)
     }
 
-    fun isValid(): Boolean = baseUrl.isNotBlank() && model.isNotBlank()
+    // 单模型接口（如 Homer 的 /phone/...）不需要 model 字段，
+    // 只要配了 customPath 也算有效
+    fun isValid(): Boolean = baseUrl.isNotBlank() &&
+            (model.isNotBlank() || customPath.isNotBlank())
+
+    /** 界面上显示的名字：没有 model 就用配置名 */
+    fun displayModel(): String = model.ifBlank {
+        if (customPath.isNotBlank()) name else ""
+    }
 }
 
 object AiProfileStore {

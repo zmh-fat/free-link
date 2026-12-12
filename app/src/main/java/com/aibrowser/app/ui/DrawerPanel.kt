@@ -79,7 +79,8 @@ class DrawerPanel(
         b.drawerProfile.text = if (profile == null || !profile.isValid()) {
             "未配置 AI 接口"
         } else {
-            "${profile.name} · ${profile.model}"
+            if (profile.model.isBlank()) profile.name
+            else "${profile.name} · ${profile.model}"
         }
 
         b.drawerSessions.removeAllViews()
