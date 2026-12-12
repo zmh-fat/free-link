@@ -410,7 +410,7 @@ class OpenAiClient(private val profile: AiProfile) {
             // 之前这里直接 continue，导致整段内容被丢掉、UI 空白。
             val choices = json.optJSONArray("choices")
             if (choices == null || choices.length() == 0) {
-                val topDelta = json.optString("delta", "")
+                val topDelta = com.aibrowser.app.ai.TextRepair.fix(json.optString("delta", ""))
                 if (topDelta.isNotEmpty()) {
                     content.append(topDelta)
                     onDelta?.let { cb -> withContext(Dispatchers.Main) { cb(topDelta) } }
@@ -428,7 +428,8 @@ class OpenAiClient(private val profile: AiProfile) {
 
             // 回调统一切回主线程：下游会直接刷新 RecyclerView，
             // 在 IO 线程碰 View 会抛 "Only the original thread that created a view hierarchy can touch its views"。
-            str(delta, "content")?.let {
+            str(delta, "content")?.let { raw ->
+                val it = com.aibrowser.app.ai.TextRepair.fix(raw)
                 content.append(it)
                 onDelta?.let { cb -> withContext(Dispatchers.Main) { cb(it) } }
             }
