@@ -1,6 +1,6 @@
 {
-    "url":  "http://189.24.78.12/download/ocean-android-26.0.6.72.apk",
-    "code":  26000673,
-    "version":  "26.0.6.72",
-    "notes":  "手机端上下文裁剪"
+    "url":  "http://189.24.78.12/download/ocean-android-26.0.6.73.apk",
+    "code":  26000674,
+    "version":  "26.0.6.73",
+    "notes":  "关 gzip + 手机端恢复流式"
 }

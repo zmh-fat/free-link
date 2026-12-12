@@ -210,6 +210,8 @@ class OpenAiClient(private val profile: AiProfile) {
             b.post((body ?: JSONObject()).toString().toRequestBody(JSON_MEDIA))
         }
         b.header("Accept", if (method == "GET") "application/json" else "text/event-stream, application/json")
+        // 关掉 gzip：压缩器要攒满一个块才吐，会把流式压成「等全部生成完」
+        b.header("Accept-Encoding", "identity")
         return b.build()
     }
 
@@ -341,7 +343,9 @@ class OpenAiClient(private val profile: AiProfile) {
     ): StreamResult = withContext(Dispatchers.IO) {
         // 手机端（/phone/）强制非流式：SSE 长连接在部分网络下会被中途掐断，
         // 表现就是「200 但一帧都没有」。整包 JSON 反而稳。
-        val wantStream = profile.stream && !profile.customPath.contains("/phone/")
+        // 手机端也走流式：首字节约 0.1 秒，不用干等 50 秒。
+        // 前提是三件事都做到：stream:true、Accept-Encoding: identity、超时 300 秒。
+        val wantStream = profile.stream
         val body = buildBody(messages, toolSchemas, wantStream, modelOverride, thinkingOverride)
         val request = newRequest(endpoint, body, "POST")
         com.aibrowser.app.diag.NetLog.log(
