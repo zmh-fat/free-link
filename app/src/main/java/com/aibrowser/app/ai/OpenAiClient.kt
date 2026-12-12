@@ -58,6 +58,53 @@ class OpenAiClient(private val profile: AiProfile) {
 
     // ------------------------------------------------------------------ 请求构造
 
+    /** 估算 token：中文约 1 字 = 1 token，英文约 4 字符 = 1 token */
+    private fun estimateTokens(s: String): Int {
+        var cjk = 0
+        for (c in s) if (c.code in 0x3000..0x9FFF) cjk++
+        val ascii = s.length - cjk
+        return cjk + (ascii + 3) / 4
+    }
+
+    /**
+     * 手机端上下文预算：总 1024，给输出留 300，输入最多 700。
+     * 从最后一条往前收，收满即停；系统提示单独压到 200 token 以内。
+     */
+    private fun trimForPhone(all: List<ApiMessage>): List<ApiMessage> {
+        val budget = 700
+        val sys = all.firstOrNull { it.role == "system" }
+        val rest = all.filter { it.role != "system" }
+
+        val out = ArrayList<ApiMessage>()
+        var used = 0
+        if (sys != null) {
+            val content = sys.content.orEmpty()
+            val clipped = if (estimateTokens(content) > 200) {
+                content.take(600) + "…"
+            } else content
+            out.add(ApiMessage(role = sys.role, content = clipped))
+            used += estimateTokens(clipped)
+        }
+
+        val picked = ArrayList<ApiMessage>()
+        for (m in rest.asReversed()) {
+            val content = m.content.orEmpty()
+            val cost = estimateTokens(content)
+            if (used + cost > budget && picked.isNotEmpty()) break
+            val clipped = if (cost > budget) content.takeLast(800) else content
+            picked.add(0, ApiMessage(role = m.role, content = clipped))
+            used += estimateTokens(clipped)
+        }
+        out.addAll(picked)
+
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "phone.trim",
+            "原始=" + all.size + " 条 → 发送=" + out.size +
+                    " 条，估算 " + used + " tokens（预算 700）"
+        )
+        return out
+    }
+
     private fun buildBody(
         messages: List<ApiMessage>,
         toolSchemas: JSONArray?,
@@ -69,8 +116,11 @@ class OpenAiClient(private val profile: AiProfile) {
         // 手机端 llama.cpp 后端只吃最小请求体：带 model/"" 会挂住，
         // 带 max_tokens / temperature 会被网关直接 502。这里单独走一条极简路径。
         if (profile.customPath.contains("/phone/")) {
+            // 手机端 llama.cpp 的上下文只有 1024 tokens，超出直接报
+            // "request exceeds the available context size"。
+            // 这里按预算裁剪：保留最近几轮，长消息截断，系统提示压到最短。
             val arr0 = JSONArray()
-            messages.forEach { arr0.put(it.toJson()) }
+            trimForPhone(messages).forEach { arr0.put(it.toJson()) }
             body.put("messages", arr0)
             body.put("stream", stream)
             return body
