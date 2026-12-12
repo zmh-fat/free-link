@@ -66,6 +66,15 @@ class OpenAiClient(private val profile: AiProfile) {
         thinkingOverride: Boolean? = null
     ): JSONObject {
         val body = JSONObject()
+        // 手机端 llama.cpp 后端只吃最小请求体：带 model/"" 会挂住，
+        // 带 max_tokens / temperature 会被网关直接 502。这里单独走一条极简路径。
+        if (profile.customPath.contains("/phone/")) {
+            val arr0 = JSONArray()
+            messages.forEach { arr0.put(it.toJson()) }
+            body.put("messages", arr0)
+            body.put("stream", stream)
+            return body
+        }
         // Homer 等单模型接口不需要 model 字段
         val modelName = modelOverride ?: profile.model
         if (modelName.isNotBlank()) body.put("model", modelName)
