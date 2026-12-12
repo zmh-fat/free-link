@@ -288,7 +288,12 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         profiles.forEach { p ->
             val n = p.modelChoices().size
             val mark = if (p.id == activeId) "　✓" else ""
-            sheet.addView(sheetRow(p.name + "（" + n + " 个模型）" + mark) {
+            val countText = when {
+                n > 1 -> "（" + n + " 个模型）"
+                p.customPath.isNotBlank() -> "（单模型接口）"
+                else -> ""
+            }
+            sheet.addView(sheetRow(p.name + countText + mark) {
                 hideCurrentSheet()
                 showModelSheet(p)
             })

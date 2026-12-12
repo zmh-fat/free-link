@@ -289,7 +289,9 @@ class OpenAiClient(private val profile: AiProfile) {
         modelOverride: String?,
         thinkingOverride: Boolean? = null
     ): StreamResult = withContext(Dispatchers.IO) {
-        val wantStream = profile.stream
+        // 手机端（/phone/）强制非流式：SSE 长连接在部分网络下会被中途掐断，
+        // 表现就是「200 但一帧都没有」。整包 JSON 反而稳。
+        val wantStream = profile.stream && !profile.customPath.contains("/phone/")
         val body = buildBody(messages, toolSchemas, wantStream, modelOverride, thinkingOverride)
         val request = newRequest(endpoint, body, "POST")
         com.aibrowser.app.diag.NetLog.log(
