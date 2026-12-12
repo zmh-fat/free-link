@@ -14,8 +14,8 @@ android {
         applicationId = "com.aibrowser.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 26000666
-        versionName = "26.0.6.65"
+        versionCode = 26000667
+        versionName = "26.0.6.66"
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += listOf("zh", "en")
     }

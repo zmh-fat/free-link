@@ -327,18 +327,46 @@ object ChatController {
             return
         }
 
-        val profile = AiProfileStore.active()
-        if (profile == null) {
+        var activeProf = AiProfileStore.active()
+        if (activeProf == null) {
             addItem(ChatItem.Note(nextKey(), "还没有配置 AI 接口。请到「设置 → AI 接口配置」添加一个。", true))
             return
         }
         com.aibrowser.app.diag.NetLog.log(
             com.aibrowser.app.App.ctx, "send.profile",
-            "name=" + profile.name + " model=" + profile.model +
-                    " base=" + profile.baseUrl + " isLolita=" + profile.isLolita
+            "name=" + activeProf.name + " model=" + activeProf.model +
+                    " base=" + activeProf.baseUrl + " path=" + activeProf.customPath
         )
+        // 自愈：手机端单模型接口（Homer）不需要 model，早期配置可能缺 customPath
+        if (!activeProf.isValid() && activeProf.model.isBlank() && activeProf.customPath.isBlank()) {
+            val candidate = activeProf
+            runCatching {
+                val fixed = candidate.copy(
+                    baseUrl = candidate.baseUrl.ifBlank { "http://189.24.78.12" },
+                    customPath = if (candidate.name.contains("Homer", true)) {
+                        "/phone/v1/chat/completions"
+                    } else ""
+                )
+                if (fixed.customPath.isNotBlank()) {
+                    AiProfileStore.upsert(fixed)
+                    activeProf = AiProfileStore.get(fixed.id) ?: fixed
+                }
+            }
+        }
+        val profile = activeProf ?: return
         if (!profile.isValid()) {
-            addItem(ChatItem.Note(nextKey(), "当前的 AI 接口配置不完整（缺少地址或模型名），请先去补全。", true))
+            addItem(
+                ChatItem.Note(
+                    nextKey(),
+                    "接口配置不完整：\n" +
+                            "名称：" + profile.name + "\n" +
+                            "地址：" + profile.baseUrl.ifBlank { "（空）" } + "\n" +
+                            "模型：" + profile.model.ifBlank { "（空）" } + "\n" +
+                            "路径：" + profile.customPath.ifBlank { "（空，会按 /v1 拼）" } + "\n" +
+                            "模型名与自定义路径至少要有一个。",
+                    true
+                )
+            )
             return
         }
 
