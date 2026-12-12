@@ -305,7 +305,11 @@ class OpenAiClient(private val profile: AiProfile) {
             call.execute().use { resp ->
                 com.aibrowser.app.diag.NetLog.log(
                     com.aibrowser.app.App.ctx, "http.resp",
-                    "code=" + resp.code + " ctype=" + resp.header("Content-Type")
+                    "code=" + resp.code + " ctype=" + resp.header("Content-Type") +
+                            " len=" + resp.header("Content-Length") +
+                            " te=" + resp.header("Transfer-Encoding") +
+                            " ce=" + resp.header("Content-Encoding") +
+                            " conn=" + resp.header("Connection")
                 )
                 if (!resp.isSuccessful) {
                     if (resp.code == 401) throw AiException("需要先登录 Ocean 账号（设置 → Ocean 账号）")
@@ -365,8 +369,23 @@ class OpenAiClient(private val profile: AiProfile) {
         val toolAcc = LinkedHashMap<Int, ApiToolCall>()
         var sawAnything = false
 
+        var rawSeen = 0
         while (true) {
-            val line = source.readUtf8Line() ?: break
+            val line = source.readUtf8Line()
+            if (line == null) {
+                com.aibrowser.app.diag.NetLog.log(
+                    com.aibrowser.app.App.ctx, "sse.eof",
+                    "行数=" + rawSeen + " 已收字数=" + content.length
+                )
+                break
+            }
+            if (rawSeen < 2) {
+                com.aibrowser.app.diag.NetLog.log(
+                    com.aibrowser.app.App.ctx, "sse.raw",
+                    "[" + rawSeen + "] " + line.take(160)
+                )
+            }
+            rawSeen++
             if (line.isEmpty()) continue
             if (line.startsWith(":")) continue
             if (!line.startsWith("data:")) continue
@@ -387,8 +406,20 @@ class OpenAiClient(private val profile: AiProfile) {
                 result.completionTokens = u.optInt("completion_tokens", result.completionTokens)
             }
 
-            val choices = json.optJSONArray("choices") ?: continue
-            if (choices.length() == 0) continue
+            // Ocean 服务端的流式帧是 {"delta": "..."}（没有 choices）。
+            // 之前这里直接 continue，导致整段内容被丢掉、UI 空白。
+            val choices = json.optJSONArray("choices")
+            if (choices == null || choices.length() == 0) {
+                val topDelta = json.optString("delta", "")
+                if (topDelta.isNotEmpty()) {
+                    content.append(topDelta)
+                    onDelta?.let { cb -> withContext(Dispatchers.Main) { cb(topDelta) } }
+                }
+                json.optString("detail", "").takeIf { it.isNotEmpty() }?.let { d ->
+                    throw AiException("服务端：" + d)
+                }
+                continue
+            }
             val choice = choices.optJSONObject(0) ?: continue
 
             str(choice, "finish_reason")?.let { result.finishReason = it }
