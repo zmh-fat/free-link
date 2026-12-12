@@ -1067,9 +1067,10 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         // 其它接口按自己的 supportsTools 标记决定
         val activeNow = AiProfileStore.active()
         // Ocean 服务端不支持 function calling：塞工具会导致它回 200 但内容为空
-        val oceanAny = activeNow != null &&
-                com.aibrowser.app.data.OceanPresets.isOcean(activeNow.name)
-        if (oceanAny || activeNow?.supportsTools == false) {
+        // Ocean 云端已支持 function calling（2026-12-12 起），只有洛丽塔仍不挂工具
+        val lolitaOnly = activeNow != null &&
+                com.aibrowser.app.data.OceanPresets.isLolitaModel(activeNow.model)
+        if (lolitaOnly || activeNow?.supportsTools == false) {
             val pure = Tools(emptyList())
             cachedTools = pure
             return pure

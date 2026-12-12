@@ -85,7 +85,7 @@ object OceanPresets {
             h.model = ""
             h.apiKey = ""
             h.stream = true
-            h.supportsTools = false
+            h.supportsTools = false   // 手机端 llama.cpp 不认 tools，一挂就空
             h.omitTemperature = true
             h.maxTokens = 200
             h.timeoutSec = 300          // 4 字/秒，200 字要 50 秒
@@ -107,7 +107,7 @@ object OceanPresets {
             profile.model = MODEL_LOLITA
         }
         // Ocean 两个模型都不支持 function calling，一律不挂工具
-        profile.supportsTools = false
+        profile.supportsTools = true    // 网关已支持 function calling
         profile.supportsVision = false
         // Cadence 会忽略 stream:true 直接返回整包 JSON，
         // 所以 Ocean 接口一律用非流式；洛丽塔有自己的 SSE 客户端，不受影响
@@ -133,8 +133,9 @@ object OceanPresets {
     fun applyModel(profile: AiProfile, model: String): AiProfile = profile.copy(
         model = model,
         personaId = if (isCadenceModel(model)) "cadence" else "hua",
-        stream = false,
-        supportsTools = false,
+        stream = true,
+        // 云端两个模型现在都支持 function calling；洛丽塔只聊天，不给工具
+        supportsTools = isCadenceModel(model) && !isLolitaModel(model),
         isLolita = isLolitaModel(model),
         systemPrompt = if (isCadenceModel(model)) PERSONA_CADENCE else ""
     )

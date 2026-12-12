@@ -266,7 +266,7 @@ class OpenAiClient(private val profile: AiProfile) {
         var last: AiException? = null
         for (attempt in 0 until 3) {
             try {
-                return perform(
+                return performWithToolFallback(
                     endpoint, messages, toolSchemas, onDelta, onReasoning,
                     modelOverride, thinkingOverride
                 )
@@ -330,6 +330,33 @@ class OpenAiClient(private val profile: AiProfile) {
             com.aibrowser.app.App.ctx, "openai",
             "-> " + code + " ctype=" + ctype + " len=" + len + " model=" + model
         )
+    }
+
+    /**
+     * 兜底：Ocean 网关曾经「收下 tools 却返回 200 空内容」。
+     * 所以带工具发出后如果一个字都没有，自动去掉 tools 再问一次，
+     * 保证「开了工具调用」不会把对话搞挂。
+     */
+    private suspend fun performWithToolFallback(
+        endpoint: String,
+        messages: List<ApiMessage>,
+        toolSchemas: JSONArray?,
+        onDelta: ((String) -> Unit)?,
+        onReasoning: ((String) -> Unit)?,
+        modelOverride: String?,
+        thinkingOverride: Boolean? = null
+    ): StreamResult {
+        val first = perform(endpoint, messages, toolSchemas, onDelta, onReasoning,
+            modelOverride, thinkingOverride)
+        if (first.content.isNotBlank() || toolSchemas == null || toolSchemas.length() == 0) {
+            return first
+        }
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "tools.retry",
+            "带 " + toolSchemas.length() + " 个工具时返回空内容，去掉工具重试"
+        )
+        return perform(endpoint, messages, null, onDelta, onReasoning,
+            modelOverride, thinkingOverride)
     }
 
     private suspend fun perform(
