@@ -41,6 +41,35 @@ object UpdateChecker {
         val force: Boolean
     )
 
+    /**
+     * 排序用的版本标识。
+     *
+     * 显示名（1.1.1）和排序名（26000660）分开：
+     * 如果直接比字符串，1.1.1 会小于 26.0.6.59，永远提示不了更新。
+     * 所以清单里带了 build 号就优先用它，没有才退回按点比较。
+     */
+    private fun newer(ctx: android.content.Context, o: JSONObject): Boolean {
+        val remoteBuild = o.optLong("build", 0L)
+        val minBuild = o.optLong("min_build", 0L)
+        val localBuild = com.aibrowser.app.BuildConfig.VERSION_CODE.toLong()
+        return if (remoteBuild > 0) {
+            remoteBuild > localBuild
+        } else {
+            compare(o.optString("latest"), com.aibrowser.app.BuildConfig.VERSION_NAME) > 0
+        }
+    }
+
+    private fun mustUpdate(ctx: android.content.Context, o: JSONObject): Boolean {
+        if (o.optBoolean("force", false)) return true
+        val minBuild = o.optLong("min_build", 0L)
+        val localBuild = com.aibrowser.app.BuildConfig.VERSION_CODE.toLong()
+        if (minBuild > 0) return minBuild > localBuild
+        return compare(
+            o.optString("min_supported"),
+            com.aibrowser.app.BuildConfig.VERSION_NAME
+        ) > 0
+    }
+
     fun shouldAutoCheck(ctx: Context): Boolean {
         val last = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
             .getLong(KEY_LAST_CHECK, 0L)
@@ -70,18 +99,14 @@ object UpdateChecker {
         val url = o.optString("url").trim()
         if (url.isBlank()) return null
 
-        val needUpdate = compare(latest, currentVersion) > 0
-        if (!needUpdate) return null
-
-        val mustUpdate = o.optBoolean("force", false) ||
-                compare(minSupported, currentVersion) > 0
+        if (!newer(ctx, o)) return null
 
         return Info(
             latest = latest,
             minSupported = minSupported,
             url = url,
             notes = o.optString("notes"),
-            force = mustUpdate
+            force = mustUpdate(ctx, o)
         )
     }
 

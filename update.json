@@ -1,6 +1,6 @@
 {
-    "url":  "http://189.24.78.12/ocean-app-26.0.6.59.apk",
-    "code":  26000659,
-    "version":  "26.0.6.59",
-    "notes":  "代码查看器复制按钮改圆角"
+    "url":  "http://189.24.78.12/download/ocean-android-1.1.1.apk",
+    "code":  26000660,
+    "version":  "1.1.1",
+    "notes":  "版本号切换为 1.1.x；自动更新按 build 号排序"
 }
