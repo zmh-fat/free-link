@@ -99,7 +99,7 @@
             android:layout_marginTop="10dp"
             android:gravity="center"
             android:lineSpacingExtra="4dp"
-            android:text="在电脑上运行 Free net 工作台，打开「允许局域网访问」，\n然后把界面上显示的地址填进来。"
+            android:text="@string/desktop_hint"
             android:textColor="@color/on_surface_variant"
             android:textSize="13sp" />
 

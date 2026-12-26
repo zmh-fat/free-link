@@ -1,5 +1,7 @@
 package com.aibrowser.app.ui
 
+import com.aibrowser.app.Brand
+
 import android.os.Bundle
 import android.text.InputType
 import android.view.View
@@ -290,9 +292,9 @@ class AutomationActivity : BaseActivity() {
                 Thread {
                     val ok = runCatching {
                         val body = if (c.type == "feishu")
-                            """{"msg_type":"text","content":{"text":"Free net 测试消息"}}"""
+                            """{"msg_type":"text","content":{"text":Brand.SHORT + " 测试消息"}}"""
                         else
-                            """{"msgtype":"text","text":{"content":"Free net 测试消息"}}"""
+                            """{"msgtype":"text","text":{"content":Brand.SHORT + " 测试消息"}}"""
                         val conn = (java.net.URL(c.webhook).openConnection() as java.net.HttpURLConnection).apply {
                             requestMethod = "POST"
                             doOutput = true

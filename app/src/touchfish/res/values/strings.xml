@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">touchfish AI</string>
+    <string name="accessibility_service_label">touchfish AI 手机操控</string>
+    <string name="accessibility_service_description">开启后，touchfish AI 的 AI 助手才可以「看见」当前屏幕并模拟点击、滑动、输入文字，从而替你操作手机上的其它应用。\n\n每一次会改变手机状态的操作都会先弹窗征得你的同意，你也可以随时在设置中关闭本服务。本服务不会主动上传任何屏幕内容，只有在你在对话中要求 AI 操作手机时，屏幕结构才会作为上下文发送给你自己配置的 AI 接口。</string>
+    <string name="brand_tagline">touchfish AI · 本地优先</string>
+    <string name="desktop_hint">在电脑上运行 touchfish AI 工作台，打开「允许局域网访问」，\n然后把界面上显示的地址填进来。</string>
+</resources>

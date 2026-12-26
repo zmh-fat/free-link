@@ -1,5 +1,7 @@
 package com.aibrowser.app.ai
 
+import com.aibrowser.app.Brand
+
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -55,7 +57,7 @@ object ChatIO {
 
     fun exportMarkdown(): String {
         val sb = StringBuilder()
-        sb.append("# Free net 聊天记录导出\n\n")
+        sb.append("# ${Brand.SHORT} 聊天记录导出\n\n")
         ChatStore.all().forEach { s ->
             sb.append("## ").append(s.title).append("\n\n")
             s.messages.forEach { m ->

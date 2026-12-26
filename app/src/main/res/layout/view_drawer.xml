@@ -170,7 +170,7 @@
         android:paddingTop="6dp"
         android:paddingEnd="20dp"
         android:paddingBottom="14dp"
-        android:text="Free net悦联 · 本地优先"
+        android:text="@string/brand_tagline"
         android:textColor="@color/on_surface_variant"
         android:textSize="11sp" />
 </LinearLayout>

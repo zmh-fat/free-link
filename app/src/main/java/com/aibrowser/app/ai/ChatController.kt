@@ -1,6 +1,5 @@
 package com.aibrowser.app.ai
 
-import com.aibrowser.app.data.CreditsStore
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -785,13 +784,10 @@ object ChatController {
             dropThinking()
             if (fullText.isNotBlank()) lastAnswer = fullText
             if (fullText.isNotBlank()) lastTurnAnswerChars = fullText.length
-            // 内置 Candy AI 按次扣 Credits（本地台账）
-            val activeProfile = AiProfileStore.active()
-            val isCandy = activeProfile?.name?.startsWith("Candy AI") == true
-            if (isCandy) runCatching { CreditsStore.spend(com.aibrowser.app.App.ctx, 1) }
             val elapsed = if (turnStartAt > 0)
                 android.os.SystemClock.elapsedRealtime() - turnStartAt else 0L
-            val meta = buildMeta(activeProfile?.name, fullText.length, isCandy, elapsed)
+            val activeProfile = AiProfileStore.active()
+            val meta = buildMeta(activeProfile?.name, fullText.length, false, elapsed)
             val key = assistantKey
             if (key != null) {
                 val i = currentIndexOf(key)

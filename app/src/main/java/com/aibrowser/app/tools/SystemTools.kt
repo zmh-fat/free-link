@@ -1,5 +1,7 @@
 package com.aibrowser.app.tools
 
+import com.aibrowser.app.Brand
+
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -426,7 +428,7 @@ class SystemTools(private val host: ToolHost) {
 
     private fun openUrl() = AiTool(
         name = "system_open_url",
-        description = "把网址交给系统里其它应用打开（例如 Chrome）。如果只是想在 Free net悦联 里打开，" +
+        description = "把网址交给系统里其它应用打开（例如 Chrome）。如果只是想在 ${Brand.NAME} 里打开，" +
                 "应该用 browser_open_url。",
         parameters = P.obj(
             mapOf("url" to P.str("完整网址")),

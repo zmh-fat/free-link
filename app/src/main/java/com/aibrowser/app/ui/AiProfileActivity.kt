@@ -43,8 +43,7 @@ class AiProfileActivity : BaseActivity() {
             holder.name.text = p.name
             holder.base.text = p.baseUrl.ifBlank { "（未填写地址）" }
             holder.model.text =
-            if (p.name.startsWith("Candy AI")) "内置额度　·　Key：${p.maskedKey()}"
-            else "模型：${p.model.ifBlank { "未填写" }}　·　Key：${p.maskedKey()}"
+            "模型：${p.model.ifBlank { "未填写" }}　·　Key：${p.maskedKey()}"
             holder.active.visibility = if (Settings.activeProfileId == p.id) View.VISIBLE else View.GONE
 
             holder.itemView.setOnClickListener {
@@ -92,8 +91,7 @@ class AiProfileActivity : BaseActivity() {
 
     private fun refresh() {
         list.clear()
-        list.addAll(AiProfileStore.all().filterNot { it.name.startsWith("Candy AI") })
-            // Candy AI 是内置服务，参数不可改，所以不出现在这里
+        list.addAll(AiProfileStore.all())
         adapter.notifyDataSetChanged()
         val empty = list.isEmpty()
         binding.txtEmpty.visibility = if (empty) View.VISIBLE else View.GONE

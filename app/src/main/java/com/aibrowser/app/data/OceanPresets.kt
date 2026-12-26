@@ -74,7 +74,8 @@ object OceanPresets {
         stale.forEach { p -> runCatching { AiProfileStore.delete(p.id) } }
 
         // 2) 删掉 Candy 的两份预设
-        CandyPresets.purge()
+        AiProfileStore.all().filter { it.name.startsWith("Candy AI") }
+            .forEach { p -> runCatching { AiProfileStore.delete(p.id) } }
 
         // 2.5) 手机端 Homer：独立接口，路径 /phone/v1/chat/completions，不需要 model 字段
         runCatching {

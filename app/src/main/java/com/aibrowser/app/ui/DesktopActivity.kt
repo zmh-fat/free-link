@@ -1,5 +1,7 @@
 package com.aibrowser.app.ui
 
+import com.aibrowser.app.Brand
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Bundle
@@ -106,7 +108,7 @@ class DesktopActivity : BaseActivity() {
         }
         MaterialAlertDialogBuilder(this)
             .setTitle("电脑工作台地址")
-            .setMessage("在电脑上启动 Free net 工作台，设置里打开「允许局域网访问」，把那里的地址填进来。")
+            .setMessage("在电脑上启动 ${Brand.SHORT} 工作台，设置里打开「允许局域网访问」，把那里的地址填进来。")
             .setView(box)
             .setPositiveButton("连接") { _, _ ->
                 var u = input.text?.toString().orEmpty().trim()

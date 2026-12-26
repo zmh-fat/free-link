@@ -1,5 +1,7 @@
 package com.aibrowser.app.tools
 
+import com.aibrowser.app.Brand
+
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
@@ -34,7 +36,7 @@ class DeviceTools(private val host: ToolHost) {
 
     private fun noService(): String =
         "错误：无障碍服务没有开启，读不到也操作不了屏幕。" +
-                "请先请用户打开「Free net悦联 → 设置 → 手机操控权限」开启服务，然后再试。"
+                "请先请用户打开「${Brand.NAME} → 设置 → 手机操控权限」开启服务，然后再试。"
 
     private fun err(msg: String) = "错误：$msg"
 
@@ -188,7 +190,7 @@ class DeviceTools(private val host: ToolHost) {
             val text = Args.str(args, "text") ?: return@AiTool err("缺少 text 参数")
             val cm = host.activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
                     as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("Free net悦联", text))
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(Brand.NAME, text))
             "已写入剪贴板"
         }
     )

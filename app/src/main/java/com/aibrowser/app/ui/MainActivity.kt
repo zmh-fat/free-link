@@ -1,5 +1,7 @@
 package com.aibrowser.app.ui
 
+import com.aibrowser.app.Brand
+
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -30,10 +32,8 @@ import com.aibrowser.app.ai.TaskState
 import com.aibrowser.app.ai.ToolConfirmer
 import com.aibrowser.app.ai.Tools
 import com.aibrowser.app.ai.ChatStore
-import com.aibrowser.app.data.CandyPresets
 import com.aibrowser.app.data.ChatMode
 import com.aibrowser.app.data.CollabStore
-import com.aibrowser.app.data.CreditsStore
 import com.aibrowser.app.data.Settings
 import com.aibrowser.app.databinding.ActivityMainBinding
 import com.aibrowser.app.overlay.CapsuleOverlayService
@@ -620,9 +620,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     /** 列表里怎么显示配置：内置 Candy AI 不暴露底层模型名。 */
     private fun profileLabel(p: AiProfile): String =
-        if (p.name.startsWith("Candy AI")) {
-            p.name + "　" + CreditsStore.summary(this)
-        } else p.name + "　" + p.model
+        p.name + " " + p.model
 
     /** 悬浮胶囊只在「无障碍」模式挂出来；其它模式一律用应用内胶囊。 */
     private fun syncCapsuleOverlay() {
@@ -1258,7 +1256,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             .setTitle("开启手机操控权限")
             .setMessage(
                 "AI 要通过系统的「无障碍服务」才能读取屏幕并模拟点击、滑动、输入。\n\n" +
-                        "开启步骤：\n1. 点击下面的「去开启」\n2. 在系统列表里找到「Free net悦联 手机操控」\n3. 打开开关并确认\n\n" +
+                        "开启步骤：\n1. 点击下面的「去开启」\n2. 在系统列表里找到「${Brand.SERVICE}」\n3. 打开开关并确认\n\n" +
                         "顺带建议把「悬浮任务胶囊」也打开：这样 AI 在微信等其它应用里操作时，" +
                         "你能在屏幕顶部实时看到它在做什么，并随时喊停。\n\n" +
                         "每次会改变手机状态的操作，AI 仍然会先弹窗征求你的同意。"
@@ -1323,30 +1321,18 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     private fun showWelcome() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("欢迎使用 Free net悦联")
+            .setTitle("欢迎使用 " + com.aibrowser.app.Brand.NAME)
             .setMessage(
                 "先选一个开始方式，之后随时能在「设置 → AI 接口配置」里改。\n\n" +
-                        "· AI 新手：直接用内置的 Candy AI，开箱就能聊\n" +
-                        "· AI 老手：填你自己的接口地址和 Key"
+                        "· 还没配：去填接口地址和 Key\n" +
+                        "· 已经配好：直接开聊"
             )
-            .setPositiveButton("AI 新手 · 用 Candy AI") { _, _ -> useCandyAi() }
-            .setNeutralButton("AI 老手 · 自己配") { _, _ ->
+            .setPositiveButton("去配置接口") { _, _ ->
                 startActivity(Intent(this, AiProfileActivity::class.java))
             }
             .setNegativeButton("以后再说", null)
             .setCancelable(true)
             .show()
-    }
-
-    /** 内置 Candy AI（Flash / GenX）由 CandyPresets 统一维护。 */
-    private fun ensureCandyProfile() = CandyPresets.ensure()
-
-    /** 新手引导：直接用 Candy AI Flash。 */
-    private fun useCandyAi() {
-        if (CandyPresets.useFlash() == null) return
-        cachedTools = null
-        startPage.refresh()
-        toast("已启用 Candy AI，直接说句话试试")
     }
 
     // ------------------------------------------------------------------ 小工具

@@ -14,8 +14,8 @@ android {
         applicationId = "com.aibrowser.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 26000675
-        versionName = "26.0.6.74"
+        versionCode = 26000676
+        versionName = "26.0.6.75"
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += listOf("zh", "en")
     }
@@ -26,6 +26,20 @@ android {
             storePassword = "aibrowser"
             keyAlias = "aibrowser"
             keyPassword = "aibrowser"
+        }
+    }
+
+    flavorDimensions += "edition"
+    productFlavors {
+        create("standard") {
+            dimension = "edition"
+            applicationId = "com.aibrowser.app"
+            buildConfigField("String", "EDITION", "\"standard\"")
+        }
+        create("touchfish") {
+            dimension = "edition"
+            applicationId = "com.touchfish.ai"
+            buildConfigField("String", "EDITION", "\"touchfish\"")
         }
     }
 

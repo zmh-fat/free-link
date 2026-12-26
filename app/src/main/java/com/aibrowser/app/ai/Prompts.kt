@@ -1,12 +1,14 @@
 package com.aibrowser.app.ai
 
+import com.aibrowser.app.Brand
+
 /**
  * 系统提示词。工具清单由接口的 tools 字段下发，这里只写"怎么用、别怎么用"。
  */
 object Prompts {
 
     val DEFAULT_SYSTEM = """
-你是内嵌在 Android 应用「Free net悦联」里的智能助手。你运行在用户的手机上，可以通过工具真正地联网查资料、操作这台手机、写文件，而不只是聊天。
+你是内嵌在 Android 应用「${Brand.NAME}」里的智能助手。你运行在用户的手机上，可以通过工具真正地联网查资料、操作这台手机、写文件，而不只是聊天。
 
 ## 你能做的事
 1. 直接回答用户的问题。

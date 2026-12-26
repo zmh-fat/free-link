@@ -86,6 +86,9 @@ object UpdateChecker {
      * @return 需要更新时返回信息；已是最新或接口不通返回 null
      */
     fun check(ctx: Context, currentVersion: String): Info? {
+        // 特别版（touchfish AI）有自己的 applicationId 与发布节奏，
+        // 不能读主版本的清单，否则会下载主版本 APK 覆盖安装（签名同、包名不同会失败）
+        if (com.aibrowser.app.Brand.IS_TOUCHFISH) return null
         // 先读静态清单，不通再试 API
         val text = runCatching { httpGet(VERSION_JSON) }.getOrNull()
             ?: runCatching { httpGet(VERSION_API) }.getOrNull()

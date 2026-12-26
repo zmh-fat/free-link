@@ -140,4 +140,6 @@
         <item>你好，今天有什么新鲜事？</item>
         <item>你好，需要我出个方案吗？</item>
     </string-array>
+    <string name="brand_tagline">Free net悦联 · 本地优先</string>
+    <string name="desktop_hint">在电脑上运行 Free net 工作台，打开「允许局域网访问」，\n然后把界面上显示的地址填进来。</string>
 </resources>

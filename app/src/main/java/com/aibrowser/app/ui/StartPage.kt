@@ -182,7 +182,6 @@ class StartPage(
     /** 标签位置窄，长名字截一下。 */
     private fun shortName(name: String): String {
         val n = name.trim()
-        if (n.startsWith("Candy AI")) return "Candy AI"
         return if (n.length <= 10) n else n.take(9) + "…"
     }
 
@@ -379,14 +378,7 @@ class StartPage(
         sb.append("推理强度：").append(com.aibrowser.app.data.ReasoningPref.label(level)).append("\n\n")
         sb.append("本次会话：").append(items.size).append(" 条消息\n")
         sb.append("上下文约：").append(chars).append(" 字 ≈ ").append(tokens).append(" tokens\n")
-        if (com.aibrowser.app.data.CandyPresets.isCandy(ap?.name)) {
-            sb.append("\n剩余 Credits：")
-                .append(com.aibrowser.app.data.CreditsStore.balance(host)).append("\n")
-            sb.append("已用 Credits：")
-                .append(com.aibrowser.app.data.CreditsStore.used(host)).append("\n")
-        } else {
-            sb.append("\n自定义接口：实际用量以服务商账单为准\n")
-        }
+        sb.append("\n自定义接口：实际用量以服务商账单为准\n")
         com.google.android.material.dialog.MaterialAlertDialogBuilder(host)
             .setTitle("用量与余额")
             .setMessage(sb.toString())
