@@ -1,0 +1,15 @@
+两个版本 · 26.0.6.78
+====================
+
+【主版】Free net悦联
+  包名：com.aibrowser.app
+  SHA256：ab493f71d7b2a6f4555270b98c83518430a0c53d381230d4d1e477e8300b3a2f
+
+【特别版】touchfish AI
+  包名：com.touchfish.ai
+  SHA256：8fe90eb5e1c567d54ec3a0b1410ad21df0339d5bb96ab62e5618c890922b115c
+
+本版改动
+  · 修复自动更新：启动时真的检查（之前只定义没调用）
+  · 主版读 version.json，特别版读 touchfish.json（都走 189.24.78.12）
+  · 网络请求放到 IO 线程，不卡启动

@@ -25,6 +25,9 @@ object UpdateChecker {
     /** 静态清单：nginx 直接返回，不依赖 api.py 的路由（训练师改代码也不会受影响） */
     private const val VERSION_JSON = "http://189.24.78.12/version.json"
 
+    /** 特别版自己的清单 */
+    private const val VERSION_JSON_TF = "http://189.24.78.12/touchfish.json"
+
     /** 备用：万一以后 /api/app/version 又有了，也认 */
     private const val VERSION_API = "http://189.24.78.12/api/app/version"
 
@@ -86,12 +89,11 @@ object UpdateChecker {
      * @return 需要更新时返回信息；已是最新或接口不通返回 null
      */
     fun check(ctx: Context, currentVersion: String): Info? {
-        // 特别版（touchfish AI）有自己的 applicationId 与发布节奏，
-        // 不能读主版本的清单，否则会下载主版本 APK 覆盖安装（签名同、包名不同会失败）
-        if (com.aibrowser.app.Brand.IS_TOUCHFISH) return null
-        // 先读静态清单，不通再试 API
-        val text = runCatching { httpGet(VERSION_JSON) }.getOrNull()
-            ?: runCatching { httpGet(VERSION_API) }.getOrNull()
+        // 特别版走自己的清单，主版走主版清单 —— 都走自己的服务器
+        val mainManifest = if (com.aibrowser.app.Brand.IS_TOUCHFISH) VERSION_JSON_TF else VERSION_JSON
+        val text = runCatching { httpGet(mainManifest) }.getOrNull()
+            ?: (if (com.aibrowser.app.Brand.IS_TOUCHFISH) null
+                else runCatching { httpGet(VERSION_API) }.getOrNull())
             ?: return null
         val o = runCatching { JSONObject(text) }.getOrNull() ?: return null
         markChecked(ctx)

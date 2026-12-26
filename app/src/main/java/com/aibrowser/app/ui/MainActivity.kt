@@ -156,6 +156,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         setupBottomNav()
         showLastCrash()
         startPage.refresh()
+        // 启动即检查更新（走自家服务器，6 小时内只查一次）
+        runCatching { checkUpdateOnLaunch() }
 
         if (!Settings.firstRunDone) {
             Settings.firstRunDone = true
@@ -427,9 +429,13 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     fun checkUpdateOnLaunch() {
         if (!com.aibrowser.app.update.UpdateChecker.shouldAutoCheck(this)) return
         lifecycleScope.launch {
-            val info = runCatching {
-                com.aibrowser.app.update.UpdateChecker.check(this@MainActivity, BuildConfig.VERSION_NAME)
-            }.getOrNull() ?: return@launch
+                val info = withContext(Dispatchers.IO) {
+                    runCatching {
+                        com.aibrowser.app.update.UpdateChecker.check(
+                            this@MainActivity, BuildConfig.VERSION_NAME
+                        )
+                    }.getOrNull()
+                } ?: return@launch
             showUpdateDialog(info)
         }
     }
@@ -529,9 +535,13 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     fun checkUpdateManually() {
         toast("正在检查更新…")
         lifecycleScope.launch {
-            val info = runCatching {
-                com.aibrowser.app.update.UpdateChecker.check(this@MainActivity, BuildConfig.VERSION_NAME)
-            }.getOrNull()
+                val info = withContext(Dispatchers.IO) {
+                    runCatching {
+                        com.aibrowser.app.update.UpdateChecker.check(
+                            this@MainActivity, BuildConfig.VERSION_NAME
+                        )
+                    }.getOrNull()
+                }
             if (info == null) toast("已是最新版本（" + BuildConfig.VERSION_NAME + "）")
             else showUpdateDialog(info)
         }
