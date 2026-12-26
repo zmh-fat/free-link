@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="glass_fill">#B8FFFFFF</color>
+    <color name="glass_fill_soft">#80FFFFFF</color>
+    <color name="glass_stroke">#80FFFFFF</color>
+    <color name="glass_input">#99FFFFFF</color>
+    <color name="glass_btn">#E63D5AFE</color>
+    <color name="auth_bg_top">#FFEDF0FF</color>
+    <color name="auth_bg_bottom">#FFF7F8FC</color>
+    <color name="auth_glow_a">#663D5AFE</color>
+    <color name="auth_glow_b">#4D00BFA5</color>
+    <color name="glass_on">#FF1A1C1E</color>
+    <color name="glass_dim">#FF5A5E66</color>
+</resources>

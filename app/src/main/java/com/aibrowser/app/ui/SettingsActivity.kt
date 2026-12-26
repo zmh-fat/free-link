@@ -58,6 +58,16 @@ class SettingsActivity : BaseActivity() {
 
         // ---------------- Ocean 账号 ----------------
         section("Ocean 账号", R.drawable.ic_set_wave)
+        val tfOn = com.aibrowser.app.data.TouchFishAuth.loggedIn(this)
+        addRow(
+            title = "账号与登录",
+            summary = if (tfOn) "TouchFish 账号：" + com.aibrowser.app.data.TouchFishAuth.displayName(this) +
+                    "（GitHub / Google 均可）"
+            else "一个账号登录所有 TouchFish AI 服务，支持 GitHub / Google",
+            value = if (tfOn) "已登录" else "去登录",
+            icon = R.drawable.ic_set_wave,
+            onClick = { startActivity(android.content.Intent(this, AuthActivity::class.java)) }
+        )
         val logged = com.aibrowser.app.data.OceanAccount.loggedIn(this)
         val contact = com.aibrowser.app.data.OceanAccount.contact(this)
         addRow(
