@@ -1,0 +1,19 @@
+两个版本 · 26.0.6.76
+====================
+
+【主版】Free net悦联
+  文件：主版 Free net悦联 26.0.6.76.apk
+  包名：com.aibrowser.app
+  图标：原主版图标
+  SHA256：4f12b0e54d224afd6348393b733f5a74e9fd94ebb4cf5f0624a31d59b2964cdf
+
+【特别版】touchfish AI
+  文件：特别版 touchfish AI 26.0.6.76.apk
+  包名：com.touchfish.ai
+  图标：彩色小鱼 + touchfish AI 字样（黑底）
+  SHA256：d542833cd38402baff777f3867f0cd982abd33c00b05bd0948234235ef7eebe1
+
+说明
+  两个版本代码相同，可以同时装在同一台手机上，互不干扰、各自独立更新。
+  本版改动：删除内置官方模型（Candy AI）；设置页图标改为自绘矢量图；
+  特别版换新图标。

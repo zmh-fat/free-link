@@ -57,12 +57,12 @@ class SettingsActivity : BaseActivity() {
         group = null
 
         // ---------------- Ocean 账号 ----------------
-        section("Ocean 账号", "🌊")
+        section("Ocean 账号", R.drawable.ic_set_wave)
         val logged = com.aibrowser.app.data.OceanAccount.loggedIn(this)
         val contact = com.aibrowser.app.data.OceanAccount.contact(this)
         addRow(
             title = "登录状态",
-            icon = "🔑",
+            icon = R.drawable.ic_set_key,
             summary = if (logged) "已登录：" + contact + "（" +
                     com.aibrowser.app.data.OceanAccount.userId(this) + "）"
             else "未登录。对话需要先登录，点这里输入手机号或邮箱。",
@@ -85,32 +85,32 @@ class SettingsActivity : BaseActivity() {
         )
         addRow(
             title = "本周名额",
-            icon = "🎟️",
+            icon = R.drawable.ic_set_ticket,
             summary = "对话仅在每周六 18:00–22:00 开放，每周 20 个名额。点开查看与抢名额。",
             value = "查看",
             onClick = { showSlotDialog() }
         )
 
         // ---------------- AI 接口 ----------------
-        section("AI 接口", "🔌")
+        section("AI 接口", R.drawable.ic_set_plug)
         val active = AiProfileStore.active()
         addRow(
             title = "接口配置",
-            icon = "🔌",
+            icon = R.drawable.ic_set_plug,
             summary = "可以保存多套配置随时切换",
             value = active?.name ?: "未配置",
             onClick = { startActivity(Intent(this, AiProfileActivity::class.java)) }
         )
         addSwitch(
             title = "操控手机前需要我确认",
-            icon = "🛡️",
+            icon = R.drawable.ic_set_shield,
             summary = "关闭后 AI 执行点击、发短信等操作将不再询问",
             get = { Settings.confirmDeviceActions },
             set = { Settings.confirmDeviceActions = it }
         )
         addRow(
             title = "Agent 最大步数",
-            icon = "🔁",
+            icon = R.drawable.ic_set_steps,
             summary = "一次提问里 AI 最多连续执行多少步操作",
             value = Settings.agentMaxSteps.toString(),
             onClick = {
@@ -122,7 +122,7 @@ class SettingsActivity : BaseActivity() {
         )
         addRow(
             title = "每步之间的等待时间",
-            icon = "⏱️",
+            icon = R.drawable.ic_set_clock,
             summary = "让页面 / 界面稳定下来再继续，单位毫秒",
             value = "${Settings.agentSettleMs} ms",
             onClick = {
@@ -134,11 +134,11 @@ class SettingsActivity : BaseActivity() {
         )
 
         // ---------------- 手机操控 ----------------
-        section("手机操控权限", "📲")
+        section("手机操控权限", R.drawable.ic_set_phone)
         val accOn = AutoAccessibilityService.isEnabled()
         addRow(
             title = "无障碍服务",
-            icon = "♿",
+            icon = R.drawable.ic_set_hand,
             summary = if (accOn) {
                 "已开启，AI 可以读屏、点击、滑动、输入。每次改变手机状态的操作都会先问你。"
             } else {
@@ -151,7 +151,7 @@ class SettingsActivity : BaseActivity() {
         val overlayOn = CapsuleOverlayService.canOverlay(this)
         addRow(
             title = "悬浮任务胶囊",
-            icon = "🫧",
+            icon = R.drawable.ic_set_capsule,
             summary = if (overlayOn) {
                 "已授权。AI 在微信等其它应用里操作时，屏幕顶部会显示实时进度，可随时喊停。"
             } else {
@@ -165,7 +165,7 @@ class SettingsActivity : BaseActivity() {
         val suExists = com.aibrowser.app.data.ShellPref.hasSu()
         addRow(
             title = "以 root 执行 shell",
-            icon = "🔓",
+            icon = R.drawable.ic_set_lock,
             summary = when {
                 !suExists -> "本机没检测到 su。开启后会自动退回普通权限执行。"
                 rootOn -> "已开启。shell 命令会通过 su 执行，首次需要你的 root 管理器授权。"
@@ -194,12 +194,12 @@ class SettingsActivity : BaseActivity() {
         )
 
         // ---------------- 拟人 ----------------
-        section("拟人", "🎭")
+        section("拟人", R.drawable.ic_set_mask)
         val humanOn = com.aibrowser.app.data.ChatFlags.human(this)
         val persona = com.aibrowser.app.data.PersonaStore.get(this)
         addRow(
             title = "拟人模式",
-            icon = "🎭",
+            icon = R.drawable.ic_set_mask,
             summary = if (humanOn) "已开启。说话像真人：短句、口语、不列清单。"
             else "关闭。开启后 AI 会用日常语气聊天，而不是输出报告。",
             value = if (humanOn) "已开启" else "关闭",
@@ -213,7 +213,7 @@ class SettingsActivity : BaseActivity() {
         )
         addRow(
             title = "人格设定",
-            icon = "🧬",
+            icon = R.drawable.ic_set_dna,
             summary = "名字「" + persona.name + "」· 口头禅「" + persona.catchphrase +
                     "」· " + if (persona.style == "short") "短句" else "口语",
             value = "编辑",
@@ -221,7 +221,7 @@ class SettingsActivity : BaseActivity() {
         )
         addRow(
             title = "分段连发",
-            icon = "💬",
+            icon = R.drawable.ic_set_chat,
             summary = "开着的话，一条回复会拆成几条发出去，像真人连发微信。默认关。",
             value = if (com.aibrowser.app.data.ChatFlags.splitMessages(this)) "开" else "关",
             onClick = {
@@ -232,10 +232,10 @@ class SettingsActivity : BaseActivity() {
         )
 
         // ---------------- 诊断 ----------------
-        section("诊断", "🩺")
+        section("诊断", R.drawable.ic_set_pulse)
         addRow(
             title = "网络日志",
-            icon = "📜",
+            icon = R.drawable.ic_set_doc,
             summary = "记录每次请求的状态码与收到的原始帧。出问题时点开复制给我。当前 " +
                     com.aibrowser.app.diag.NetLog.sizeText(this),
             value = "查看",
@@ -263,11 +263,11 @@ class SettingsActivity : BaseActivity() {
         )
 
         // ---------------- 记忆 ----------------
-        section("记忆", "🧠")
+        section("记忆", R.drawable.ic_set_brain)
         val upCount = com.aibrowser.app.data.UserProfileStore.count(this)
         addRow(
             title = "用户画像",
-            icon = "🧠",
+            icon = R.drawable.ic_set_brain,
             summary = if (upCount == 0)
                 "还没有记录。开新对话时会自动从上一段对话里提炼你的偏好与习惯。"
             else
@@ -277,7 +277,7 @@ class SettingsActivity : BaseActivity() {
         )
 
         // ---------------- 外观 ----------------
-        section("外观", "🎨")
+        section("外观", R.drawable.ic_set_palette)
         val themeModes = listOf(
             AppTheme.MODE_SYSTEM to "跟随系统",
             AppTheme.MODE_LIGHT to "浅色",
@@ -286,7 +286,7 @@ class SettingsActivity : BaseActivity() {
         val curMode = AppTheme.mode(this)
         addRow(
             title = "主题",
-            icon = "🌗",
+            icon = R.drawable.ic_set_theme,
             summary = "深色 / 浅色 / 跟随系统",
             value = themeModes.firstOrNull { it.first == curMode }?.second ?: "跟随系统",
             onClick = {
@@ -303,7 +303,7 @@ class SettingsActivity : BaseActivity() {
         )
         addRow(
             title = "配色方案",
-            icon = "🎨",
+            icon = R.drawable.ic_set_palette,
             summary = "整个 App 的主色，按钮、图标、胶囊一起变",
             value = AppTheme.paletteName(),
             onClick = {
@@ -322,10 +322,10 @@ class SettingsActivity : BaseActivity() {
         )
 
         // ---------------- 关于 ----------------
-        section("关于", "ℹ️")
+        section("关于", R.drawable.ic_set_info)
         addRow(
             title = "检查更新",
-            icon = "⬆️",
+            icon = R.drawable.ic_set_update,
             summary = "启动时自动检查（12 小时内不重复），走加速镜像，不直连 GitHub",
             value = com.aibrowser.app.BuildConfig.VERSION_NAME,
             onClick = {
@@ -339,14 +339,14 @@ class SettingsActivity : BaseActivity() {
         )
         addRow(
             title = "版本号",
-            icon = "🏷️",
+            icon = R.drawable.ic_set_tag,
             summary = "构建号 " + BuildConfig.VERSION_CODE +
                     " · " + BuildConfig.BUILD_TYPE + " · 长期支持版本",
             value = BuildConfig.VERSION_NAME + " LTS"
         )
         addRow(
             title = "安装标识",
-            icon = "📱",
+            icon = R.drawable.ic_set_phone,
             summary = "排查问题时可以提供给开发者",
             value = Settings.installId.take(8)
         )
@@ -355,15 +355,28 @@ class SettingsActivity : BaseActivity() {
 
     // ------------------------------------------------------------------ 分组与行
 
-    private fun section(title: String, icon: String = "") {
-        val tv = TextView(this).apply {
-            text = if (icon.isBlank()) title else "$icon  $title"
+    private fun section(title: String, icon: Int = 0) {
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(22), dp(22), dp(22), dp(8))
+        }
+        if (icon != 0) {
+            head.addView(android.widget.ImageView(this).apply {
+                setImageResource(icon)
+                setColorFilter(brandColor())
+                layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply {
+                    marginEnd = dp(8)
+                }
+            })
+        }
+        head.addView(TextView(this).apply {
+            text = title
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(this@SettingsActivity.brandColor())
-            setPadding(dp(22), dp(22), dp(22), dp(8))
-        }
-        binding.container.addView(tv)
+        })
+        binding.container.addView(head)
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -387,7 +400,7 @@ class SettingsActivity : BaseActivity() {
         value: String? = null,
         onClick: (() -> Unit)? = null,
         trailing: View? = null,
-        icon: String = ""
+        icon: Int = 0
     ) {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -405,14 +418,15 @@ class SettingsActivity : BaseActivity() {
             }
         }
 
-        // 左侧图标：emoji 渲染在 28dp 的方框里，没给就不占位
-        if (icon.isNotBlank()) {
-            row.addView(TextView(this).apply {
-                text = icon
-                textSize = 17f
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
-                    marginEnd = dp(12)
+        // 左侧图标：自绘矢量，统一 20dp，颜色跟随次要文字
+        if (icon != 0) {
+            row.addView(android.widget.ImageView(this).apply {
+                setImageResource(icon)
+                setColorFilter(ContextCompat.getColor(
+                    this@SettingsActivity, R.color.on_surface_variant
+                ))
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
+                    marginEnd = dp(14)
                 }
             })
         }
@@ -455,7 +469,7 @@ class SettingsActivity : BaseActivity() {
         summary: String? = null,
         get: () -> Boolean,
         set: (Boolean) -> Unit,
-        icon: String = ""
+        icon: Int = 0
     ) {
         val switch = SwitchCompat(this).apply {
             isChecked = get()
@@ -469,14 +483,15 @@ class SettingsActivity : BaseActivity() {
             setBackgroundDrawable(selectableBackground())
             setOnClickListener { switch.isChecked = !switch.isChecked }
         }
-        // 左侧图标：emoji 渲染在 28dp 的方框里，没给就不占位
-        if (icon.isNotBlank()) {
-            row.addView(TextView(this).apply {
-                text = icon
-                textSize = 17f
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(28), dp(28)).apply {
-                    marginEnd = dp(12)
+        // 左侧图标：自绘矢量，统一 20dp，颜色跟随次要文字
+        if (icon != 0) {
+            row.addView(android.widget.ImageView(this).apply {
+                setImageResource(icon)
+                setColorFilter(ContextCompat.getColor(
+                    this@SettingsActivity, R.color.on_surface_variant
+                ))
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
+                    marginEnd = dp(14)
                 }
             })
         }
