@@ -205,6 +205,17 @@ object TouchFishAuth {
 
     private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
+    /**
+     * 直接跳到某个第三方登录（github / google / tfv5 / cpoauth …）。
+     *
+     * 用 TouchFish Auth 的 /api/auth/oauth/{provider}/start，
+     * 登录成功后它会把用户送回我们给定的 authorize 地址，继续走 OIDC 授权流程。
+     */
+    fun providerStart(ctx: Context, provider: String): String {
+        val authorize = startUrl(ctx)
+        return ISSUER + "/api/auth/oauth/" + enc(provider) + "/start?redirect=" + enc(authorize)
+    }
+
     /** 回调地址判断 */
     fun isCallback(uri: Uri?): Boolean =
         uri != null && uri.toString().startsWith(REDIRECT)

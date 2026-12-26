@@ -1,6 +1,6 @@
 {
-    "url":  "http://189.24.78.12/download/ocean-android-26.0.6.78.apk",
-    "code":  26000679,
-    "version":  "26.0.6.78",
-    "notes":  "修复自动更新检查"
+    "url":  "http://189.24.78.12/download/ocean-android-26.0.6.79.apk",
+    "code":  26000680,
+    "version":  "26.0.6.79",
+    "notes":  "两个版本都支持 TouchFish/GitHub/Google 登录"
 }

@@ -69,12 +69,10 @@ class AuthActivity : AppCompatActivity() {
             }
         }
         findViewById<View>(R.id.authGithub).setOnClickListener {
-            toast("在打开的页面里选择 GitHub 登录")
-            startTouchFish()
+            startTouchFish("github")
         }
         findViewById<View>(R.id.authGoogle).setOnClickListener {
-            toast("在打开的页面里选择 Google 登录")
-            startTouchFish()
+            startTouchFish("google")
         }
         findViewById<View>(R.id.authClientId).setOnClickListener { editClientId() }
         findViewById<View>(R.id.authTerms).setOnClickListener {
@@ -120,7 +118,7 @@ class AuthActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ TouchFish
 
-    private fun startTouchFish() {
+    private fun startTouchFish(provider: String? = null) {
         if (TouchFishAuth.clientId(this).isBlank()) {
             MaterialAlertDialogBuilder(this)
                 .setTitle("先填 client_id")
@@ -136,7 +134,10 @@ class AuthActivity : AppCompatActivity() {
             return
         }
         try {
-            webLauncher.launch(Intent(this, AuthWebActivity::class.java))
+            val url = if (provider == null) null else TouchFishAuth.providerStart(this, provider)
+            webLauncher.launch(Intent(this, AuthWebActivity::class.java).apply {
+                if (url != null) putExtra(AuthWebActivity.EXTRA_URL, url)
+            })
         } catch (e: Exception) {
             toast("打不开登录页：" + (e.message ?: ""))
         }

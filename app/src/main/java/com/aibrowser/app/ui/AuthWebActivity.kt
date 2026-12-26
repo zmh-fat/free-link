@@ -24,6 +24,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
  */
 class AuthWebActivity : AppCompatActivity() {
 
+    companion object {
+        const val EXTRA_URL = "url"
+    }
+
     private lateinit var web: WebView
     private lateinit var progress: ProgressBar
 
@@ -79,7 +83,8 @@ class AuthWebActivity : AppCompatActivity() {
                 .show()
             return
         }
-        web.loadUrl(TouchFishAuth.startUrl(this))
+        val custom = intent.getStringExtra(EXTRA_URL)
+        web.loadUrl(if (!custom.isNullOrBlank()) custom else TouchFishAuth.startUrl(this))
     }
 
     /** 拦截回调：/callback?code=...&state=... */

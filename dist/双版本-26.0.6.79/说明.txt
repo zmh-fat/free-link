@@ -1,0 +1,15 @@
+两个版本 · 26.0.6.79
+====================
+
+【主版】Free net悦联
+  包名：com.aibrowser.app
+  SHA256：6e4ca1e93d46d64935dfd16367c8e2064864679c1a274e9c2467f720314db962
+
+【特别版】touchfish AI
+  包名：com.touchfish.ai
+  SHA256：b49ae4cc5034a07fd806ef7d91cc4b873d69ed9f311c63a37c559c2972f3b88c
+
+本版改动
+  · 两个版本都提供 TouchFish 账号 / GitHub / Google 登录
+  · GitHub、Google 按钮一键直达对应登录（不再只是提示）
+  · 两个版本共用同一套登录页代码，登录方式完全一致
