@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ThemeOverlay.AIBrowser.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/glass_fill</item>
+        <item name="colorSurfaceContainer">@color/glass_fill</item>
+        <item name="colorSurfaceContainerHigh">@color/glass_fill</item>
+        <item name="android:backgroundDimAmount">0.45</item>
+        <item name="android:windowBackgroundBlurRadius">22dp</item>
+    </style>
+</resources>

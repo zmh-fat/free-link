@@ -35,7 +35,7 @@
     <color name="capsule_text_dim">#B3FFFFFF</color>
 
     <!-- 面板 / 起始页 -->
-    <color name="panel_bg">#FFFDFCFF</color>
+    <color name="panel_bg">#CCFFFFFF</color>
     <color name="field_bg">#FFEEF0F6</color>
     <color name="field_stroke">#00000000</color>
     <color name="chip_selected">#FFDDE1FF</color>

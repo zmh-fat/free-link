@@ -1,0 +1,12 @@
+两个版本 · 26.0.6.81
+====================
+
+【主版】Free net悦联   com.aibrowser.app   SHA256 feada9eaa01a1625bdad64241612529812b0a38ec09a67d5f16ed6f7f6415199
+【特别版】touchfish AI  com.touchfish.ai    SHA256 b05a0d79e37b06adba32d743ce40f9643a67ce27e0c34c99ab9a788cd4953491
+
+本版改动
+  · 全局毛玻璃：窗口背景渐变、卡片/底栏/面板半透明+描边
+  · 弹窗毛玻璃 + Android 12+ 背景高斯模糊
+  · 主界面光斑高斯模糊（API 31+）
+  · 设置首页重排：账号 / AI / 其它，去重
+  · 设置里「登录状态」合并进「账号与登录」

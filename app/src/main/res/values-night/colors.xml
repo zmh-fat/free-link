@@ -27,7 +27,7 @@
     <color name="capsule_text">#FFFFFFFF</color>
     <color name="capsule_text_dim">#B3FFFFFF</color>
 
-    <color name="panel_bg">#FF121317</color>
+    <color name="panel_bg">#CC121317</color>
     <color name="field_bg">#FF23252B</color>
     <color name="field_stroke">#FF3A3D45</color>
     <color name="chip_selected">#FF2A3566</color>

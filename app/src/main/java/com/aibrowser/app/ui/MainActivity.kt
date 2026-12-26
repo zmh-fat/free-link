@@ -118,6 +118,19 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     // ------------------------------------------------------------------ 生命周期
 
+    /** 全局面板的高斯模糊光斑（API 31+） */
+    private fun applyBackdropBlur() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return
+        runCatching {
+            val fx = android.graphics.RenderEffect.createBlurEffect(
+                80f, 80f, android.graphics.Shader.TileMode.CLAMP
+            )
+            for (id in listOf(com.aibrowser.app.R.id.mainGlowA, com.aibrowser.app.R.id.mainGlowB)) {
+                findViewById<android.view.View>(id)?.setRenderEffect(fx)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -154,6 +167,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             startPage.submitCurrentInput()
         }
         setupBottomNav()
+        applyBackdropBlur()
         showLastCrash()
         startPage.refresh()
         // 启动即检查更新（走自家服务器，6 小时内只查一次）
@@ -1382,6 +1396,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         click(com.aibrowser.app.R.id.toolAccess) { openAccessibilitySettings() }
         click(com.aibrowser.app.R.id.toolGlass) { openGlassPreview() }
         // 设置页
+        click(com.aibrowser.app.R.id.setAuth) { startActivity(android.content.Intent(this, AuthActivity::class.java)) }
         click(com.aibrowser.app.R.id.setAppearance) { openSettings() }
         click(com.aibrowser.app.R.id.setAiProfiles) { openAiProfiles() }
         click(com.aibrowser.app.R.id.setSwitchProfile) { showProfilePicker() }

@@ -59,44 +59,23 @@ class SettingsActivity : BaseActivity() {
         // ---------------- Ocean 账号 ----------------
         section("Ocean 账号", R.drawable.ic_set_wave)
         val tfOn = com.aibrowser.app.data.TouchFishAuth.loggedIn(this)
+        val logged = com.aibrowser.app.data.OceanAccount.loggedIn(this)
+        val contact = com.aibrowser.app.data.OceanAccount.contact(this)
         addRow(
             title = "账号与登录",
-            summary = if (tfOn) "TouchFish 账号：" + com.aibrowser.app.data.TouchFishAuth.displayName(this) +
-                    "（GitHub / Google 均可）"
-            else "一个账号登录所有 TouchFish AI 服务，支持 GitHub / Google",
+            summary = (if (tfOn) "TouchFish 账号：" +
+                    com.aibrowser.app.data.TouchFishAuth.displayName(this)
+            else "TouchFish 未登录（支持 GitHub / Google）") +
+                    " · Ocean " + (if (logged) "已登录 " +
+                    com.aibrowser.app.data.OceanAccount.contact(this) else "未登录"),
             value = if (tfOn) "已登录" else "去登录",
             icon = R.drawable.ic_set_wave,
             onClick = { startActivity(android.content.Intent(this, AuthActivity::class.java)) }
         )
-        val logged = com.aibrowser.app.data.OceanAccount.loggedIn(this)
-        val contact = com.aibrowser.app.data.OceanAccount.contact(this)
-        addRow(
-            title = "登录状态",
-            icon = R.drawable.ic_set_key,
-            summary = if (logged) "已登录：" + contact + "（" +
-                    com.aibrowser.app.data.OceanAccount.userId(this) + "）"
-            else "未登录。对话需要先登录，点这里输入手机号或邮箱。",
-            value = if (logged) "退出" else "登录",
-            onClick = {
-                if (logged) {
-                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                        .setTitle("退出登录？")
-                        .setMessage("退出后需要重新登录才能对话。")
-                        .setPositiveButton("退出") { _, _ ->
-                            com.aibrowser.app.data.OceanAccount.logoutRemote(this)
-                            build()
-                        }
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show()
-                } else {
-                    showLoginDialog()
-                }
-            }
-        )
         addRow(
             title = "本周名额",
             icon = R.drawable.ic_set_ticket,
-            summary = "对话仅在每周六 18:00–22:00 开放，每周 20 个名额。点开查看与抢名额。",
+            summary = "每周六开放，名额有限，先到先得。点开查看开放时间与剩余名额。",
             value = "查看",
             onClick = { showSlotDialog() }
         )

@@ -14,7 +14,15 @@
         <item name="android:statusBarColor">@color/surface</item>
         <item name="android:navigationBarColor">@color/surface</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
-        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:windowBackground">@drawable/bg_auth_gradient</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.AIBrowser.Dialog</item>
+    </style>
+
+    <style name="ThemeOverlay.AIBrowser.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/glass_fill</item>
+        <item name="colorSurfaceContainer">@color/glass_fill</item>
+        <item name="colorSurfaceContainerHigh">@color/glass_fill</item>
+        <item name="android:backgroundDimAmount">0.45</item>
     </style>
 
     <style name="Theme.AIBrowser.Translucent" parent="Theme.AIBrowser">
