@@ -1,0 +1,15 @@
+两个版本 · 26.0.6.80
+====================
+
+【主版】Free net悦联
+  包名：com.aibrowser.app
+  SHA256：62370ee4512ce16dd1f12a793d9cd0133210f76cd4ef9602bc6e8bb82370bebb
+
+【特别版】touchfish AI
+  包名：com.touchfish.ai
+  SHA256：70e4751d4c897d98353e5840c102cdb14525a75acad9816aa65293c84a5075b5
+
+本版改动
+  · 构建后自动同步安装包到 dist/latest（standard-latest.apk / touchfish-latest.apk）
+  · 老路径 app/build/outputs/apk/release/app-release.apk 恢复指向最新主版
+  · 版本 26.0.6.80 / 26000681

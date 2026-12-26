@@ -126,12 +126,12 @@ foreach ($tag in $tags) {
         Log "[$tag] 编译中…"
         $buildLog = Join-Path $WorkRoot "build-$ver.log"
         Push-Location $wt
-        & "$wt\gradlew.bat" assembleRelease --console=plain *> $buildLog
+        & "$wt\gradlew.bat" assembleStandardRelease --console=plain *> $buildLog
         $code = $LASTEXITCODE
         Pop-Location
 
-        if ($code -eq 0 -and (Test-Path (Join-Path $wt 'app\build\outputs\apk\release\app-release.apk'))) {
-            Copy-Item (Join-Path $wt 'app\build\outputs\apk\release\app-release.apk') $apk -Force
+        if ($code -eq 0 -and (Test-Path (Join-Path $wt 'app\build\outputs\apk\standard\release\app-standard-release.apk'))) {
+            Copy-Item (Join-Path $wt 'app\build\outputs\apk\standard\release\app-standard-release.apk') $apk -Force
             Log "[$tag] 编译成功 -> $apk"
             $ok++
         }

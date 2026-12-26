@@ -14,8 +14,8 @@ android {
         applicationId = "com.aibrowser.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 26000680
-        versionName = "26.0.6.79"
+        versionCode = 26000681
+        versionName = "26.0.6.80"
         vectorDrawables.useSupportLibrary = true
         resourceConfigurations += listOf("zh", "en")
     }
@@ -123,3 +123,19 @@ dependencies {
     // 本地 YOLOv8n 物体识别（assets/vision/model.tflite）
     implementation("org.tensorflow:tensorflow-lite:2.16.1")
 }
+
+
+// 每次构建完，自动把两个 flavor 的安装包复制到 dist/latest（文件名固定）
+tasks.register("syncLatest") {
+    doLast {
+        val root = rootProject.projectDir
+        val out = File(root, "dist/latest")
+        out.mkdirs()
+        val std = File(project.buildDir, "outputs/apk/standard/release/app-standard-release.apk")
+        val tf = File(project.buildDir, "outputs/apk/touchfish/release/app-touchfish-release.apk")
+        if (std.exists()) std.copyTo(File(out, "standard-latest.apk"), overwrite = true)
+        if (tf.exists()) tf.copyTo(File(out, "touchfish-latest.apk"), overwrite = true)
+    }
+}
+tasks.matching { it.name == "assembleStandardRelease" || it.name == "assembleTouchfishRelease" }
+    .configureEach { finalizedBy("syncLatest") }
