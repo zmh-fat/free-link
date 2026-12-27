@@ -342,3 +342,11 @@ C:\Users\Administrator\Desktop\Homer-排查清单.md
 
 命令行：# Ocean CLI
 `E:\ocean ai\cli\ocean.py`（v1.1.1，零依赖），桌面副本 `C:\Users\Administrator\Desktop\Ocean-CLI\`。
+
+
+## 附：Jarvis 语音（2026-12-27）
+- 本地语音默认只开 Realtek 物理麦；说完静音 **0.9s 自动停**并执行（PTT 1.0s 自动停）；长句上限 12s。
+- 唤醒识别期间的语音会保留（不会因提示音/清队列丢掉）；ASR 指令 beam=5 + hotwords + 同音纠错；唤醒/一句直达 beam=1 提速。
+- TTS 逐设备取消静音（Realtek 95% + UU 100%）；实测扬声器出声（Realtek 麦回环 RMS≈413）。
+- 多点智能 `/hub/v1/assistant` 已接 Jarvis；家居指令快路径 0.1s。
+- 详细：桌面《Jarvis-多点智能-语音TTS-修复.md》。
