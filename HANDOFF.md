@@ -158,7 +158,7 @@ App 行为：启动时 `checkUpdateOnLaunch()`，6 小时内只查一次；
 │   ├─ ocean-android-26.0.6.XX.apk
 │   ├─ touchfish-ai-26.0.6.XX.apk
 │   └─ ocean-cli-1.1.1.zip
-├─ hub/v1 …              多点智能 mock 中枢（**尚未部署**，nginx 没配）
+├─ hub_mock.py            多点智能 mock 中枢（8081；systemd ocean-hub；nginx /hub/ → 8081；assistant 已接 Jarvis）
 └─ config.json.bak
 ```
 
@@ -273,8 +273,9 @@ app/src/main/java/com/aibrowser/app/
 ## 10. 已知限制 / 待办
 
 1. **真机验证（2026-12-27）**：华为 P50 Pro（JAD-AL00，Android 12 / EMUI 14.2）已装 26.0.6.83 并验证：默认模型显示 `Cadence 2.8 Green`、`帮我打开微信` 工具调用成功、`shell_exec` 执行 `echo hello_jarvis` 成功；touchfish 特别版仅构建验证。
-2. **多点智能 mock 中枢没部署**：`/hub/v1/*` 目前落到官网首页（HTML）。
-   配好 nginx 反代后 App 才能连；接口规范见桌面《多点智能-开发对接文档.md》。
+2. **多点智能 mock 中枢已部署（2026-12-27）**：`/hub/v1/*` 反代到 `127.0.0.1:8081`（systemd `ocean-hub`，代码 `/www/wwwroot/ocean/hub_mock.py`）；6 设备 + 4 场景，状态真实可变。
+   `/hub/v1/assistant` 已接入 **Jarvis**（App 里「对全屋说一句话」= 直接跟 Jarvis 说话，能控家居/电脑/文件/搜索）；实测 0.1s。Jarvis 也有 `smart_home_devices / smart_home_control / smart_home_scene` 工具与家居快路径。
+   仍为 mock：接真实家庭中枢时只换 base URL/token。
 3. **Google OAuth 起始端点**从本机测超时（GitHub 正常）；需要网络可达性验证。
 4. **TouchFish Auth client_id 未填**：两个 App 各自要填一次。
 5. 警告：Gradle 里 `buildDir` 弃用；`UpdateChecker.minBuild` 未使用（可清理）。
