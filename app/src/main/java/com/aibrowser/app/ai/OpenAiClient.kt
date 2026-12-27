@@ -396,7 +396,18 @@ class OpenAiClient(private val profile: AiProfile) {
                 )
                 if (!resp.isSuccessful) {
                     if (resp.code == 401) throw AiException("需要先登录 Ocean 账号（设置 → Ocean 账号）")
-                    if (resp.code == 403) throw AiException("本周对话未开放或名额已用完")
+                    if (resp.code == 403) {
+                        val body = runCatching { resp.body?.string() }.getOrNull().orEmpty()
+                        val j = runCatching { JSONObject(body) }.getOrNull()
+                        val detail = j?.optString("detail").orEmpty()
+                        val next = j?.optString("next_open").orEmpty()
+                        val whenOpen = if (next.isNotBlank()) {
+                            "\n下次开放：" + next.replace("T", " ").take(16)
+                        } else ""
+                        throw AiException(
+                            (detail.ifBlank { "现在不在开放时间" }) + whenOpen
+                        )
+                    }
                     val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
                     if (resp.code == 503 && profile.customPath.contains("phone")) {
                         throw AiException("手机端暂时离线（Termux 被回收或隧道断开），可切回云端模型")
