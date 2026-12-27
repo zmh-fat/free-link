@@ -1,0 +1,328 @@
+# Ocean 手机端 App · 转接文档
+
+> 更新：2026-12-27 · 当前版本 **26.0.6.82**（版本码 26000683，提交 f39d693）
+> 读者：接手开发的另一个 AI / 工程师
+
+---
+
+## 1. 一句话
+
+Android 原生 AI 助手（Kotlin + 经典 View + Material 3）。后端是自研的
+「Ocean」系列模型服务（云端 Cadence + 手机端 Homer），另有全屋智能面板
+「多点智能」、命令行 CLI、以及 OpenID Connect 登录「TouchFish Auth」。
+
+仓库分两个版本（同一套代码，两个 applicationId）：
+- **主版** `com.aibrowser.app`，应用名「Free net悦联」
+- **特别版** `com.touchfish.ai`，应用名「touchfish AI」，用彩色小鱼图标
+
+---
+
+## 2. 工作目录（本机）
+
+```
+D:\Documents\deepseek-harness\default-workspace\AIBrowser
+```
+
+| 东西 | 完整路径 |
+|---|---|
+| 工程根 | `D:\Documents\deepseek-harness\default-workspace\AIBrowser` |
+| Gradle 工程 | `...\AIBrowser\app` |
+| 源码 | `...\AIBrowser\app\src\main\java\com\aibrowser\app` |
+| 资源 | `...\AIBrowser\app\src\main\res` |
+| 特别版专属资源 | `...\AIBrowser\app\src\touchfish\res` |
+| 构建配置 | `...\AIBrowser\app\build.gradle.kts` |
+| 最新安装包 | `...\AIBrowser\dist\latest\standard-latest.apk` / `touchfish-latest.apk` |
+| 归档安装包 | `...\AIBrowser\dist\双版本-26.0.6.XX\` |
+| 回档说明 | `...\AIBrowser\LTS.md`（LTS 标记 `lts-26.0.6.61`） |
+| CLI 源码 | `E:\ocean ai\cli\`（ocean.py / ocean.cmd / README.md） |
+| 服务端 | `http://189.24.78.12`，SSH root@189.24.78.12（密码见第 12 节） |
+
+### 环境
+
+```
+JDK      D:\jdk
+Android  C:\Users\Administrator\AppData\Local\Android\Sdk
+Python   C:\Users\Administrator\AppData\Local\Programs\Python\Python312\python.exe
+         （注意：带 paramiko 的是这个；.dsh 自带 python 没有 paramiko）
+```
+
+### Git
+
+```
+远端      https://github.com/zmh-fat/free-link.git
+本地分支  master
+推送到    main（git push origin master:main）
+```
+
+---
+
+## 3. 构建（必须同时构建两个版本）
+
+```powershell
+$env:JAVA_HOME='D:\jdk'
+$env:ANDROID_HOME='C:\Users\Administrator\AppData\Local\Android\Sdk'
+cd D:\Documents\deepseek-harness\default-workspace\AIBrowser
+.\gradlew.bat assembleStandardRelease assembleTouchfishRelease
+```
+
+产物：
+
+```
+app\build\outputs\apk\standard\release\app-standard-release.apk
+app\build\outputs\apk\touchfish\release\app-touchfish-release.apk
+```
+
+构建完成后 Gradle 任务 **syncLatest** 自动复制到：
+
+```
+dist\latest\standard-latest.apk
+dist\latest\touchfish-latest.apk
+```
+
+> 老的 `assembleRelease` 现在不产出标准 flavor 的包；那个路径的
+> `app\build\outputs\apk\release\app-release.apk` 只是手动拷过去的兼容副本。
+> 出现 R8/classes.dex 被占用时：先 `.\gradlew.bat --stop` 再构建。
+
+---
+
+## 4. 版本号规则
+
+- **只能升，不能复用**：`versionCode = 26000683`（升到 26.0.6.82 对应 26000683）
+- 版本名格式 `26.0.6.N`（`N` 递增）
+- 改代码就必须升版本号，否则装不上去
+- 每次发布：`git tag v26.0.6.XX` + 推到 GitHub
+- 有 LTS 标记：`lts-26.0.6.61`（回档点）
+
+---
+
+## 5. 发布流程（客户端）
+
+```powershell
+# 1) 改版本号（app\build.gradle.kts）
+# 2) 构建两个 flavor
+# 3) 上传服务器 + 改清单（用 Python paramiko 脚本，见下）
+# 4) 更新本地 update.json / dist 归档
+# 5) 提交 + 打 tag + 推送
+git add -A -- . ':!glass'
+git commit -F <消息文件>        # 注意：-m 带大括号/换行会被 PowerShell 弄坏
+git tag v26.0.6.XX
+git push origin master:main
+git push origin v26.0.6.XX
+```
+
+服务器端发布要做的事（**两个版本都要做**）：
+
+| 文件 | 内容 |
+|---|---|
+| `/www/wwwroot/ocean/download/ocean-android-<ver>.apk` | 主版 APK |
+| `/www/wwwroot/ocean/download/touchfish-ai-<ver>.apk` | 特别版 APK |
+| `/www/wwwroot/ocean/version.json` | 主版更新清单 |
+| `/www/wwwroot/ocean/touchfish.json` | 特别版更新清单 |
+
+清单格式（**build 必须递增**，App 按 build 比较）：
+
+```json
+{
+  "latest": "26.0.6.82",
+  "build": 26000683,
+  "min_supported": "26.0.6.76",
+  "min_build": 26000677,
+  "url": "http://189.24.78.12/download/ocean-android-26.0.6.82.apk",
+  "notes": "…",
+  "force": false
+}
+```
+
+App 行为：启动时 `checkUpdateOnLaunch()`，6 小时内只查一次；
+主版读 `version.json`（备用 `/api/app/version`），特别版读 `touchfish.json`；
+`min_build` 大于本地 build 或 `force:true` → 强制更新；否则可「稍后」。
+下载后可走系统安装器（同一签名）。
+
+---
+
+## 6. 服务端布局（只读参考，不动他的代码）
+
+```
+/www/wwwroot/ocean/
+├─ api.py                FastAPI（训练师维护，别改）
+├─ config.json           app_version / app_* / slots_per_week / prompt_ai …
+├─ ocean.db              登录与会话
+├─ index.html            官网首页（含登录/对话/画图/下载/控制台/管理）
+├─ version.json          主版更新清单（我们维护）
+├─ touchfish.json        特别版更新清单（我们维护）
+├─ cli.json              CLI 更新清单（我们维护）
+├─ download/
+│   ├─ ocean-android-26.0.6.XX.apk
+│   ├─ touchfish-ai-26.0.6.XX.apk
+│   └─ ocean-cli-1.1.1.zip
+├─ hub/v1 …              多点智能 mock 中枢（**尚未部署**，nginx 没配）
+└─ config.json.bak
+```
+
+接口速查：
+
+| 接口 | 说明 |
+|---|---|
+| `POST /api/login {"contact":"手机号或邮箱"}` | 返回 x-token（30 天） |
+| `GET /api/slot` | 名额与开放时间（`next_open`） |
+| `POST /api/slot/reserve` | 抢名额 |
+| `GET /api/models` | 模型目录（权威来源） |
+| `POST /v1/chat/completions` | 云端模型（需要周六窗口；root 不受限） |
+| `POST /phone/v1/chat/completions` | 手机端 Homer（不需要名额） |
+| `GET /api/app/version` | 训练师版更新接口（我们用静态 version.json 为主） |
+| `GET /api/images/generate` 等 | 画图队列（见桌面文档） |
+
+**重要：不要动 api.py / nginx / 数据库**。我们只维护静态文件
+（version.json / touchfish.json / cli.json / download/*）。
+
+---
+
+## 7. Ocean 服务行为（踩过的坑，必读）
+
+- **开放时间**：每周六全天（00:00–24:00），名额 100，先到先得；
+  **普通账号在非周六会拿到 HTTP 403**
+  `{"detail":"接口每周六全天开放","open":false,"next_open":"2027-01-02T00:00+08:00"}`
+  root 账号 `00000000000` 不受限（App 里同样可以登录它）。
+- 登录：`POST /api/login`，**不发验证码**；token 放 `x-token` 头。
+- 模型 id（以 `/api/models` 为准，别硬编码）：
+  目前 `ocean-cadence-2.8`（Cadence Green 2.8）、`cadence-homer`（Cadence Blue）；
+  旧的 `ocean-cadence-1` / `ocean-cadence-code-1` 仍能用（网关别名）。
+- **流式帧**：服务端发的是 `data: {"delta":"…"}`（顶层 delta），
+  也兼容 OpenAI 格式 `choices[0].delta.content`。解析器两套都要支持，
+  否则 UI 空白（历史大坑）。
+- **SSE 被 gzip 压住会把流式变成「等完再出」**：请求头固定
+  `Accept-Encoding: identity`；逐行读 + 按 `\n\n` 分块解析。
+- **工具调用**：Ocean 云端模型 `supportsTools` 已开；但历史上「带 tools 会 200 空回复」，
+  所以 `performWithToolFallback()` 会在空内容时自动去掉 tools 重试一次。
+- **手机端 Homer**：
+  - 路径 `/phone/v1/chat/completions`，**不要传 model 字段**（单模型接口）
+  - 上下文只有 **1024 tokens** → `trimForPhone()` 按 700 token 预算裁剪历史
+  - 请求体只发 `messages + stream`（`max_tokens`/`temperature` 曾导致 502）
+  - 输出是 4 字/秒，超时 300 秒；服务端回 503 表示「手机上的 AI 没在运行」
+- 服务端曾出现 **UTF-8 双重编码**（requests `decode_unicode=True` 按 Latin-1 猜），
+  客户端 `TextRepair.fix()` 会自愈 `ä¸­` 这类乱码。
+- 身份过滤：服务端会拦截「你是什么模型」类问题并替换文案（正常，不报错）。
+
+---
+
+## 8. TouchFish Auth（OIDC 登录）
+
+- Issuer：`https://auth.ils.touchfish.xin`
+- 发现文档：`/.well-known/openid-configuration`
+- 端点：`/authorize` · `/token` · `/api/userinfo` · `/.well-known/jwks.json`
+- 协议：Authorization Code + **PKCE（S256）**，公开客户端（token_endpoint_auth_methods 含 `none`）
+- 我们使用的回调（loopback）：`http://127.0.0.1:18930/callback`
+- **需要在控制台「新建应用」拿到 client_id**，App 里：
+  `设置 → 账号与登录` → 底部 client_id 一行点击填写。
+- 登录方式：TouchFish 账号密码 / TouchFish V5 / **GitHub** / **Google** / CP-OAuth
+  - GitHub 直连：`/api/auth/oauth/github/start?redirect=<authorize URL>`
+  - Google 同：`/api/auth/oauth/google/start?redirect=...`
+- App 实现：`ui/AuthActivity.kt`（登录页）+ `ui/AuthWebActivity.kt`（WebView 拦截回调）
+  + `data/TouchFishAuth.kt`（PKCE 与 token 交换、userinfo）
+- 两个版本都有同一套登录方式（共享 `src/main` 代码）。
+
+---
+
+## 9. 客户端关键文件
+
+```
+app/src/main/java/com/aibrowser/app/
+├─ Brand.kt                    品牌名（Free net悦联 / touchfish AI），读 BuildConfig.EDITION
+├─ ui/MainActivity.kt          主界面（底部四 tab：对话/工具/多点智能/设置）
+├─ ui/StartPage.kt             对话页
+├─ ui/SettingsActivity.kt      设置详情（分组 + 自绘图标 ic_set_*.xml）
+├─ ui/AuthActivity.kt          账号与登录页（毛玻璃）
+├─ ui/AuthWebActivity.kt       TouchFish Auth WebView
+├─ ui/SmartHomePanel.kt        多点智能控制面板（设备/场景/assistant）
+├─ ui/DrawerPanel.kt           侧边抽屉
+├─ ui/AiProfileActivity.kt     AI 接口配置列表
+├─ ai/ChatController.kt        发送、分段气泡、看门狗、错误显示
+├─ ai/OpenAiClient.kt          OpenAI 兼容客户端 + SSE 解析 + 工具回退 + 429/503 重试
+├─ ai/LolitaClient.kt          Lolita 专用 SSE（split_messages）
+├─ ai/AiProfile.kt             接口配置模型（customPath 用于 Homer）
+├─ ai/TextRepair.kt            乱码自愈
+├─ ai/Prompts.kt / DeviceTools 等（系统提示词、工具）
+├─ data/OceanPresets.kt        Ocean 预设、健康检查、applyModel
+├─ data/OceanModels.kt         /api/models 同步（6 小时一次）
+├─ data/OceanAccount.kt        登录 / 名额 / reserve
+├─ data/TouchFishAuth.kt       OIDC 客户端
+├─ smart/SmartHomeClient.kt    全屋中枢 HTTP 客户端（/health /devices /scenes /assistant /pair）
+├─ update/UpdateChecker.kt     更新清单（version.json / touchfish.json）
+├─ diag/NetLog.kt              网络日志（设置 → 诊断）
+└─ tools/…                     10 个工具模块（网络/文件/传感器/bot/任务/设备/系统/脚本/shell）
+```
+
+资源：`res/drawable/ic_set_*.xml` 是自绘设置图标（24dp stroke 1.7）；
+`res/values/colors_glass.xml` 与 `values-night` 是毛玻璃配色；
+`bg_glass_card / bg_glass_input / bg_glass_button / bg_glass_pill` 是玻璃样式。
+
+---
+
+## 10. 已知限制 / 待办
+
+1. **没有真机**：`adb devices` 一直为空，所有改动是构建级验证，需要真机回归。
+2. **多点智能 mock 中枢没部署**：`/hub/v1/*` 目前落到官网首页（HTML）。
+   配好 nginx 反代后 App 才能连；接口规范见桌面《多点智能-开发对接文档.md》。
+3. **Google OAuth 起始端点**从本机测超时（GitHub 正常）；需要网络可达性验证。
+4. **TouchFish Auth client_id 未填**：两个 App 各自要填一次。
+5. 警告：Gradle 里 `buildDir` 弃用；`UpdateChecker.minBuild` 未使用（可清理）。
+6. 服务器上旧 APK 未清理（26.0.6.56~…，各约 11 MB）。
+7. 工具调用开启后如果模型质量下降，可在「设置 → 对话模式 → 聊天」关闭工具。
+8. Lolita 仍用 `supportsTools=false`（只聊天）。
+
+---
+
+## 11. 近期版本（26.0.6.60 → 26.0.6.82）
+
+| 版本 | 内容 |
+|---|---|
+| 60 | 设置页重排（登录置顶、全部图标） |
+| 61 | LTS 标记 `lts-26.0.6.61`，LTS.md |
+| 62 | 多点智能 tab + 控制面板骨架（毛玻璃） |
+| 63 | 多点智能按规范 v1.0 完整实现（设备/场景/assistant/pair） |
+| 64 | `/api/models` 同步 + Cadence Homer 手机端 |
+| 65 | Homer 配置校验修复（customPath） |
+| 66 | Homer 配置自愈 + 报错带实际字段 |
+| 67 | 手机端最小请求体（去 max_tokens/temperature） |
+| 69 | 支持顶层 `{"delta":...}` 流式帧（核心 bug） |
+| 70 | 乱码自愈（UTF-8 双重编码） |
+| 71 | Homer 改非流式（后于 73 恢复流式） |
+| 72 | 手机端 1024 上下文裁剪 |
+| 73 | 关 gzip（Accept-Encoding: identity）+ 手机端恢复流式 |
+| 74 | Ocean 云端默认开工具调用（空回复自动去 tools 重试） |
+| 75 | 删除内置 Candy 官方模型；新增 touchfish AI flavor |
+| 76 | touchfish 新图标、设置页自绘矢量图标、双版本归档 |
+| 77 | 新玻璃登录页 + 毛玻璃/高斯模糊 + TouchFish Auth |
+| 78 | 修自动更新：启动时真正检查、双版本各读清单 |
+| 79 | 两个版本都支持 TouchFish/GitHub/Google 一键登录 |
+| 80 | 构建自动同步 dist/latest；老路径恢复 |
+| 81 | 全局毛玻璃/高斯模糊；设置页去重 |
+| 82 | 非开放时段显示「下次开放」时间 |
+
+---
+
+## 12. 敏感信息（仅本机使用，别提交到仓库）
+
+```
+服务器   root@189.24.78.12    SSH 密码：<见桌面完整版，不要提交>
+后台     config.json → admin_password: <见服务器 config.json>
+root 账号：见桌面完整版
+```
+
+> 完整敏感信息见桌面《AI浏览器-转接文档.md》（未提交到仓库）。
+
+---
+
+## 13. 参考文档（桌面）
+
+```
+C:\Users\Administrator\Desktop\多点智能-开发对接文档.md   （最新，含 OIDC 之外的设备规范）
+C:\Users\Administrator\Desktop\多点智能-接口规范.md
+C:\Users\Administrator\Desktop\多点智能-参数清单.md
+C:\Users\Administrator\Desktop\流式输出对接要点.md
+C:\Users\Administrator\Desktop\Homer-排查回复.md
+C:\Users\Administrator\Desktop\Homer-排查清单.md
+```
+
+命令行：# Ocean CLI
+`E:\ocean ai\cli\ocean.py`（v1.1.1，零依赖），桌面副本 `C:\Users\Administrator\Desktop\Ocean-CLI\`。
