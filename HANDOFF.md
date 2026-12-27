@@ -1,7 +1,8 @@
 # Ocean 手机端 App · 转接文档
 
-> 更新：2026-12-27 · 当前版本 **26.0.6.83**（版本码 26000684，tag `v26.0.6.83`）
-> 26.0.6.83：**默认官方模型 = Cadence 2.8 Green（ocean-cadence-2.8）**；**支持全部工具调用**（40+ 工具，含 shell/脚本/设备操作）。已在华为 P50 Pro（Android 12）真机验证。
+> 更新：2026-12-27 · 当前版本 **26.0.6.84**（版本码 26000685，tag `v26.0.6.84`）
+> 26.0.6.83：**默认官方模型 = Cadence 2.8 Green（ocean-cadence-2.8）**；**支持全部工具调用**（40+ 工具，含 shell/脚本/设备操作）。
+> 26.0.6.84：**修复长对话上下文溢出**（80B 扩到 48K；App 自动按 token 裁剪历史；服务端安全裁剪；提示明确）。已在华为 P50 Pro 真机验证。
 > 读者：接手开发的另一个 AI / 工程师
 
 ---
@@ -198,6 +199,11 @@ App 行为：启动时 `checkUpdateOnLaunch()`，6 小时内只查一次；
   - 服务端 `ocean-cadence-2.8` 带 `tools` 时原样转发到支持 function calling 的本地 80B 通道（不再走编码 Agent）；不带 tools 的编码请求才走 2.8 Agent；
   - App 默认全部工具开放：`buildTools()` 不再按模式隐藏 shell / script / self_patch；`shell_exec` / `script_run` / `self_patch` 永远弹确认；
   - 真机验证：`帮我打开微信` → 弹「AI 想要操控手机」→ 允许 → 微信启动；`用 shell 执行 echo hello_jarvis` → 确认 → 返回 `hello_jarvis`。
+- **上下文（26.0.6.84 已修）**：80B `-c` 从 32768 提到 **49152**（48K）。
+  - 之前长对话（实测请求 35004 tokens）超过 32K，llama 报 `exceeds the available context size (32768)`，VPS 又把它当「云端算力未启动」回 503，App 显示「服务器暂时无法使用」。
+  - App 侧：`AiProfile.contextTokens=49152`；`OpenAiClient.trimForContext()` 按估算 token 裁剪（保留 system + 最近若干轮，tool_calls/tool 成组保留；截断超长 tool 结果/用户文本），发送前自动压缩历史。
+  - 服务端：`/v1` 转发本地 80B 前按 40K 估算裁剪；仍超时返回 400 + 明确「上下文太长」；不再一律 503。
+  - 实测：37K token 请求 200（6.2s）；100K 字符极端请求自动丢弃最早轮次后 200；App 不再报「服务器暂时无法使用」。
 - **手机端 Homer**：
   - 路径 `/phone/v1/chat/completions`，**不要传 model 字段**（单模型接口）
   - 上下文只有 **1024 tokens** → `trimForPhone()` 按 700 token 预算裁剪历史
@@ -303,6 +309,7 @@ app/src/main/java/com/aibrowser/app/
 | 81 | 全局毛玻璃/高斯模糊；设置页去重 |
 | 82 | 非开放时段显示「下次开放」时间 |
 | 83 | **默认官方模型改为 Cadence 2.8 Green（ocean-cadence-2.8）；全部工具调用（40+ 工具，含 shell/脚本/设备操作）；修复只返回 tool_calls 时被误去工具重试的 bug；模型名友好显示；旧模型自动迁移到 2.8** |
+| 84 | **修复长对话上下文溢出：80B 48K；App 自动按 token 裁剪历史；服务端安全裁剪 + 真实错误提示；默认 2.8 与全部工具保持** |
 
 ---
 

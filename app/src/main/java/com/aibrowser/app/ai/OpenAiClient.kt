@@ -105,6 +105,61 @@ class OpenAiClient(private val profile: AiProfile) {
         return out
     }
 
+    /**
+     * 上下文预算裁剪（Ocean 2.8：48K；给输出与安全余量留空间）。
+     * 保留 system + 最近若干轮完整对话（assistant tool_calls 与对应 tool 结果成组保留），
+     * 旧轮整组丢弃；仍超就截断 tool 结果与超长 user 文本，避免 35K 请求把 32K/48K 上下文撑爆。
+     */
+    private fun trimForContext(messages: List<ApiMessage>, toolSchemas: JSONArray?): List<ApiMessage> {
+        val ctx = profile.contextTokens
+        if (ctx <= 0) return messages
+        val outTokens = if (profile.maxTokens > 0) profile.maxTokens else 2048
+        val budget = (ctx - outTokens - 1024).coerceAtLeast(2048)
+        val toolsCost = if (toolSchemas != null && toolSchemas.length() > 0) estimateTokens(toolSchemas.toString()) else 0
+        fun cost(ms: List<ApiMessage>): Int {
+            var t = toolsCost
+            for (m in ms) {
+                t += 8 + estimateTokens(m.content.orEmpty())
+                m.toolCalls?.forEach { t += 8 + estimateTokens(it.name) + estimateTokens(it.arguments) }
+                if (m.imageDataUrl != null) t += 800
+            }
+            return t
+        }
+        if (cost(messages) <= budget) return messages
+        val sys = messages.filter { it.role == "system" }
+        val rest = messages.filter { it.role != "system" }
+        val groups = ArrayList<MutableList<ApiMessage>>()
+        var cur = ArrayList<ApiMessage>()
+        for (m in rest) {
+            if (m.role == "user" && cur.isNotEmpty()) { groups.add(cur); cur = ArrayList() }
+            cur.add(m)
+        }
+        if (cur.isNotEmpty()) groups.add(cur)
+        while (groups.size > 1 && cost(sys + groups.flatten()) > budget) groups.removeAt(0)
+        val kept = ArrayList<ApiMessage>()
+        kept.addAll(sys)
+        groups.forEach { kept.addAll(it) }
+        for (lim in intArrayOf(4000, 2000, 1000, 500)) {
+            if (cost(kept) <= budget) break
+            for (m in kept) {
+                if (m.role == "tool" && m.content != null && m.content!!.length > lim) {
+                    m.content = m.content!!.substring(0, lim) + "\n…[上下文过长，已截断]"
+                }
+            }
+        }
+        for (m in kept) {
+            if (m.role == "user" && m.content != null && m.content!!.length > 12000) {
+                m.content = m.content!!.substring(0, 12000) + "\n…[已截断]"
+            }
+        }
+        com.aibrowser.app.diag.NetLog.log(
+            com.aibrowser.app.App.ctx, "ctx.trim",
+            "估算 " + cost(messages) + " → " + cost(kept) + " tokens（预算 " + budget + "，保留 " +
+                    kept.size + "/" + messages.size + " 条）"
+        )
+        return kept
+    }
+
     private fun buildBody(
         messages: List<ApiMessage>,
         toolSchemas: JSONArray?,
@@ -142,7 +197,7 @@ class OpenAiClient(private val profile: AiProfile) {
         body.put("stream", stream)
 
         val arr = JSONArray()
-        messages.forEach { arr.put(it.toJson()) }
+        trimForContext(messages, toolSchemas).forEach { arr.put(it.toJson()) }
         body.put("messages", arr)
 
         // 智谱 4.5+ 默认会“先思考再回答”，闲聊场景能拖到 20 秒以上。
@@ -410,6 +465,14 @@ class OpenAiClient(private val profile: AiProfile) {
                         )
                     }
                     val text = runCatching { resp.body?.string() }.getOrNull().orEmpty()
+                    if (resp.code == 400 || resp.code == 413 || resp.code == 422) {
+                        if (text.contains("上下文") || text.contains("context", true) ||
+                            text.contains("exceed", true) || text.contains("tokens", true)
+                        ) {
+                            throw AiException("上下文太长了（模型约 48K 上限）。已自动裁剪仍失败，请开新对话或清理历史后再试。")
+                        }
+                        throw AiException("请求失败 HTTP ${resp.code}：${extractError(text)}")
+                    }
                     if (resp.code == 503 && profile.customPath.contains("phone")) {
                         throw AiException("手机端暂时离线（Termux 被回收或隧道断开），可切回云端模型")
                     }

@@ -33,6 +33,8 @@ data class AiProfile(
      */
     var omitTemperature: Boolean = false,
     var maxTokens: Int = 4096,
+    /** 上下文窗口（token）；0=不裁剪。Ocean 2.8 为 49152，App 据此自动裁剪历史 */
+    var contextTokens: Int = 0,
     /** 留空则使用内置的 Agent 系统提示词。 */
     var systemPrompt: String = "",
     var stream: Boolean = true,

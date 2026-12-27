@@ -457,7 +457,7 @@ object ChatController {
                     addItem(
                         ChatItem.Note(
                             nextKey(),
-                            run { val msg = outcome.message.orEmpty(); if (msg.contains("开放") || msg.contains("名额") || msg.contains("登录") || msg.contains("手机端") || msg.contains("服务器暂时无法使用")) msg else "网络中断，回答不完整：${msg}\n可以直接再发一次，或者往上滑看看已经生成的部分。" },
+                            run { val msg = outcome.message.orEmpty(); if (msg.contains("开放") || msg.contains("名额") || msg.contains("登录") || msg.contains("手机端") || msg.contains("服务器暂时无法使用") || msg.contains("上下文")) msg else "网络中断，回答不完整：${msg}\n可以直接再发一次，或者往上滑看看已经生成的部分。" },
                             true
                         )
                     )

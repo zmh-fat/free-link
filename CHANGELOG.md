@@ -3,6 +3,16 @@
 > 每个版本对应的完整源码提交可见 [VERSIONS.md](VERSIONS.md)；
 > 安装包在 [Releases](https://github.com/zmh-fat/free-link/releases) 页面按版本下载。
 
+## 26.0.6.84
+
+`v26.0.6.84` · 2026-12-27
+
+- fix(context): 长对话报「服务器暂时无法使用」——根因是 80B 上下文 32K 被聊天历史撑爆（实测 35004 tokens > 32768）；VPS 又把上游错误误报成 503
+- 80B `-c` 32768 → 49152（48K）
+- App：`AiProfile.contextTokens` + `OpenAiClient.trimForContext()` 自动裁剪历史（保留 system 与最近轮次，tool_calls/tool 成组保留，超长 tool 结果截断）
+- 服务端：转发前按 40K 估算裁剪；上下文错误返回 400 + 明确提示；其他错误不再一律 503
+- 验证：37K token 请求 200；100K 字符极端请求自动裁剪后 200；App 26.0.6.84 安装并显示 Cadence 2.8 Green
+
 ## 26.0.6.83
 
 `v26.0.6.83` · 2026-12-27
