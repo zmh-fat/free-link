@@ -144,7 +144,7 @@ object OceanPresets {
         profile.stream = false
         profile.omitTemperature = true   // 采样参数由服务端固定
         profile.maxTokens = 2048
-        profile.contextTokens = 49152   // 80B 已扩到 48K 上下文；App 会按预算自动裁剪
+        profile.contextTokens = 241664   // 80B 目标 241K（236KiB）上下文；App 按预算自动裁剪
         profile.personaId = if (isCadenceModel(profile.model)) "cadence" else "hua"
         profile.isLolita = isLolitaModel(profile.model)
         profile.systemPrompt = if (isCadenceModel(profile.model)) PERSONA_CADENCE else ""

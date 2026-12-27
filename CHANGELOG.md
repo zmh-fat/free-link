@@ -3,6 +3,15 @@
 > 每个版本对应的完整源码提交可见 [VERSIONS.md](VERSIONS.md)；
 > 安装包在 [Releases](https://github.com/zmh-fat/free-link/releases) 页面按版本下载。
 
+## 26.0.6.85
+
+`v26.0.6.85` · 2026-12-27
+
+- feat(context): 上下文目标 241K（`contextTokens=241664`）；服务端裁剪目标 237000
+- 80B 需以 `-c 241664 -ctk q8_0 -ctv q8_0 --flash-attn on --no-mmap` 启动（脚本 `E:\ocean ai\build\start_qcn_241k.sh`）后生效
+- 当前 80B 48K 配置下 App 不再主动裁剪历史（仅按 241K 预算）
+- 真机安装 26.0.6.85，模型仍为 Cadence 2.8 Green
+
 ## 26.0.6.84
 
 `v26.0.6.84` · 2026-12-27
