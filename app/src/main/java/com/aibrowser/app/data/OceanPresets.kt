@@ -10,8 +10,8 @@ import java.net.URL
  * 内置 Ocean AI（v1.0 接入说明）。
  *
  * 一个地址、两个模型：
+ *   ocean-cadence-2.8    Cadence 2.8 Green，官方默认模型，**支持全部工具调用**
  *   ocean-lolita-latest  拟人对话（角色 HUA），分条连发，**只能聊天**
- *   ocean-cadence-1      通用对话（Qwen3-14B），一句话完整回复，**可执行任何任务**
  *
  * 注意：
  *  - 目前无鉴权，地址本身就是凭证，别外传（说明第八条第 1 点）
@@ -26,8 +26,29 @@ object OceanPresets {
     private const val HOST = "http://189.24.78.12"
 
     const val MODEL_LOLITA = "ocean-lolita-latest"
-    const val MODEL_CADENCE = "ocean-cadence-1"
+    const val MODEL_CADENCE = "ocean-cadence-2.8"
+    const val NAME_CADENCE = "Cadence 2.8 Green"
     const val NAME_HOMER = "Cadence Homer（手机端）"
+
+    /** 官方旧模型 id：升级到 26.0.6.83 时统一迁移到 Cadence 2.8 Green */
+    private val LEGACY_OFFICIAL = setOf(
+        "ocean-cadence-1", "ocean-cadence-code-1", "ocean-cadence-2.6", "ocean-cadence-2.7"
+    )
+
+    /** 模型 id → 界面展示名（不把内部 id 直接甩给用户） */
+    fun displayName(model: String?): String {
+        val m = model.orEmpty()
+        return when {
+            m == MODEL_CADENCE -> NAME_CADENCE
+            m.startsWith("ocean-cadence-2.7") -> "Cadence 2.7 Green"
+            m.startsWith("ocean-cadence-2.6") -> "Cadence 2.6 Green"
+            m == "ocean-cadence-1" || m == "ocean-cadence-code-1" -> "Cadence Green（旧版）"
+            isLolitaModel(m) -> "Lolita 拟人"
+            m == "cadence-homer" -> NAME_HOMER
+            m.isBlank() -> "默认模型"
+            else -> m
+        }
+    }
 
     /**
      * 维护开关（kill switch）。
@@ -56,10 +77,11 @@ object OceanPresets {
     const val LOLITA_NOTICE = "由程序生成 · 角色为虚构人物，以某种说话方式为参照训练，非真人"
 
     private val PERSONA_CADENCE = """
-## 角色：Ocean Cadence
-- 你是通用助手，可以执行任何任务：查资料、写代码、改文件、多步操作。
+## 角色：Cadence 2.8 Green
+- 你是 Ocean 的 Cadence 2.8 Green，可以调用全部工具执行任务：查资料、写代码、改文件、操作手机、多步操作。
 - 先给结论，再给必要的细节；代码要完整可运行。
-- 多步任务先列计划再执行，每步汇报结果。
+- 多步任务先列计划再执行；需要工具时直接调用，拿到结果后继续，不要只描述而不动手。
+- 不要编造工具结果；工具失败就说明并换方法。
 """.trimIndent()
 
     /**
@@ -101,13 +123,20 @@ object OceanPresets {
 
         profile.baseUrl = "$HOST/v1"
         profile.apiKey = ""          // 无鉴权
-        profile.models = listOf(MODEL_LOLITA, MODEL_CADENCE)
+        profile.models = listOf(MODEL_CADENCE, MODEL_LOLITA)
+        // 官方默认模型：Cadence 2.8 Green。
+        // 26.0.6.83 首次启动时，把旧默认（Cadence 1 / 2.6 / 2.7 / Lolita）统一迁到 2.8；
+        // 之后用户手动切到 Lolita 会被保留（只迁移一次）。
+        val prefs = com.aibrowser.app.App.ctx.getSharedPreferences("ocean_presets", android.content.Context.MODE_PRIVATE)
+        val firstRun28 = !prefs.getBoolean("default_28_migrated", false)
         if (profile.model.isBlank() || profile.models?.contains(profile.model) != true ||
-            isMaintenance(profile.model)
+            isMaintenance(profile.model) || profile.model in LEGACY_OFFICIAL ||
+            (firstRun28 && isLolitaModel(profile.model))
         ) {
-            profile.model = MODEL_LOLITA
+            profile.model = MODEL_CADENCE
         }
-        // Ocean 两个模型都不支持 function calling，一律不挂工具
+        if (firstRun28) prefs.edit().putBoolean("default_28_migrated", true).apply()
+        // Cadence 2.8 Green 支持全部工具调用；Lolita 只聊天，buildTools 会单独排除
         profile.supportsTools = true    // 网关已支持 function calling
         profile.supportsVision = false
         // Cadence 会忽略 stream:true 直接返回整包 JSON，

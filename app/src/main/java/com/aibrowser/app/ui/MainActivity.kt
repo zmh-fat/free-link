@@ -332,7 +332,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
                 m == p.model -> "　✓"
                 else -> ""
             }
-            val row = sheetRow(m + mark) {
+            val row = sheetRow(com.aibrowser.app.data.OceanPresets.displayName(m) + mark) {
                 if (maint) {
                     hideCurrentSheet()
                     toast("Lolita 维护中，暂时用不了，先选 Cadence")
@@ -407,7 +407,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         }
         cachedTools = null
         startPage.refresh()
-        toast("已切到 " + model.ifBlank { p.name })
+        toast("已切到 " + com.aibrowser.app.data.OceanPresets.displayName(model.ifBlank { p.name }))
     }
 
     /**
@@ -644,7 +644,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     /** 列表里怎么显示配置：内置 Candy AI 不暴露底层模型名。 */
     private fun profileLabel(p: AiProfile): String =
-        p.name + " " + p.model
+        p.name + " " + com.aibrowser.app.data.OceanPresets.displayName(p.model)
 
     /** 悬浮胶囊只在「无障碍」模式挂出来；其它模式一律用应用内胶囊。 */
     private fun syncCapsuleOverlay() {
@@ -1088,8 +1088,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         // Ocean 洛丽塔只能聊天：不挂任何工具（说明第二条）
         // 其它接口按自己的 supportsTools 标记决定
         val activeNow = AiProfileStore.active()
-        // Ocean 服务端不支持 function calling：塞工具会导致它回 200 但内容为空
-        // Ocean 云端已支持 function calling（2026-12-12 起），只有洛丽塔仍不挂工具
+        // Cadence 2.8 Green 支持全部工具调用（40+ 个工具）；只有洛丽塔仍不挂工具
         val lolitaOnly = activeNow != null &&
                 com.aibrowser.app.data.OceanPresets.isLolitaModel(activeNow.model)
         if (lolitaOnly || activeNow?.supportsTools == false) {
@@ -1111,11 +1110,11 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             cachedTools = pure
             return pure
         }
-        // 能力开关可叠加
+        // Cadence 2.8 Green 支持全部工具调用：shell / 脚本 / self_patch 也全部暴露。
+        // 危险工具仍由 toolConfirmer() 逐个确认（shell_exec / script_run / self_patch 永远要确认）。
         val selfBuild = com.aibrowser.app.data.ChatFlags.selfBuild(this@MainActivity)
-        val ptc = com.aibrowser.app.data.ChatFlags.ptc(this)
-        if (currentMode() == ChatMode.FULL || selfBuild) list.addAll(shellTools.create())
-        if (ptc || selfBuild) list.addAll(scriptTools.create(forSelfBuild = selfBuild))
+        list.addAll(shellTools.create())
+        list.addAll(scriptTools.create(forSelfBuild = selfBuild))
         list.add(askUserTool())
         val tools = Tools(list)
         cachedTools = tools

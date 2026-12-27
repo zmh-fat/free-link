@@ -83,9 +83,10 @@ object OceanModels {
             val list = fetch(ctx) ?: return@Thread
             runCatching {
                 val cloudIds = list.filter { it.backend != "phone" }.map { it.id }
+                    .filterNot { it.startsWith("ocean-cadence-2.6") || it.startsWith("ocean-cadence-2.7") }
                 val ocean = AiProfileStore.all().firstOrNull { it.name == OceanPresets.NAME }
                 if (ocean != null && cloudIds.isNotEmpty()) {
-                    val merged = (ocean.models.orEmpty() + cloudIds).distinct()
+                    val merged = (listOf(OceanPresets.MODEL_CADENCE) + ocean.models.orEmpty() + cloudIds).distinct()
                     if (merged != ocean.models) {
                         AiProfileStore.upsert(ocean.copy(models = merged))
                     }

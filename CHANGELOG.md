@@ -3,6 +3,16 @@
 > 每个版本对应的完整源码提交可见 [VERSIONS.md](VERSIONS.md)；
 > 安装包在 [Releases](https://github.com/zmh-fat/free-link/releases) 页面按版本下载。
 
+## 26.0.6.83
+
+`v26.0.6.83` · 2026-12-27
+
+- feat(model): 官方默认模型改为 Cadence 2.8 Green（`ocean-cadence-2.8`）；旧 Cadence 1/2.6/2.7 与旧默认 Lolita 首次启动自动迁移到 2.8；模型名显示为「Cadence 2.8 Green」
+- feat(tools): 支持全部工具调用（40+ 工具）：默认开放 shell / script / self_patch / 设备 / 文件 / 网络 / 传感器 / bot / 任务 / 系统；危险工具仍逐个确认
+- fix(tools): 只返回 `tool_calls` 时不再被 `performWithToolFallback()` 误判为空回复而重试掉工具
+- feat(server): Cadence 2.8 带 `tools` 时原样走 function calling 通道；不带 tools 的编码请求走 2.8 Coding Agent
+- 真机验证：P50 Pro 上默认模型、`打开微信`、`shell_exec echo hello_jarvis` 均通过
+
 ## 26.0.6.20
 
 `v26.0.6.20` · 2026-11-28

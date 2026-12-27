@@ -1,6 +1,7 @@
 # Ocean 手机端 App · 转接文档
 
-> 更新：2026-12-27 · 当前版本 **26.0.6.82**（版本码 26000683，提交 f39d693）
+> 更新：2026-12-27 · 当前版本 **26.0.6.83**（版本码 26000684，tag `v26.0.6.83`）
+> 26.0.6.83：**默认官方模型 = Cadence 2.8 Green（ocean-cadence-2.8）**；**支持全部工具调用**（40+ 工具，含 shell/脚本/设备操作）。已在华为 P50 Pro（Android 12）真机验证。
 > 读者：接手开发的另一个 AI / 工程师
 
 ---
@@ -185,15 +186,18 @@ App 行为：启动时 `checkUpdateOnLaunch()`，6 小时内只查一次；
   root 账号 `00000000000` 不受限（App 里同样可以登录它）。
 - 登录：`POST /api/login`，**不发验证码**；token 放 `x-token` 头。
 - 模型 id（以 `/api/models` 为准，别硬编码）：
-  目前 `ocean-cadence-2.8`（Cadence Green 2.8）、`cadence-homer`（Cadence Blue）；
+  目前 `ocean-cadence-2.8`（Cadence 2.8 Green，App 默认官方模型）、`cadence-homer`（Cadence Blue）；
   旧的 `ocean-cadence-1` / `ocean-cadence-code-1` 仍能用（网关别名）。
 - **流式帧**：服务端发的是 `data: {"delta":"…"}`（顶层 delta），
   也兼容 OpenAI 格式 `choices[0].delta.content`。解析器两套都要支持，
   否则 UI 空白（历史大坑）。
 - **SSE 被 gzip 压住会把流式变成「等完再出」**：请求头固定
   `Accept-Encoding: identity`；逐行读 + 按 `\n\n` 分块解析。
-- **工具调用**：Ocean 云端模型 `supportsTools` 已开；但历史上「带 tools 会 200 空回复」，
-  所以 `performWithToolFallback()` 会在空内容时自动去掉 tools 重试一次。
+- **工具调用（26.0.6.83 已修）**：Ocean 云端模型 `supportsTools` 已开；26.0.6.83 起：
+  - `performWithToolFallback()` 只在「既无 content 也无 toolCalls」时才去掉 tools 重试（之前只判断 content，导致只返回 tool_calls 时被误重试）；
+  - 服务端 `ocean-cadence-2.8` 带 `tools` 时原样转发到支持 function calling 的本地 80B 通道（不再走编码 Agent）；不带 tools 的编码请求才走 2.8 Agent；
+  - App 默认全部工具开放：`buildTools()` 不再按模式隐藏 shell / script / self_patch；`shell_exec` / `script_run` / `self_patch` 永远弹确认；
+  - 真机验证：`帮我打开微信` → 弹「AI 想要操控手机」→ 允许 → 微信启动；`用 shell 执行 echo hello_jarvis` → 确认 → 返回 `hello_jarvis`。
 - **手机端 Homer**：
   - 路径 `/phone/v1/chat/completions`，**不要传 model 字段**（单模型接口）
   - 上下文只有 **1024 tokens** → `trimForPhone()` 按 700 token 预算裁剪历史
@@ -260,14 +264,14 @@ app/src/main/java/com/aibrowser/app/
 
 ## 10. 已知限制 / 待办
 
-1. **没有真机**：`adb devices` 一直为空，所有改动是构建级验证，需要真机回归。
+1. **真机验证（2026-12-27）**：华为 P50 Pro（JAD-AL00，Android 12 / EMUI 14.2）已装 26.0.6.83 并验证：默认模型显示 `Cadence 2.8 Green`、`帮我打开微信` 工具调用成功、`shell_exec` 执行 `echo hello_jarvis` 成功；touchfish 特别版仅构建验证。
 2. **多点智能 mock 中枢没部署**：`/hub/v1/*` 目前落到官网首页（HTML）。
    配好 nginx 反代后 App 才能连；接口规范见桌面《多点智能-开发对接文档.md》。
 3. **Google OAuth 起始端点**从本机测超时（GitHub 正常）；需要网络可达性验证。
 4. **TouchFish Auth client_id 未填**：两个 App 各自要填一次。
 5. 警告：Gradle 里 `buildDir` 弃用；`UpdateChecker.minBuild` 未使用（可清理）。
 6. 服务器上旧 APK 未清理（26.0.6.56~…，各约 11 MB）。
-7. 工具调用开启后如果模型质量下降，可在「设置 → 对话模式 → 聊天」关闭工具。
+7. 工具调用全部开放；如某次模型选错工具，可切「聊天」模式（无工具）或「完全权限/询问」控制确认；shell/脚本/self_patch 始终需要确认。
 8. Lolita 仍用 `supportsTools=false`（只聊天）。
 
 ---
@@ -298,6 +302,7 @@ app/src/main/java/com/aibrowser/app/
 | 80 | 构建自动同步 dist/latest；老路径恢复 |
 | 81 | 全局毛玻璃/高斯模糊；设置页去重 |
 | 82 | 非开放时段显示「下次开放」时间 |
+| 83 | **默认官方模型改为 Cadence 2.8 Green（ocean-cadence-2.8）；全部工具调用（40+ 工具，含 shell/脚本/设备操作）；修复只返回 tool_calls 时被误去工具重试的 bug；模型名友好显示；旧模型自动迁移到 2.8** |
 
 ---
 

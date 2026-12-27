@@ -173,7 +173,7 @@ class StartPage(
         input.hideModeChip()
         b.modelText.text = when {
             ap == null -> "未配置"
-            ap.model.isNotBlank() -> ap.model.trim()
+            ap.model.isNotBlank() -> com.aibrowser.app.data.OceanPresets.displayName(ap.model.trim())
             ap.customPath.isNotBlank() -> ap.name
             else -> shortName(ap.name)
         }

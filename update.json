@@ -1,6 +1,6 @@
 {
-    "url":  "http://189.24.78.12/download/ocean-android-26.0.6.82.apk",
-    "code":  26000683,
-    "version":  "26.0.6.82",
-    "notes":  "非开放时段提示下次开放"
+  "url": "http://189.24.78.12/download/ocean-android-26.0.6.83.apk",
+  "code": 26000684,
+  "version": "26.0.6.83",
+  "notes": "默认官方模型 Cadence 2.8 Green；全部工具调用"
 }

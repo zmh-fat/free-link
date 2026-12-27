@@ -348,7 +348,8 @@ class OpenAiClient(private val profile: AiProfile) {
     ): StreamResult {
         val first = perform(endpoint, messages, toolSchemas, onDelta, onReasoning,
             modelOverride, thinkingOverride)
-        if (first.content.isNotBlank() || toolSchemas == null || toolSchemas.length() == 0) {
+        // 注意：模型只返回 tool_calls 时 content 为空，这是正常的工具调用，绝不能去掉 tools 重试！
+        if (first.content.isNotBlank() || first.toolCalls.isNotEmpty() || toolSchemas == null || toolSchemas.length() == 0) {
             return first
         }
         com.aibrowser.app.diag.NetLog.log(
