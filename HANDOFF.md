@@ -350,3 +350,10 @@ C:\Users\Administrator\Desktop\Homer-排查清单.md
 - TTS 逐设备取消静音（Realtek 95% + UU 100%）；实测扬声器出声（Realtek 麦回环 RMS≈413）。
 - 多点智能 `/hub/v1/assistant` 已接 Jarvis；家居指令快路径 0.1s。
 - 详细：桌面《Jarvis-多点智能-语音TTS-修复.md》。
+
+### Jarvis 语音交互（17:30 更新）
+- TTS 每次最多约 40 字/2 句，多行列表只念第一行+「详情看屏幕」；提示词要求 1–2 句 ≤60 字。
+- 朗读中：点一下球 / 按 Esc / 空格 / 按住球 / 开始打字 → 立即停嘴（~80ms）；`/local/stop_say`。
+- 打断提问：点一下后自动打开输入框；按住球直接说新问题；打字发送即停；语音人声打断（阈值检测）；说「停/别说了」只停嘴。
+- TTS 改为 Windows SAPI 直接合成（修 pyttsx3 第二次卡死）。
+- 详见桌面《Jarvis-多点智能-语音TTS-修复.md》第七节。
