@@ -450,25 +450,7 @@ function initWindow() {
   $("#winMin")?.addEventListener("click", () => { const p = py(); if (p && p.win_min) p.win_min(); });
   $("#winClose")?.addEventListener("click", () => { const p = py(); if (p && p.win_close) p.win_close(); });
 
-  const bar = $("#dragbar");
-  let dragging = false;
-  if (bar) {
-    bar.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button") || e.button !== 0) return;
-      const p = py();
-      if (p && p.drag_start) { dragging = true; p.drag_start(e.screenX, e.screenY); }
-    });
-    window.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      const p = py();
-      if (p && p.drag_move) p.drag_move(e.screenX, e.screenY);
-    });
-    window.addEventListener("pointerup", () => {
-      if (!dragging) return;
-      dragging = false;
-      const p = py(); if (p && p.drag_end) p.drag_end();
-    });
-  }
+  // 窗口拖拽交给 pywebview 原生 easy_drag（frameless 下整个窗口可拖）；这里只留自定义按钮。
 }
 
 /* ------------------------------------------------------------ 启动 */
