@@ -24,6 +24,7 @@ from core import config, customize, llm, tools       # noqa: E402
 from core.agent import build_toolset, run_agent         # noqa: E402
 from core.company import Company                        # noqa: E402
 from core.mcp import PluginManager, MARKET              # noqa: E402
+from cloud_link import LINK as CLOUD, start_if_enabled   # noqa: E402
 
 VERSION = "1.0.0"
 APP_NAME = "Free net 工作台"
@@ -192,6 +193,8 @@ class Handler(BaseHTTPRequestHandler):
         return self._serve_static(path)
 
     def _api_get(self, path, qs):
+        if path == "/api/cloud/status":
+            return self._send_json(CLOUD.status())
         if path == "/api/status":
             cfg = config.load_config()
             return self._send_json({
@@ -353,6 +356,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/company/reset":
                 COMPANY.reset()
                 return self._send_json({"ok": True, "state": COMPANY.snapshot()})
+            if path == "/api/cloud/start":
+                body = self._body_json() or {}
+                return self._send_json(CLOUD.start(body.get("name")))
+            if path == "/api/cloud/stop":
+                return self._send_json(CLOUD.stop())
+            if path == "/api/cloud/refresh_code":
+                return self._send_json(CLOUD.refresh_code())
             return self._fail(404, "没有这个接口")
         except Exception as e:
             traceback.print_exc()
@@ -414,6 +424,10 @@ def main():
     port = args.port or int(cfg.get("port") or 8788)
 
     threading.Thread(target=PLUGINS.start_enabled, daemon=True).start()
+    try:
+        start_if_enabled()
+    except Exception as _ce:
+        print("[cloud] start fail:", _ce)
 
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     server.daemon_threads = True

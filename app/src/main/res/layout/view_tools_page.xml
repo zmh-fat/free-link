@@ -93,6 +93,19 @@
                 app:cornerRadius="24dp" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/toolCloudPc"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="112dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="6dp"
+                android:gravity="start|center_vertical"
+                android:paddingStart="18dp"
+                android:text="云端电脑\n手机连家里电脑"
+                android:textSize="14sp"
+                app:cornerRadius="24dp" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolDesktop"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="0dp"

@@ -28,3 +28,12 @@ openclaw/logs/
 openclaw/server.log
 openclaw/server.err
 
+# 云端电脑运行态（配对密钥/日志/截图缓存，不提交）
+desktop/data/cloud.json
+desktop/data/cloud.log
+desktop/data/cloud_shots/
+desktop/data/server.out
+desktop/data/server.err
+desktop/data/mock.out
+__pycache__/
+*.pyc

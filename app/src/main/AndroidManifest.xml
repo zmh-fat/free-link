@@ -209,6 +209,12 @@
             android:label="我的文件" />
 
         <activity
+            android:name=".ui.CloudPcActivity"
+            android:exported="false"
+            android:label="云端电脑"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.DesktopActivity"
             android:exported="false"
             android:label="电脑工作台"

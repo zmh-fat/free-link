@@ -812,6 +812,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     fun openCloud() = startActivity(Intent(this, CloudActivity::class.java))
 
+    fun openCloudPc() = startActivity(Intent(this, CloudPcActivity::class.java))
+
     fun openFiles() = startActivity(Intent(this, FilesActivity::class.java))
 
     fun openAutomation() = startActivity(Intent(this, AutomationActivity::class.java))
@@ -1391,6 +1393,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         click(com.aibrowser.app.R.id.toolCollab) { openCollab() }
         click(com.aibrowser.app.R.id.toolFiles) { openFiles() }
         click(com.aibrowser.app.R.id.toolCloud) { openCloud() }
+        click(com.aibrowser.app.R.id.toolCloudPc) { openCloudPc() }
         click(com.aibrowser.app.R.id.toolDesktop) { openDesktopWorkbench() }
         click(com.aibrowser.app.R.id.toolAccess) { openAccessibilitySettings() }
         click(com.aibrowser.app.R.id.toolGlass) { openGlassPreview() }

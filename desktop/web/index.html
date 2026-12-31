@@ -39,7 +39,10 @@
     <!-- ============ 对话 ============ -->
     <section class="view active" id="view-chat">
       <header class="view-head">
-        <h1>对话</h1>
+        <div class="head-left">
+          <button class="cloud-top" id="btnCloudTop" title="启动云端 · 用手机连这台电脑">☁ 云端</button>
+          <h1>对话</h1>
+        </div>
         <div class="head-right">
           <select id="modelBadge" class="pill" title="当前模型"></select>
           <button class="ghost" id="btnNewChat">新对话</button>
@@ -124,6 +127,22 @@
       </header>
 
       <div class="plugins-body">
+        <div class="cloud-card" id="cloudCard">
+          <div class="cloud-head">
+            <b>☁ 云端 · 连家里的电脑</b>
+            <span class="cloud-pill" id="cloudState">未启动</span>
+          </div>
+          <p class="mini" id="cloudHint">启动后，手机 App「云端电脑」输入下方配对码即可远程操控这台电脑；中继走 189.24.78.12。</p>
+          <div class="cloud-row">
+            <span class="cloud-label">配对码</span>
+            <b class="cloud-code" id="cloudCode">------</b>
+            <button class="primary" id="btnCloudStart">启动云端</button>
+            <button class="ghost" id="btnCloudStop" style="display:none">停止</button>
+            <button class="ghost" id="btnCloudRefresh">刷新配对码</button>
+          </div>
+          <p class="mini" id="cloudDetail">中继：http://189.24.78.12 · 手机端在 开始页左上角「云端」或 工具 → 云端电脑</p>
+        </div>
+
         <h3 class="sec-title">已安装</h3>
         <div class="plugin-list" id="pluginList"></div>
 

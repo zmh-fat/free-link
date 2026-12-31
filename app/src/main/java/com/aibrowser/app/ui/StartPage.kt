@@ -89,6 +89,7 @@ class StartPage(
         setupReasoning()
         b.btnUsage.setOnClickListener { showUsage() }
         pickGreeting()
+        b.btnStartCloud.setOnClickListener { host.openCloudPc() }
         b.btnStartDrawer.setOnClickListener { host.showChatHistory() }
         b.btnStartDrawer.setOnLongClickListener {
             host.toggleDrawer()

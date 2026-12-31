@@ -29,7 +29,17 @@
         android:paddingEnd="6dp"
         android:paddingBottom="2dp">
 
-        <!-- 豆包式：左上角 ☰ 打开抽屉（历史对话 / 设置 / 云空间都在这儿） -->
+        <!-- 左上角第一个：云端电脑（手机连家里电脑）；☰ 仍负责历史/设置 -->
+        <ImageButton
+            android:id="@+id/btnStartCloud"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="云端电脑"
+            android:padding="9dp"
+            android:src="@drawable/ic_cloud"
+            app:tint="?attr/brandColor" />
+
         <ImageButton
             android:id="@+id/btnStartDrawer"
             android:layout_width="42dp"

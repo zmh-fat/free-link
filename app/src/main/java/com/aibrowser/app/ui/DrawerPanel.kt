@@ -104,7 +104,8 @@ class DrawerPanel(
         section("云与电脑")
         action(R.drawable.ic_folder, "我的文件", R.color.brand_primary) { host.openFiles() }
         action(R.drawable.ic_cloud, "云空间（NAS）", R.color.brand_primary) { host.openCloud() }
-        action(R.drawable.ic_desktop, "连接电脑工作台", R.color.brand_primary) { host.openDesktopWorkbench() }
+        action(R.drawable.ic_cloud, "云端电脑（连家里电脑）", R.color.brand_primary) { host.openCloudPc() }
+        action(R.drawable.ic_desktop, "连接电脑工作台（局域网）", R.color.brand_primary) { host.openDesktopWorkbench() }
         action(R.drawable.ic_bolt, "自动化（定时 / 机器人）", R.color.brand_primary) { host.openAutomation() }
         action(R.drawable.ic_apps, "多 AI 协作", R.color.brand_primary) { host.openCollab() }
 

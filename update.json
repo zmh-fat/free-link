@@ -1,6 +1,6 @@
 {
-  "url": "http://189.24.78.12/download/ocean-android-26.0.6.84.apk",
-  "code": 26000685,
-  "version": "26.0.6.84",
-  "notes": "修复长对话上下文溢出（48K + 自动裁剪）"
+  "url": "http://189.24.78.12/download/ocean-android-26.0.6.86.apk",
+  "code": 26000687,
+  "version": "26.0.6.86",
+  "notes": "新增云端电脑（连家里电脑）：左上角云端入口"
 }

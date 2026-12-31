@@ -390,3 +390,35 @@ h1, h2, h3 { margin: 0; font-weight: 650; }
   .emp-mid { grid-template-columns: 1fr; }
   .emp-acts { flex-wrap: wrap; }
 }
+
+
+/* ============ 云端（手机连电脑） ============ */
+.head-left { display: flex; align-items: center; gap: 10px; }
+.cloud-top {
+  background: linear-gradient(135deg, #23346b, #3a2a6b); color: #dbe4ff;
+  border: 1px solid #3d4f8a; border-radius: 10px; padding: 7px 12px; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.cloud-top:hover { border-color: #6f8cff; color: #fff; }
+.cloud-card {
+  background: linear-gradient(135deg, #161d31, #1b1830);
+  border: 1px solid #33405f; border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 18px;
+}
+.cloud-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.cloud-head b { font-size: 14px; }
+.cloud-pill {
+  margin-left: auto; font-size: 11px; padding: 3px 9px; border-radius: 999px;
+  background: #2a3145; color: #a9b4cc; border: 1px solid #394258;
+}
+.cloud-pill.on { background: #163a2c; color: #67e0a8; border-color: #235c46; }
+.cloud-pill.wait { background: #3a3219; color: #ffd166; border-color: #5c4a20; }
+.cloud-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 8px; }
+.cloud-label { color: var(--dim); font-size: 12px; }
+.cloud-code {
+  font-size: 22px; letter-spacing: 5px; color: #dbe4ff; background: #0c1224;
+  border: 1px dashed #4a5a85; border-radius: 10px; padding: 4px 14px; font-family: ui-monospace, Consolas, monospace;
+}
+@media (max-width: 720px) {
+  .cloud-code { font-size: 18px; padding: 3px 10px; }
+}

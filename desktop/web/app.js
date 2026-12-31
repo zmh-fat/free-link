@@ -648,6 +648,92 @@ $("#btnResetAll").addEventListener("click", async () => {
   } catch (e) { toast(e.message, true); }
 });
 
+
+/* ------------------------------------------------------------ 云端（手机连这台电脑） */
+
+async function loadCloudStatus() {
+  try {
+    const j = await api("/api/cloud/status");
+    S.cloud = j;
+    renderCloud();
+  } catch (e) { /* 云端接口不可用时静默 */ }
+}
+
+function renderCloud() {
+  const c = S.cloud || {};
+  const pill = $("#cloudState"), code = $("#cloudCode"), detail = $("#cloudDetail");
+  const startBtn = $("#btnCloudStart"), stopBtn = $("#btnCloudStop"), refBtn = $("#btnCloudRefresh");
+  if (!pill) return;
+  if (!c.enabled) {
+    pill.textContent = "未启动"; pill.className = "cloud-pill";
+    if (code) code.textContent = c.pair_code || "------";
+  } else if (c.paired) {
+    pill.textContent = "已连接手机"; pill.className = "cloud-pill on";
+    if (code) code.textContent = "已配对";
+  } else {
+    pill.textContent = "等待手机输入配对码"; pill.className = "cloud-pill wait";
+    if (code) code.textContent = c.pair_code || "------";
+  }
+  if (startBtn) startBtn.style.display = c.enabled ? "none" : "";
+  if (stopBtn) stopBtn.style.display = c.enabled ? "" : "none";
+  if (refBtn) refBtn.style.display = (c.enabled && !c.paired) ? "" : "none";
+  if (detail) {
+    let t = "中继：" + (c.relay || "http://189.24.78.12");
+    if (c.pc_id) t += " · 设备：" + c.name + "（" + c.pc_id.slice(0, 11) + "…）";
+    if (c.last_error) t += " · 错误：" + c.last_error;
+    detail.textContent = t;
+  }
+}
+
+function openCloudPanel() {
+  switchView("plugins");
+  loadCloudStatus();
+  setTimeout(() => {
+    const el = $("#cloudCard");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 220);
+}
+
+async function startCloud() {
+  try {
+    await api("/api/cloud/start", { method: "POST", body: JSON.stringify({}) });
+    await loadCloudStatus();
+    toast("云端已启动：把配对码填到手机「云端电脑」里");
+    return true;
+  } catch (e) {
+    toast("启动云端失败：" + e.message, true);
+    return false;
+  }
+}
+
+async function stopCloud() {
+  try {
+    await api("/api/cloud/stop", { method: "POST", body: JSON.stringify({}) });
+    await loadCloudStatus();
+    toast("云端已停止");
+  } catch (e) { toast("停止失败：" + e.message, true); }
+}
+
+async function refreshCloudCode() {
+  try {
+    await api("/api/cloud/refresh_code", { method: "POST", body: JSON.stringify({}) });
+    await loadCloudStatus();
+    toast("配对码已刷新，请填到手机里");
+  } catch (e) { toast("刷新失败：" + e.message, true); }
+}
+
+$("#btnCloudTop")?.addEventListener("click", async () => {
+  const c = S.cloud || {};
+  if (!c.enabled) {
+    const ok = await startCloud();
+    if (!ok) return;
+  }
+  openCloudPanel();
+});
+$("#btnCloudStart")?.addEventListener("click", startCloud);
+$("#btnCloudStop")?.addEventListener("click", stopCloud);
+$("#btnCloudRefresh")?.addEventListener("click", refreshCloudCode);
+
 /* ------------------------------------------------------------ 启动 */
 
 (function boot() {
@@ -663,4 +749,6 @@ $("#btnResetAll").addEventListener("click", async () => {
     if (v && document.getElementById("view-" + v) && v !== S.view) switchView(v);
   });
   setInterval(loadStatus, 15000);
+  loadCloudStatus();
+  setInterval(loadCloudStatus, 5000);
 })();
