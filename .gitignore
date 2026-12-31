@@ -37,3 +37,8 @@ desktop/data/server.err
 desktop/data/mock.out
 __pycache__/
 *.pyc
+desktop/data/local_ai.json
+desktop/data/app_shots/
+desktop/data/cloud_ai.json
+desktop/data/app.out
+desktop/data/app.err

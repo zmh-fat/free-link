@@ -8,7 +8,6 @@
 import argparse
 import json
 import os
-import queue
 import socket
 import sys
 import threading
@@ -22,45 +21,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from core import config, customize, llm, tools       # noqa: E402
 from core.agent import build_toolset, run_agent         # noqa: E402
-from core.company import Company                        # noqa: E402
 from core.mcp import PluginManager, MARKET              # noqa: E402
 from cloud_link import LINK as CLOUD, start_if_enabled   # noqa: E402
+from local_agent import LOCAL_AI, SHOT_DIR               # noqa: E402
 
-VERSION = "1.0.0"
-APP_NAME = "Free net 工作台"
-
-
-# ---------------------------------------------------------------------- 事件广播
-
-class Broadcaster:
-    def __init__(self):
-        self.subs = []
-        self.lock = threading.Lock()
-
-    def subscribe(self):
-        q = queue.Queue(maxsize=200)
-        with self.lock:
-            self.subs.append(q)
-        return q
-
-    def unsubscribe(self, q):
-        with self.lock:
-            if q in self.subs:
-                self.subs.remove(q)
-
-    def publish(self, event):
-        with self.lock:
-            subs = list(self.subs)
-        for q in subs:
-            try:
-                q.put_nowait(event)
-            except Exception:
-                pass
+VERSION = "2.0.0"
+APP_NAME = "Free net"
 
 
-BROADCAST = Broadcaster()
+# ---------------------------------------------------------------------- 插件
+
 PLUGINS = PluginManager()
-COMPANY = Company(BROADCAST.publish, PLUGINS)
 
 
 # ---------------------------------------------------------------------- 工具
@@ -195,6 +166,11 @@ class Handler(BaseHTTPRequestHandler):
     def _api_get(self, path, qs):
         if path == "/api/cloud/status":
             return self._send_json(CLOUD.status())
+        if path == "/api/app/config":
+            return self._send_json({"ok": True, "config": LOCAL_AI.config_view(),
+                                    "version": VERSION, "name": APP_NAME})
+        if path.startswith("/api/app/shot/"):
+            return self._app_shot(path[len("/api/app/shot/"):])
         if path == "/api/status":
             cfg = config.load_config()
             return self._send_json({
@@ -208,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
                 "lanUrl": "http://%s:%d" % (_lan_ip(), self.server.server_address[1]),
                 "workspace": config.workspace_dir(),
                 "plugins": len(PLUGINS.list()),
-                "companyBusy": COMPANY.snapshot().get("busy", False),
+                "app": "app-v2",
             })
         if path == "/api/config":
             return self._send_json({"ok": True, "config": config.load_config()})
@@ -227,37 +203,34 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json({"ok": True, "items": schemas})
         if path == "/api/sessions":
             return self._send_json({"ok": True, "items": _session_store()})
-        if path == "/api/company":
-            return self._send_json({"ok": True, "state": COMPANY.snapshot()})
         if path == "/api/files":
             rel = qs.get("path", ["."])[0]
             try:
                 return self._send_json({"ok": True, "text": tools.list_files(rel, 3)})
             except Exception as e:
                 return self._fail(400, str(e))
-        if path == "/api/events":
-            return self._events()
         return self._fail(404, "没有这个接口")
 
-    def _events(self):
-        self._sse_start()
-        q = BROADCAST.subscribe()
+    def _app_shot(self, name):
+        name = os.path.basename(name or "")
+        full = os.path.realpath(os.path.join(SHOT_DIR, name))
+        if not full.startswith(os.path.realpath(SHOT_DIR)) or not os.path.isfile(full):
+            return self._fail(404, "图片不存在")
+        with open(full, "rb") as f:
+            data = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/png")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
         try:
-            self._sse_send({"type": "hello", "state": COMPANY.snapshot()})
-            while True:
-                try:
-                    ev = q.get(timeout=15)
-                    if not self._sse_send(ev):
-                        break
-                except queue.Empty:
-                    if not self._sse_send({"type": "ping"}):
-                        break
-        finally:
-            BROADCAST.unsubscribe(q)
+            self.wfile.write(data)
+        except Exception:
+            pass
 
     def _serve_static(self, path):
-        if path in ("/", ""):
-            path = "/index.html"
+        if path in ("/", "", "/app", "/index.html", "/app/"):
+            path = "/app_ui.html"
         rel = path.lstrip("/").replace("\\", "/")
         if ".." in rel.split("/"):
             return self._fail(400, "路径非法")
@@ -349,13 +322,12 @@ class Handler(BaseHTTPRequestHandler):
                 body = self._body_json()
                 out = PLUGINS.call(body.get("tool"), body.get("arguments") or {})
                 return self._send_json({"ok": True, "result": out})
-            if path == "/api/company/assign":
-                body = self._body_json()
-                COMPANY.assign(body.get("goal"))
-                return self._send_json({"ok": True, "state": COMPANY.snapshot()})
-            if path == "/api/company/reset":
-                COMPANY.reset()
-                return self._send_json({"ok": True, "state": COMPANY.snapshot()})
+            if path == "/api/app/chat":
+                body = self._body_json() or {}
+                return self._send_json(LOCAL_AI.chat(body.get("text")))
+            if path == "/api/app/config":
+                body = self._body_json() or {}
+                return self._send_json({"ok": True, "config": LOCAL_AI.save(body)})
             if path == "/api/cloud/start":
                 body = self._body_json() or {}
                 return self._send_json(CLOUD.start(body.get("name")))

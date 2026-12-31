@@ -366,3 +366,14 @@ C:\Users\Administrator\Desktop\Homer-排查清单.md
 - 中继接口 `/api/cloud/*`（`cloud_api.py`）；电脑端连接器 `desktop/cloud_link.py`；支持：列目录/读/写/跑 PowerShell/打开应用/打开网址/截屏（图片回传）/系统信息 + 自然语言 Agent。
 - 实测：配对在线、列文件 0.3s、写文件/读回、命令、截屏、自然语言写文件 11.6s 成功；手机 26.0.6.86 已装（测试时锁屏，UI 待解锁自测）。
 - 详细：桌面《Ocean 项目/云端电脑-方案与进展.md》。
+
+---
+
+## 附：电脑端反重力桌面 App 2.0.0（2026-12-31）
+- 电脑端改为**原生桌面 App**（`desktop/app.py`，pywebview 无边框窗口；桌面 `Free net 电脑端.bat` 启动），不再是网页工作台/浏览器。
+- 全新**反重力 UI**：深空极光、上浮星尘、悬浮粒子球、玻璃卡片；页面：对话 / 能力（插件·安装软件）/ 手机 / 设置。
+- **虚拟公司已删除**：`core/company.py`、`data/company.json`、`workspace/company/`、`/api/company*`；旧 `web/index.html|app.js|style.css` 已删。
+- **本地 AI**：`local_agent.py`（FreeAI qwen3.8-max:free，可设置里换接口/模型/Key）；文件/命令/开应用/截屏本机真实执行；截图 `data/app_shots` + `/api/app/shot/*`。
+- 手机连接保留：PC 端「手机」胶囊/手机页显示配对码；打开 App 自动连中继，关闭自动停；手机 26.0.6.86「云端电脑」不变。
+- 实测：本地看桌面 0.0s、截屏 0.2s、AI 写文件 10.0s；手机→中继→PC 系统信息 10.9s；`/api/company` 404。
+- 详细：桌面《Ocean 项目/FreeNet-反重力桌面App.md》《Ocean 项目/FreeNet截图/》。

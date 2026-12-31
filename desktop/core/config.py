@@ -15,7 +15,6 @@ WEB_DIR = os.path.join(BASE_DIR, "web")
 CONFIG_FILE = os.path.join(DATA_DIR, "config.json")
 SESSIONS_FILE = os.path.join(DATA_DIR, "sessions.json")
 PLUGINS_FILE = os.path.join(DATA_DIR, "plugins.json")
-COMPANY_FILE = os.path.join(DATA_DIR, "company.json")
 
 _lock = threading.Lock()
 
@@ -92,10 +91,3 @@ def load_plugins():
 def save_plugins(items):
     _write_json(PLUGINS_FILE, items)
 
-
-def load_company():
-    return _read_json(COMPANY_FILE, None)
-
-
-def save_company(state):
-    _write_json(COMPANY_FILE, state)
