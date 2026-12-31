@@ -29,17 +29,6 @@
         android:paddingEnd="6dp"
         android:paddingBottom="2dp">
 
-        <!-- 左上角第一个：云端电脑（手机连家里电脑）；☰ 仍负责历史/设置 -->
-        <ImageButton
-            android:id="@+id/btnStartCloud"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="云端电脑"
-            android:padding="9dp"
-            android:src="@drawable/ic_cloud"
-            app:tint="?attr/brandColor" />
-
         <ImageButton
             android:id="@+id/btnStartDrawer"
             android:layout_width="42dp"
@@ -441,5 +430,49 @@
             android:text="↓ 最新"
             android:textSize="12sp"
             app:cornerRadius="22dp" />
+    </LinearLayout>
+
+    <!-- 云端状态条：半透明，进入 App 显示；滑动/滚动自动隐去 -->
+    <LinearLayout
+        android:id="@+id/cloudBanner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="52dp"
+        android:background="@drawable/bg_cloud_banner"
+        android:clickable="true"
+        android:elevation="6dp"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/cloudBannerDot"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textColor="@color/ocean_mint"
+            android:textSize="10sp" />
+
+        <TextView
+            android:id="@+id/cloudBannerText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="7dp"
+            android:text="Ocean 云端 · 检查中…"
+            android:textColor="@color/ocean_text"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="›"
+            android:textColor="@color/ocean_dim"
+            android:textSize="15sp" />
     </LinearLayout>
 </FrameLayout>

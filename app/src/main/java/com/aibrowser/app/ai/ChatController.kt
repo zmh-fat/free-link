@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import com.aibrowser.app.cloud.CloudReply
 
 // ------------------------------------------------------------------ 界面条目模型
 
@@ -475,6 +476,75 @@ object ChatController {
             setBusy(false)
             setStatus("")
             persist()
+        }
+    }
+
+
+    /**
+     * 云端模式：主页面直接把消息交给家里的电脑（经 189.24.78.12 中继）。
+     * chat 由调用方提供（负责网络与在线电脑选择）；这里只管界面、历史和持久化。
+     */
+    fun sendCloud(userText: String, chat: suspend (List<Pair<String, String>>) -> CloudReply) {
+        val text = userText.trim()
+        if (text.isEmpty()) return
+        if (busy) {
+            addItem(ChatItem.Note(nextKey(), "上一轮还没结束，稍等几秒再发。", true))
+            return
+        }
+        lastTurnWasUrlOpen = false
+        lastTurnOpenedUrl = false
+        lastTurnAnswerChars = 0
+        filesThisTurn.clear()
+        addItem(ChatItem.User(nextKey(), text))
+        apiMessages.add(ApiMessage(role = "user", content = text))
+        persist()
+        running = scope.launch {
+            currentAuthor = ""
+            currentBrand = "ocean"
+            setBusy(true)
+            setStatus("正在连家里的电脑…")
+            startThinking()
+            try {
+                val history = apiMessages.dropLast(1)
+                    .filter { it.role == "user" || it.role == "assistant" }
+                    .takeLast(8)
+                    .map { it.role to (it.content ?: "") }
+                val r = chat(history)
+                dropThinking()
+                if (r.ok) {
+                    var body = r.reply.ifBlank { "好了。" }
+                    if (r.cards.isNotEmpty()) {
+                        body += "\n\n📷 截图已保存：\n" + r.cards.joinToString("\n")
+                    }
+                    val meta = buildString {
+                        append("Ocean 云端")
+                        if (r.pcName.isNotBlank()) append(" · ").append(r.pcName)
+                        if (r.model.isNotBlank()) append(" · ").append(r.model)
+                    }
+                    addItem(
+                        ChatItem.Assistant(
+                            nextKey(), body, streaming = false, meta = meta, brand = "ocean"
+                        )
+                    )
+                    apiMessages.add(ApiMessage(role = "assistant", content = r.reply.ifBlank { "好了。" }))
+                    lastTurnAnswerChars = body.length
+                    persist()
+                } else {
+                    addItem(ChatItem.Note(nextKey(), r.error.ifBlank { "家里的电脑没做成，稍后再试。" }, true))
+                }
+            } catch (e: CancellationException) {
+                dropThinking()
+                addItem(ChatItem.Note(nextKey(), "已停止。", false))
+            } catch (e: Throwable) {
+                dropThinking()
+                Log.e(TAG, "云端发送失败", e)
+                addItem(ChatItem.Note(nextKey(), "云端发送失败：" + (e.message ?: e.javaClass.simpleName), true))
+            } finally {
+                dropThinking()
+                setBusy(false)
+                setStatus("")
+                persist()
+            }
         }
     }
 

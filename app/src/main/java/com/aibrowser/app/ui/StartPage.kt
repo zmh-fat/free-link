@@ -3,6 +3,8 @@ package com.aibrowser.app.ui
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.view.MotionEvent
+import kotlin.math.abs
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +20,17 @@ import com.aibrowser.app.ai.ChatController
 import com.aibrowser.app.ai.ChatObserver
 import com.aibrowser.app.ai.TaskState
 import com.aibrowser.app.data.ChatModeStore
+import com.aibrowser.app.data.CloudModeStore
+import com.aibrowser.app.data.OceanAccount
+import com.aibrowser.app.cloud.CloudPc
+import com.aibrowser.app.cloud.PcsResult
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.aibrowser.app.data.Skill
 import com.aibrowser.app.data.Skills
 import com.aibrowser.app.databinding.ActivityMainBinding
@@ -38,6 +51,14 @@ class StartPage(
 
     private lateinit var input: UnifiedInput
     private val chatAdapter = ChatAdapter { text -> host.copyText("AI 回复", text) }
+
+    // 云端状态条（半透明，进入显示、滑动隐藏）
+    private var cloudJob: Job? = null
+    private var cloudPcs: List<com.aibrowser.app.cloud.CloudPcInfo> = emptyList()
+    private var cloudLoaded = false
+    private var cloudError = ""
+    private var cloudBannerHidden = false
+    private val defaultHint: String by lazy { b.startInput.inputField.hint?.toString().orEmpty() }
 
     // ------------------------------------------------------------------ 功能卡片
 
@@ -89,7 +110,8 @@ class StartPage(
         setupReasoning()
         b.btnUsage.setOnClickListener { showUsage() }
         pickGreeting()
-        b.btnStartCloud.setOnClickListener { host.openCloudPc() }
+        setupCloudBanner()
+        startCloudPolling()
         b.btnStartDrawer.setOnClickListener { host.showChatHistory() }
         b.btnStartDrawer.setOnLongClickListener {
             host.toggleDrawer()
@@ -114,6 +136,8 @@ class StartPage(
     }
 
     fun detach() {
+        cloudJob?.cancel()
+        cloudJob = null
         ChatController.detach(this)
         ChatController.detach(chatAdapter)
         input.detach()
@@ -126,7 +150,7 @@ class StartPage(
         refreshMode()
         val profile = AiProfileStore.active()
         b.setupCard.visibility =
-            if (profile == null || !profile.isValid()) View.VISIBLE else View.GONE
+            if (!CloudModeStore.enabled(host) && (profile == null || !profile.isValid())) View.VISIBLE else View.GONE
         syncState()
     }
 
@@ -147,7 +171,8 @@ class StartPage(
     }
 
     fun refreshMode() {
-        input.setModeLabel(ChatModeStore.current(host).label)
+        val cloudOn = CloudModeStore.enabled(host)
+        input.setModeLabel(if (cloudOn) "云端" else ChatModeStore.current(host).label)
         // 协作状态单独一行，放在输入框上方
         val on = com.aibrowser.app.data.CollabStore.isEnabled(host)
         val members = com.aibrowser.app.data.CollabStore.enabledMembers(host)
@@ -162,22 +187,32 @@ class StartPage(
         val ap = AiProfileStore.active()
         // 这里显示「模型名」而不是接口配置名：用户关心的是在用哪个模型
         // 合规：所有通道都标「由程序生成」；Lolita 额外说明不是真人
-        b.txtAiDisclosure.text = if (ap?.isLolita == true ||
-            com.aibrowser.app.data.OceanPresets.isLolitaModel(ap?.model)
-        ) {
-            "由程序生成 · 以某种说话方式为参照训练，非真人"
-        } else {
-            "由程序生成"
+        b.txtAiDisclosure.text = when {
+            cloudOn -> "由程序生成 · 家里的电脑执行"
+            ap?.isLolita == true || com.aibrowser.app.data.OceanPresets.isLolitaModel(ap?.model) ->
+                "由程序生成 · 以某种说话方式为参照训练，非真人"
+            else -> "由程序生成"
         }
-        b.btnModeTop.text = com.aibrowser.app.data.ChatModeStore.current(host).label +
-            com.aibrowser.app.data.ChatFlags.suffix(host)
+        b.btnModeTop.text = if (cloudOn) "云端" else
+            com.aibrowser.app.data.ChatModeStore.current(host).label +
+                com.aibrowser.app.data.ChatFlags.suffix(host)
         input.hideModeChip()
-        b.modelText.text = when {
+        b.startInput.inputField.hint = if (cloudOn) "让 Ocean 云端做点什么…" else defaultHint
+        b.modelText.text = if (cloudOn) {
+            val pc = cloudPcs.firstOrNull { it.online } ?: cloudPcs.firstOrNull()
+            when {
+                !OceanAccount.loggedIn(host) -> "未登录"
+                pc == null -> "Ocean 云端"
+                pc.online -> "Ocean 云端 · " + pc.name
+                else -> "Ocean 云端 · 离线"
+            }
+        } else when {
             ap == null -> "未配置"
             ap.model.isNotBlank() -> com.aibrowser.app.data.OceanPresets.displayName(ap.model.trim())
             ap.customPath.isNotBlank() -> ap.name
             else -> shortName(ap.name)
         }
+        if (cloudOn && b.cloudBanner.visibility != View.VISIBLE) showCloudBanner()
     }
 
     /** 标签位置窄，长名字截一下。 */
@@ -186,6 +221,89 @@ class StartPage(
         return if (n.length <= 10) n else n.take(9) + "…"
     }
 
+
+    // ------------------------------------------------------------------ 云端状态条
+
+    private fun dp(v: Int): Int = (v * host.resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun setupCloudBanner() {
+        b.cloudBanner.setOnClickListener { host.openCloudPc() }
+        b.heroScroll.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            if (scrollY > 6) hideCloudBanner() else showCloudBanner()
+        }
+        b.heroScroll.setOnTouchListener(object : View.OnTouchListener {
+            private var y0 = 0f
+            override fun onTouch(v: View?, e: MotionEvent?): Boolean {
+                if (e == null) return false
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> y0 = e.y
+                    MotionEvent.ACTION_MOVE -> if (abs(e.y - y0) > dp(14)) hideCloudBanner()
+                }
+                return false
+            }
+        })
+    }
+
+    private fun hideCloudBanner() {
+        if (b.cloudBanner.visibility != View.VISIBLE) return
+        cloudBannerHidden = true
+        b.cloudBanner.animate().alpha(0f).translationY(-dp(10).toFloat()).setDuration(180)
+            .withEndAction { b.cloudBanner.visibility = View.GONE }.start()
+    }
+
+    private fun showCloudBanner() {
+        if (!cloudBannerHidden && b.cloudBanner.visibility == View.VISIBLE) return
+        cloudBannerHidden = false
+        b.cloudBanner.visibility = View.VISIBLE
+        b.cloudBanner.alpha = 0f
+        b.cloudBanner.translationY = -dp(10).toFloat()
+        b.cloudBanner.animate().alpha(1f).translationY(0f).setDuration(240).start()
+    }
+
+    private fun renderCloudBanner() {
+        val txt = b.cloudBannerText
+        val dot = b.cloudBannerDot
+        val mint = Color.parseColor("#6FF2D2")
+        val amber = Color.parseColor("#FFD27A")
+        val dim = Color.parseColor("#8AA3B4")
+        when {
+            !OceanAccount.loggedIn(host) -> { txt.text = "Ocean 云端 · 未登录 · 点此"; dot.setTextColor(amber) }
+            !cloudLoaded -> { txt.text = "Ocean 云端 · 检查中…"; dot.setTextColor(dim) }
+            cloudError.isNotBlank() -> {
+                txt.text = if (cloudError.contains("登录")) "Ocean 云端 · 未登录 · 点此" else "Ocean 云端 · 连不上中继 · 点此"
+                dot.setTextColor(amber)
+            }
+            else -> {
+                val pc = cloudPcs.firstOrNull { it.online } ?: cloudPcs.firstOrNull()
+                when {
+                    pc == null -> { txt.text = "Ocean 云端 · 未连接 · 点此配对"; dot.setTextColor(amber) }
+                    pc.online -> { txt.text = "Ocean 云端 · " + pc.name + " 在线"; dot.setTextColor(mint) }
+                    else -> { txt.text = "Ocean 云端 · " + pc.name + " 离线"; dot.setTextColor(amber) }
+                }
+            }
+        }
+        if (CloudModeStore.enabled(host) && b.cloudBanner.visibility != View.VISIBLE && !cloudBannerHidden) showCloudBanner()
+    }
+
+    private fun startCloudPolling() {
+        cloudJob?.cancel()
+        cloudJob = host.lifecycleScope.launch {
+            while (isActive) {
+                val res: PcsResult = withContext(Dispatchers.IO) { CloudPc.pcs(host) }
+                cloudLoaded = true
+                if (res.ok) {
+                    cloudPcs = res.pcs
+                    cloudError = ""
+                } else {
+                    cloudError = res.error
+                    if (res.error.contains("登录")) cloudPcs = emptyList()
+                }
+                renderCloudBanner()
+                if (CloudModeStore.enabled(host)) refreshMode()
+                delay(8000)
+            }
+        }
+    }
 
     private fun syncState() {
         val hasMessages = ChatController.items.isNotEmpty()
@@ -247,6 +365,8 @@ class StartPage(
             androidx.recyclerview.widget.RecyclerView.OnScrollListener() {
             override fun onScrolled(rv: androidx.recyclerview.widget.RecyclerView, dx: Int, dy: Int) {
                 updateScrollTools()
+                if (dy != 0) hideCloudBanner()
+                if (dy < 0 && !rv.canScrollVertically(-1)) showCloudBanner()
             }
         })
 

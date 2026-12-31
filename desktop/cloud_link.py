@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Free net 电脑端 · 云端连接器
+"""Ocean 电脑端 · 手机连接器
 
 电脑主动出站连中继（VPS），不需要公网 IP / 端口映射。
   · 首次启动向中继注册，拿到 6 位配对码；手机 App 输入配对码绑定。
@@ -266,6 +266,30 @@ def ex_system_info(args):
         HOME, os.path.join(HOME, "Desktop"), du.free / 1e9, du.total / 1e9))
 
 
+def ex_read_image(args):
+    target = _resolve(args.get("path"))
+    if not os.path.isfile(target):
+        raise FileNotFoundError("图片不存在：%s" % target)
+    ext = os.path.splitext(target)[1].lower()
+    if ext not in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
+        raise ValueError("只能看 png / jpg / jpeg / webp / bmp 图片")
+    try:
+        from PIL import Image
+        import io
+        img = Image.open(target)
+        w, h = img.size
+        if img.mode not in ("RGB", "RGBA"):
+            img = img.convert("RGB")
+        if max(w, h) > 1600:
+            img.thumbnail((1600, 1600))
+        buf = io.BytesIO()
+        img.save(buf, "PNG")
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        return {"text": "已读取图片 %s（%dx%d）" % (os.path.basename(target), w, h), "image_b64": b64}
+    except Exception as e:
+        raise RuntimeError("读图片失败：%s %s" % (type(e).__name__, str(e)[:100]))
+
+
 EXECUTORS = {
     "list_files": ex_list_files,
     "read_file": ex_read_file,
@@ -274,6 +298,7 @@ EXECUTORS = {
     "open_app": ex_open_app,
     "open_url": ex_open_url,
     "screenshot": ex_screenshot,
+    "read_image": ex_read_image,
     "system_info": ex_system_info,
 }
 

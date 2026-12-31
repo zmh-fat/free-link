@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Free net · 反重力工作台 —— 桌面 App 入口（pywebview 原生窗口）
+"""Ocean · 桌面 App 入口（pywebview 原生窗口）
 
-双击「启动Free net电脑端.bat」或运行 `python app.py`：
+双击「Ocean 电脑端.bat」或运行 `python app.py`：
   · 自动拉起本机服务（如果还没开）
-  · 用原生无边框窗口打开反重力 UI（不是浏览器标签页）
+  · 用原生无边框窗口打开 Ocean 简约反重力 UI（不是浏览器标签页）
   · 关闭窗口时，如果服务是本 App 拉起的，会一并关掉
 """
 import json
@@ -121,7 +121,7 @@ def main():
 
     api = Api()
     win = webview.create_window(
-        "Free net · 反重力工作台",
+        "Ocean",
         BASE + "/app",
         width=1180,
         height=760,

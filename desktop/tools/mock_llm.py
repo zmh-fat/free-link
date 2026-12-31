@@ -110,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
             goal = user.split("公司目标：")[1].split("\n")[0] if "公司目标：" in user else ""
             detail = user.split("补充说明：")[1].split("\n")[0] if "补充说明：" in user else ""
             return self._reply(stream, worker_text(name, task, goal, detail))
-        return self._reply(stream, "我是本地假模型。你现在测试的是 Free net 工作台的链路，"
+        return self._reply(stream, "我是本地假模型。你现在测试的是 Ocean 电脑端的链路，"
                                    "真实模型需要在设置里填 Base URL 和 API Key。")
 
     def _reply(self, stream, text):

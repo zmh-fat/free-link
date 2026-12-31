@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Free net · 反重力工作台</title>
+<title>Ocean</title>
 <link rel="stylesheet" href="/app_ui.css" />
 </head>
 <body>
@@ -16,23 +16,35 @@
 <div class="shell">
   <!-- 左侧悬浮导航 -->
   <aside class="rail">
-    <div class="logo" title="Free net"><span class="logo-orb"></span></div>
+    <div class="logo" title="Ocean"><span class="logo-orb"></span></div>
     <nav class="nav">
-      <button class="navbtn active" data-view="chat"><span class="ico">✦</span><span>对话</span></button>
-      <button class="navbtn" data-view="tools"><span class="ico">◈</span><span>能力</span></button>
-      <button class="navbtn" data-view="phone"><span class="ico">⌁</span><span>手机</span></button>
-      <button class="navbtn" data-view="settings"><span class="ico">⚙</span><span>设置</span></button>
+      <button class="navbtn active" data-view="chat">
+        <svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H10l-4.5 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5z"/></svg>
+        <span>对话</span>
+      </button>
+      <button class="navbtn" data-view="tools">
+        <svg viewBox="0 0 24 24"><path d="M12 3.5 20 8l-8 4.5L4 8z"/><path d="m4 12 8 4.5L20 12"/><path d="m4 16 8 4.5L20 16"/></svg>
+        <span>能力</span>
+      </button>
+      <button class="navbtn" data-view="phone">
+        <svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3"/><path d="M11 18h2"/></svg>
+        <span>手机</span>
+      </button>
+      <button class="navbtn" data-view="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>
+        <span>设置</span>
+      </button>
     </nav>
     <div class="rail-foot"><span class="dot" id="railDot"></span></div>
   </aside>
 
   <main class="stage">
-    <!-- 顶部悬浮条（可拖拽移动窗口） -->
+    <!-- 顶部悬浮条 -->
     <header class="topbar" id="dragbar">
-      <button class="phone-pill" id="phonePill" title="手机连接 · 启动/查看配对码">
+      <button class="phone-pill" id="phonePill" title="手机连接">
         <span class="dot" id="pillDot"></span><span id="pillText">手机未连接</span>
       </button>
-      <div class="top-title">FREE NET <span>· 反重力工作台</span></div>
+      <div class="top-title">OCEAN</div>
       <div class="winbtns">
         <button id="winMin" title="最小化">—</button>
         <button id="winClose" title="关闭">✕</button>
@@ -46,21 +58,20 @@
           <div class="orb-glow"></div>
           <div class="ring r1"></div>
           <div class="ring r2"></div>
-          <div class="ring r3"></div>
           <div class="orb"><span class="orb-shine"></span><span class="orb-core"></span></div>
-          <span class="sat s1"></span><span class="sat s2"></span><span class="sat s3"></span>
+          <span class="sat s1"></span><span class="sat s2"></span>
         </div>
         <div class="hero-copy">
-          <span class="eyebrow">ZERO GRAVITY · LOCAL AGENT</span>
-          <h1>脱离地心引力<br /><em>让电脑替你干活</em></h1>
-          <p class="sub">住在这台电脑里的 AI · 看文件、写文件、跑命令、开应用、截屏，都在这台机器上真实发生。</p>
+          <span class="eyebrow">OCEAN · 本地 AI</span>
+          <h1>把事交给 Ocean<br /><em>安静地做完</em></h1>
+          <p class="sub">文件、命令、应用、截屏，都在这台电脑上完成。</p>
         </div>
         <div class="chips">
-          <button data-prompt="看看我电脑桌面上有什么文件">桌面有什么</button>
+          <button data-prompt="看看我电脑桌面上有什么文件">桌面文件</button>
+          <button data-prompt="看看我电脑屏幕上是什么">看屏幕</button>
           <button data-prompt="截个屏">截个屏</button>
-          <button data-prompt="在桌面新建一个 notes.txt，写：今天也要轻松一点。">写个小文件</button>
+          <button data-prompt="在桌面新建一个 notes.txt，写：今天也要轻松一点。">写个文件</button>
           <button data-prompt="打开记事本">打开记事本</button>
-          <button data-prompt="看看电脑的系统信息">电脑信息</button>
         </div>
       </div>
 
@@ -70,20 +81,19 @@
 
       <div class="composer-wrap">
         <div class="composer">
-          <textarea id="input" rows="1" placeholder="让电脑做点什么…  Enter 发送 · Shift+Enter 换行"></textarea>
+          <textarea id="input" rows="1" placeholder="让 Ocean 做点什么…"></textarea>
           <button class="send" id="send" title="发送"><span>↑</span></button>
         </div>
-        <div class="composer-hint">本机运行 · <span id="modelHint">—</span> · 危险操作会被拦截</div>
+        <div class="composer-hint"><span id="modelHint">—</span> · 本机运行</div>
       </div>
     </section>
 
-    <!-- ================= 能力 / 安装软件 ================= -->
+    <!-- ================= 能力 ================= -->
     <section class="view" id="view-tools">
       <div class="page-head">
         <div>
-          <span class="eyebrow">CAPABILITIES</span>
-          <h2>能力与插件</h2>
-          <p>给 AI 多装几只手。安装后，对话里会自动多出对应工具。</p>
+          <h2>能力</h2>
+          <p>装点插件，让 Ocean 多会一点。</p>
         </div>
         <span class="count-pill" id="pluginCount">—</span>
       </div>
@@ -94,10 +104,10 @@
             <span class="dot" id="miniDot"></span>
             <div>
               <b>手机连接</b>
-              <span class="mini" id="miniText">用手机 App「云端电脑」远程操控这台电脑</span>
+              <span class="mini" id="miniText">用手机 App「Ocean 云端」远程连这台电脑</span>
             </div>
           </div>
-          <button class="btn ghost small" id="miniGo">查看配对码</button>
+          <button class="btn ghost small" id="miniGo">查看</button>
         </div>
 
         <h3 class="sec-title">已安装</h3>
@@ -108,13 +118,12 @@
       </div>
     </section>
 
-    <!-- ================= 手机连接 ================= -->
+    <!-- ================= 手机 ================= -->
     <section class="view" id="view-phone">
       <div class="page-head">
         <div>
-          <span class="eyebrow">PHONE LINK</span>
-          <h2>手机连接</h2>
-          <p>手机 App「云端电脑」通过我们的中继服务器连到这台电脑，不需要公网 IP 或端口映射。</p>
+          <h2>手机</h2>
+          <p>手机上的 Ocean 云端，连到这台电脑。</p>
         </div>
         <span class="pill" id="phonePillState">未启动</span>
       </div>
@@ -131,7 +140,7 @@
             <div class="pair">
               <div class="label">配对码</div>
               <div class="code" id="pairCode">------</div>
-              <div class="mini" id="pairHint">在手机 App 的「云端电脑」里输入这 6 位数字</div>
+              <div class="mini" id="pairHint">在手机 App 里输入这 6 位数字</div>
             </div>
             <div class="actions">
               <button class="btn primary" id="btnCloudStart">启动连接</button>
@@ -144,11 +153,11 @@
           <div class="glass steps-card">
             <div class="label">怎么连</div>
             <ol class="steps">
-              <li><b>电脑端</b><span>点左上角「手机」或本页「启动连接」，显示 6 位配对码。</span></li>
-              <li><b>手机端</b><span>打开 App → 开始页左上角云朵「云端」→ 输入配对码。</span></li>
-              <li><b>开始用</b><span>在手机上说「截个屏」「看看桌面文件」「在桌面写个文件」。</span></li>
+              <li><b>启动连接</b><span>记下 6 位配对码。</span></li>
+              <li><b>手机 App</b><span>打开「Ocean 云端」，输入配对码。</span></li>
+              <li><b>开始用</b><span>说「截个屏」「看看桌面文件」。</span></li>
             </ol>
-            <div class="mini">电脑关机或关闭本 App 时，手机会显示离线；重新打开会自动上线。</div>
+            <div class="mini">关闭 App 会自动断开；重新打开自动连上。</div>
           </div>
         </div>
       </div>
@@ -158,35 +167,33 @@
     <section class="view" id="view-settings">
       <div class="page-head">
         <div>
-          <span class="eyebrow">SETTINGS</span>
           <h2>设置</h2>
-          <p>本地 AI 的大脑与权限都在这儿；不填任何云端也能用。</p>
+          <p>本地 AI 与权限，都在这儿。</p>
         </div>
         <span class="pill" id="appVersion">v—</span>
       </div>
       <div class="page-scroll">
         <div class="glass set-card">
-          <div class="card-title">本地 AI 模型</div>
-          <p class="mini">任意 OpenAI 兼容接口。默认已配 FreeAI（qwen3.8-max:free），也可以换成自己的 GLM / DeepSeek / 本地模型。</p>
+          <div class="card-title">本地 AI</div>
+          <p class="mini">任意 OpenAI 兼容接口。默认已配 FreeAI，支持视觉模型看屏幕 / 图片；也可以换成自己的。</p>
           <div class="form-grid">
             <label>接口地址<input id="setBase" placeholder="https://new.ai.hinswu.top/v1" /></label>
             <label>模型<input id="setModel" placeholder="qwen/qwen3.8-max:free" /></label>
-            <label class="full">API Key<input id="setKey" type="password" placeholder="留空表示不修改；已配置时显示提示" /></label>
+            <label class="full">API Key<input id="setKey" type="password" placeholder="留空表示不修改" /></label>
           </div>
           <div class="row between">
             <label class="switch">
               <input type="checkbox" id="setShell" />
               <span class="track"></span>
-              <span class="switch-text">允许执行命令（PowerShell）<em>危险操作仍有黑名单拦截</em></span>
+              <span class="switch-text">允许执行命令<em>危险操作仍有黑名单拦截</em></span>
             </label>
-            <button class="btn primary" id="btnSaveSet">保存设置</button>
+            <button class="btn primary" id="btnSaveSet">保存</button>
           </div>
         </div>
 
         <div class="glass set-card">
           <div class="card-title">这台电脑</div>
           <div class="kv"><span>工作区</span><code id="setWorkspace">—</code></div>
-          <div class="kv"><span>中继服务器</span><code>http://189.24.78.12</code></div>
           <div class="kv"><span>可访问范围</span><code>用户目录 + E 盘</code></div>
           <div class="kv"><span>版本</span><code id="setVersion">—</code></div>
         </div>

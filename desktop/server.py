@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Free net 电脑版 —— 本机网页服务工作台。
+"""Ocean 电脑端 —— 本机服务（桌面 App 后端）。
 
 启动：  python server.py [--port 8788]
 本机访问： http://127.0.0.1:8788
@@ -25,8 +25,8 @@ from core.mcp import PluginManager, MARKET              # noqa: E402
 from cloud_link import LINK as CLOUD, start_if_enabled   # noqa: E402
 from local_agent import LOCAL_AI, SHOT_DIR               # noqa: E402
 
-VERSION = "2.0.0"
-APP_NAME = "Free net"
+VERSION = "2.1.0"
+APP_NAME = "Ocean"
 
 
 # ---------------------------------------------------------------------- 插件
@@ -184,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
                 "lanUrl": "http://%s:%d" % (_lan_ip(), self.server.server_address[1]),
                 "workspace": config.workspace_dir(),
                 "plugins": len(PLUGINS.list()),
-                "app": "app-v2",
+                "app": "ocean",
             })
         if path == "/api/config":
             return self._send_json({"ok": True, "config": config.load_config()})
@@ -384,7 +384,7 @@ class Handler(BaseHTTPRequestHandler):
 # ---------------------------------------------------------------------- 入口
 
 def main():
-    ap = argparse.ArgumentParser(description="Free net 电脑版工作台")
+    ap = argparse.ArgumentParser(description="Ocean 电脑端")
     ap.add_argument("--port", type=int, default=None)
     ap.add_argument("--lan", action="store_true", help="直接开给局域网")
     args = ap.parse_args()

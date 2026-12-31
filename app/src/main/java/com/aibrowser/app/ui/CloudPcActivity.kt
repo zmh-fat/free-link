@@ -2,7 +2,6 @@ package com.aibrowser.app.ui
 
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -18,9 +17,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * 「云端电脑」——手机通过我们的中继服务器（189.24.78.12）连家里的电脑。
+ * 「Ocean 云端」——手机通过中继服务器（189.24.78.12）连家里的电脑。
  *
- * 电脑端：Free net 工作台 → 左上角「云端」→ 显示 6 位配对码。
+ * 电脑端：Ocean App → 顶部「手机」→ 显示 6 位配对码。
  * 手机端：输入配对码绑定后，直接说「截个屏 / 看看桌面文件 / 在桌面写个文件 / 打开微信 …」，
  * 中继上的 AI 把话变成工具调用，发回电脑真实执行。
  */
@@ -38,6 +37,12 @@ class CloudPcActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         b = ActivityCloudPcBinding.inflate(layoutInflater)
         setContentView(b.root)
+        // Ocean：深海色状态栏 + 浅色图标
+        runCatching {
+            window.statusBarColor = Color.parseColor("#04101A")
+            window.navigationBarColor = Color.parseColor("#04101A")
+            window.decorView.systemUiVisibility = 0
+        }
 
         b.btnBack.setOnClickListener { finish() }
         b.btnRefresh.setOnClickListener { loadPcs(true) }
@@ -49,11 +54,12 @@ class CloudPcActivity : BaseActivity() {
             } else false
         }
         b.btnQuickShot.setOnClickListener { send("截个屏") }
+        b.btnQuickLook.setOnClickListener { send("看看我电脑屏幕上是什么") }
         b.btnQuickFiles.setOnClickListener { send("看看我电脑桌面上有什么文件") }
         b.btnQuickWechat.setOnClickListener { send("在电脑上打开微信") }
         b.btnQuickInfo.setOnClickListener { send("看看电脑的系统信息") }
 
-        addBubble("绑好电脑后，可以让我截屏、看桌面文件、写文件、跑命令、打开应用。\n先在电脑上打开 Free net 工作台 → 左上角「云端」→ 把 6 位配对码填到上面。", false)
+        addBubble("绑好电脑后，直接说「截个屏」「看看屏幕」「看看桌面文件」，Ocean 会替你做。\n电脑端打开 Ocean → 顶部「手机」→ 把 6 位配对码填在上面。", false)
         loadPcs(false)
     }
 
@@ -107,7 +113,7 @@ class CloudPcActivity : BaseActivity() {
                         val arr = runCatching { JSONObject(text).optJSONArray("pcs") }.getOrNull()
                         if (arr == null || arr.length() == 0) {
                             pcId = ""; pcName = ""
-                            txtPair("还没有绑定电脑", "在电脑上打开 Free net 工作台 → 左上角「云端」→ 把 6 位配对码填在下面。")
+                            txtPair("还没有绑定电脑", "在电脑上打开 Ocean → 顶部「手机」→ 把 6 位配对码填在下面。")
                             if (toast) toast("还没有绑定电脑")
                         } else {
                             val p = arr.optJSONObject(0)
@@ -117,8 +123,8 @@ class CloudPcActivity : BaseActivity() {
                             b.pairRow.visibility = View.GONE
                             b.txtPcName.text = pcName
                             b.txtOnline.text = if (online) "● 在线" else "● 离线"
-                            b.txtOnline.setTextColor(Color.parseColor(if (online) "#2fb47c" else "#e5484d"))
-                            b.txtPairHint.text = "已通过中继 189.24.78.12 连接；电脑离线时请确认工作台和「云端」已启动。"
+                            b.txtOnline.setTextColor(Color.parseColor(if (online) "#6FF2D2" else "#FF8E99"))
+                            b.txtPairHint.text = "已通过 189.24.78.12 中继连接；离线时请确认电脑端 Ocean 已打开。"
                             if (toast) toast(if (online) "电脑在线" else "电脑离线")
                         }
                     } else if (code == 401) {
@@ -134,7 +140,7 @@ class CloudPcActivity : BaseActivity() {
     private fun txtPair(name: String, hint: String) {
         b.txtPcName.text = name
         b.txtOnline.text = "未连接"
-        b.txtOnline.setTextColor(Color.parseColor("#9aa6b6"))
+        b.txtOnline.setTextColor(Color.parseColor("#7F98A8"))
         b.txtPairHint.text = hint
         b.pairRow.visibility = View.VISIBLE
     }
@@ -173,7 +179,7 @@ class CloudPcActivity : BaseActivity() {
         if (pcId.isEmpty()) { toast("先绑定家里的电脑"); return }
         busy = true
         addBubble(text, true)
-        val thinking = addBubble("电脑正在处理…", false)
+        val thinking = addBubble("Ocean 正在处理…", false)
         Thread {
             val (code, resp) = api("POST", "/api/cloud/chat",
                 JSONObject().put("text", text).put("pc_id", pcId), 180000)
@@ -190,7 +196,7 @@ class CloudPcActivity : BaseActivity() {
                         val act = TextView(this@CloudPcActivity).apply {
                             this.text = "已执行 $steps 个操作" + (j?.optString("model").orEmpty().let { if (it.isNotBlank()) " · $it" else "" })
                             textSize = 11f
-                            setTextColor(Color.parseColor("#8b93a7"))
+                            setTextColor(Color.parseColor("#6B8798"))
                             setPadding(dp(6f), dp(2f), dp(6f), dp(8f))
                         }
                         b.msgList.addView(act)
@@ -241,19 +247,16 @@ class CloudPcActivity : BaseActivity() {
         val tv = TextView(this).apply {
             this.text = text
             textSize = 14f
-            setTextColor(Color.parseColor(if (user) "#eaf0ff" else "#dfe5f2"))
-            setLineSpacing(dp(2f).toFloat(), 1f)
-            setPadding(dp(12f), dp(9f), dp(12f), dp(9f))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16f).toFloat()
-                setColor(Color.parseColor(if (user) "#2c3f73" else "#1b2130"))
-            }
+            setLineSpacing(dp(2.5f).toFloat(), 1f)
+            setTextColor(Color.parseColor(if (user) "#F2FCFF" else "#E4F1F8"))
+            setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
+            setBackgroundResource(if (user) R.drawable.bg_ocean_bubble_user else R.drawable.bg_ocean_bubble_ai)
         }
         val lp = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         lp.gravity = if (user) Gravity.END else Gravity.START
-        lp.topMargin = dp(5f)
-        lp.leftMargin = dp(6f); lp.rightMargin = dp(6f)
+        lp.topMargin = dp(6f)
+        lp.leftMargin = dp(4f); lp.rightMargin = dp(4f)
         tv.maxWidth = (resources.displayMetrics.widthPixels * 0.84f).toInt()
         b.msgList.addView(tv, lp)
         scrollDown()

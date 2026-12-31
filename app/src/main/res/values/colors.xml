@@ -45,4 +45,17 @@
     <color name="bar_stroke">#14000000</color>
     <color name="section_card">#FFF4F5FA</color>
     <color name="skill_icon_bg">#FFEDF0FF</color>
+
+    <!-- Ocean 云端 -->
+    <color name="ocean_bg">#FF04101A</color>
+    <color name="ocean_card">#FF0C1D2B</color>
+    <color name="ocean_line">#FF1D394C</color>
+    <color name="ocean_text">#FFEAF7FF</color>
+    <color name="ocean_dim">#FF8FA9BA</color>
+    <color name="ocean_faint">#FF6B8798</color>
+    <color name="ocean_accent">#FF7FE9FF</color>
+    <color name="ocean_accent_deep">#FF4FB6FF</color>
+    <color name="ocean_mint">#FF6FF2D2</color>
+    <color name="ocean_offline">#FFFF8E99</color>
+    <color name="ocean_ink_dark">#FF04121C</color>
 </resources>

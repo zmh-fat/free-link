@@ -62,6 +62,10 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
 import kotlin.coroutines.resume
 import com.aibrowser.app.data.ChatModeStore
+import com.aibrowser.app.data.CloudModeStore
+import com.aibrowser.app.data.OceanAccount
+import com.aibrowser.app.cloud.CloudPc
+import com.aibrowser.app.cloud.CloudReply
 
 /**
  * 手机端主界面。
@@ -230,6 +234,23 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     // ------------------------------------------------------------------ 对话
 
+    private fun sendToCloudAgent(text: String, hidden: String?) {
+        val full = if (hidden.isNullOrBlank()) text else text + "\n\n" + hidden
+        ChatController.sendCloud(full) { history ->
+            withContext(Dispatchers.IO) {
+                if (!OceanAccount.loggedIn(this@MainActivity)) {
+                    return@withContext CloudReply(false, error = "请先登录 Ocean 账号（设置 → 账号与登录）")
+                }
+                val pr = CloudPc.pcs(this@MainActivity)
+                if (!pr.ok) return@withContext CloudReply(false, error = pr.error)
+                val pc = pr.pcs.firstOrNull { it.online } ?: pr.pcs.firstOrNull()
+                    ?: return@withContext CloudReply(false, error = "还没有绑定家里的电脑：点顶部的 Ocean 云端状态条或「设置 → 云端电脑」输入配对码。")
+                val r = CloudPc.chat(this@MainActivity, full, pc.id, history)
+                if (r.ok) r.copy(pcName = pc.name) else r
+            }
+        }
+    }
+
     fun sendToAgent(message: String) {
         // 发出去就收键盘，把地方还给对话
         hideIme()
@@ -243,6 +264,12 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         pendingImageDesc = null
         pendingFileText = null
         startPage.setAttachment(null)
+
+        // 云端模式：主页面直接交给家里的电脑（经中继）
+        if (CloudModeStore.enabled(this)) {
+            sendToCloudAgent(text, hidden)
+            return
+        }
 
         // 协作模式：按成员顺序依次发言
         if (CollabStore.isEnabled(this)) {
@@ -696,8 +723,52 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             setPadding(dp(4), 0, 0, dp(4))
         })
 
-        // ---------- 权限模式（单选，点完即关）
-        sectionTitle("权限（选一个）")
+        // ---------- 云端 / 本地
+        sectionTitle("云端 / 本地")
+        val cloudOn = CloudModeStore.enabled(this)
+        val cloudRow = card()
+        cloudRow.addView(android.widget.TextView(this).apply {
+            text = "Ocean 云端（家里的电脑）" + if (cloudOn) "　✓" else ""
+            textSize = 15f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@MainActivity, if (cloudOn) R.color.brand_primary else R.color.on_surface))
+        })
+        cloudRow.addView(android.widget.TextView(this).apply {
+            text = "主页面直接交给家里的电脑：看文件、跑命令、截屏、看屏幕、开应用。想用手机自己的 AI，就选下面的本地模式。"
+            textSize = 12f
+            setPadding(0, dp(4), 0, 0)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface_variant))
+        })
+        cloudRow.setOnClickListener {
+            CloudModeStore.set(this, true)
+            cachedTools = null
+            startPage.refreshMode()
+            syncCapsuleOverlay()
+            toast("已切到 Ocean 云端")
+            runCatching { sheet.dismiss() }
+        }
+        box.addView(cloudRow)
+
+        val manageRow = card()
+        manageRow.addView(android.widget.TextView(this).apply {
+            text = "配对 / 管理云端电脑 →"
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.brand_primary))
+        })
+        manageRow.addView(android.widget.TextView(this).apply {
+            text = "查看在线状态、输入 6 位配对码"
+            textSize = 12f
+            setPadding(0, dp(3), 0, 0)
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface_variant))
+        })
+        manageRow.setOnClickListener {
+            runCatching { sheet.dismiss() }
+            openCloudPc()
+        }
+        box.addView(manageRow)
+
+        // ---------- 权限模式（本地；单选，点完即关）
+        sectionTitle("本地 · 权限（选一个）")
         val cur = currentMode()
         ChatMode.entries.forEach { mode ->
             val row = card()
@@ -721,10 +792,11 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             })
             row.setOnClickListener {
                 ChatModeStore.set(this, mode)
+                CloudModeStore.set(this, false)
                 cachedTools = null
                 startPage.refreshMode()
                 syncCapsuleOverlay()
-                toast("权限：" + mode.label)
+                toast("本地 · " + mode.label)
                 runCatching { sheet.dismiss() }
             }
             box.addView(row)

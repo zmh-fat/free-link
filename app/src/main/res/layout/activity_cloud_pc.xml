@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/panel_bg"
+    android:background="@drawable/bg_ocean_page"
     android:orientation="vertical">
 
     <!-- 顶部 -->
@@ -12,52 +12,52 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="4dp">
+        android:paddingStart="8dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="6dp">
 
         <ImageButton
             android:id="@+id/btnBack"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@drawable/bg_ocean_soft"
             android:contentDescription="返回"
-            android:padding="9dp"
+            android:padding="10dp"
             android:src="@drawable/ic_arrow_back"
-            app:tint="@color/on_surface_variant" />
+            app:tint="@color/ocean_text" />
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:text="云端电脑"
-            android:textColor="@color/on_surface"
-            android:textSize="18sp"
+            android:text="Ocean 云端"
+            android:textColor="@color/ocean_text"
+            android:textSize="19sp"
             android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/btnRefresh"
             android:layout_width="40dp"
             android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@drawable/bg_ocean_soft"
             android:contentDescription="刷新"
-            android:padding="10dp"
+            android:padding="11dp"
             android:src="@drawable/ic_refresh"
-            app:tint="@color/on_surface_variant" />
+            app:tint="@color/ocean_dim" />
     </LinearLayout>
 
     <!-- 电脑状态 / 配对 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="14dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginEnd="14dp"
-        android:background="@drawable/bg_glass_card"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_ocean_card"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:padding="20dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -71,8 +71,8 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="还没有绑定电脑"
-                android:textColor="@color/on_surface"
-                android:textSize="16sp"
+                android:textColor="@color/ocean_text"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -80,7 +80,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="未连接"
-                android:textColor="@color/on_surface_variant"
+                android:textColor="@color/ocean_dim"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -88,44 +88,46 @@
             android:id="@+id/txtPairHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:lineSpacingExtra="2dp"
-            android:text="在电脑上打开 Free net 工作台 → 左上角「云端」→ 把显示的 6 位配对码填在下面。中继：189.24.78.12"
-            android:textColor="@color/on_surface_variant"
+            android:text="在电脑上打开 Ocean → 顶部「手机」→ 把 6 位配对码填在下面"
+            android:textColor="@color/ocean_dim"
             android:textSize="12sp" />
 
         <LinearLayout
             android:id="@+id/pairRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="14dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <EditText
                 android:id="@+id/edCode"
                 android:layout_width="0dp"
-                android:layout_height="46dp"
+                android:layout_height="50dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_glass_input"
+                android:background="@drawable/bg_ocean_input"
+                android:gravity="center"
                 android:hint="6 位配对码"
                 android:inputType="number"
                 android:maxLength="6"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:textColor="@color/on_surface"
-                android:textColorHint="@color/on_surface_variant"
-                android:textSize="16sp" />
+                android:textColor="@color/ocean_text"
+                android:textColorHint="@color/ocean_faint"
+                android:textSize="18sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnPair"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/Widget.Material3.Button"
                 android:layout_width="wrap_content"
-                android:layout_height="46dp"
-                android:layout_marginStart="8dp"
+                android:layout_height="50dp"
+                android:layout_marginStart="10dp"
+                android:backgroundTint="@color/ocean_accent"
+                android:minWidth="82dp"
                 android:text="连接"
+                android:textColor="@color/ocean_ink_dark"
                 android:textSize="14sp"
-                app:cornerRadius="16dp" />
+                app:cornerRadius="25dp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -134,7 +136,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="10dp"
         android:layout_marginEnd="8dp"
         android:scrollbars="none">
 
@@ -142,40 +144,82 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp">
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnQuickShot"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
+                android:backgroundTint="@color/ocean_card"
+                android:minWidth="0dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:text="截屏"
-                android:textSize="13sp" />
+                android:textColor="@color/ocean_accent"
+                android:textSize="13sp"
+                app:cornerRadius="20dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnQuickLook"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:backgroundTint="@color/ocean_card"
+                android:minWidth="0dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="看屏幕"
+                android:textColor="@color/ocean_accent"
+                android:textSize="13sp"
+                app:cornerRadius="20dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnQuickFiles"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:backgroundTint="@color/ocean_card"
+                android:minWidth="0dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:text="桌面文件"
-                android:textSize="13sp" />
+                android:textColor="@color/ocean_accent"
+                android:textSize="13sp"
+                app:cornerRadius="20dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnQuickWechat"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:backgroundTint="@color/ocean_card"
+                android:minWidth="0dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:text="打开微信"
-                android:textSize="13sp" />
+                android:textColor="@color/ocean_accent"
+                android:textSize="13sp"
+                app:cornerRadius="20dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnQuickInfo"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:backgroundTint="@color/ocean_card"
+                android:minWidth="0dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:text="电脑信息"
-                android:textSize="13sp" />
+                android:textColor="@color/ocean_accent"
+                android:textSize="13sp"
+                app:cornerRadius="20dp" />
         </LinearLayout>
     </HorizontalScrollView>
 
@@ -186,16 +230,16 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:fillViewport="true"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp">
 
         <LinearLayout
             android:id="@+id/msgList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp" />
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp" />
     </ScrollView>
 
     <!-- 输入 -->
@@ -204,34 +248,34 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
+        android:paddingStart="14dp"
         android:paddingTop="6dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="10dp">
+        android:paddingEnd="12dp"
+        android:paddingBottom="14dp">
 
         <EditText
             android:id="@+id/edInput"
             android:layout_width="0dp"
-            android:layout_height="46dp"
+            android:layout_height="48dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_glass_input"
-            android:hint="让家里的电脑做点什么…"
+            android:background="@drawable/bg_ocean_input"
+            android:hint="让 Ocean 做点什么…"
             android:maxLines="4"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:textColor="@color/on_surface"
-            android:textColorHint="@color/on_surface_variant"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:textColor="@color/ocean_text"
+            android:textColorHint="@color/ocean_faint"
             android:textSize="14sp" />
 
         <ImageButton
             android:id="@+id/btnSend"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_marginStart="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:background="@drawable/bg_ocean_send"
             android:contentDescription="发送"
-            android:padding="10dp"
+            android:padding="13dp"
             android:src="@drawable/ic_send"
-            app:tint="?attr/brandColor" />
+            app:tint="@color/ocean_ink_dark" />
     </LinearLayout>
 </LinearLayout>

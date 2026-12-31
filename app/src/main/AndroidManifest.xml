@@ -211,7 +211,7 @@
         <activity
             android:name=".ui.CloudPcActivity"
             android:exported="false"
-            android:label="云端电脑"
+            android:label="Ocean 云端"
             android:windowSoftInputMode="adjustResize" />
 
         <activity

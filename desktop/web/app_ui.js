@@ -1,4 +1,4 @@
-/* Free net · 反重力工作台 —— 前端逻辑 */
+/* Ocean · 简约反重力 —— 前端逻辑 */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
@@ -11,7 +11,7 @@ const S = {
   plugins: [],
   market: [],
   appVersion: "",
-  name: "Free net",
+  name: "Ocean",
 };
 
 function esc(v) {
@@ -30,7 +30,7 @@ async function api(path, opt = {}) {
   try {
     r = await fetch(path, init);
   } catch (e) {
-    throw new Error("连不上本机服务（工作台没启动？）");
+    throw new Error("连不上本机服务（Ocean 没启动？）");
   }
   let j = null;
   const text = await r.text();
@@ -256,7 +256,7 @@ function renderCloud() {
   const code = $("#pairCode");
   if (code) { code.textContent = c.paired ? "已配对" : (c.pair_code || "------"); code.className = "code" + (c.paired ? " paired" : ""); }
   const hint = $("#pairHint");
-  if (hint) hint.textContent = c.paired ? "已绑定手机，无需再输入配对码" : (c.enabled ? "在手机 App 的「云端电脑」里输入这 6 位数字" : "点「启动连接」后生成配对码");
+  if (hint) hint.textContent = c.paired ? "已绑定手机，无需再输入配对码" : (c.enabled ? "在手机 App 的「Ocean 云端」里输入这 6 位数字" : "点「启动连接」后生成配对码");
   const detail = $("#phoneDetail");
   if (detail) {
     let t = "中继：" + (c.relay || "http://189.24.78.12");
@@ -274,7 +274,7 @@ function renderCloud() {
   if (miniText) {
     miniText.textContent = st.key === "on"
       ? "已连接手机 · 可远程截屏 / 看文件 / 跑命令"
-      : (st.key === "wait" ? "等待手机输入配对码：" + (c.pair_code || "------") : "用手机 App「云端电脑」远程操控这台电脑");
+      : (st.key === "wait" ? "等待手机输入配对码：" + (c.pair_code || "------") : "用手机 App「Ocean 云端」远程连这台电脑");
   }
 }
 
@@ -323,7 +323,7 @@ function renderPlugins() {
   for (const p of S.plugins) {
     const card = document.createElement("div");
     card.className = "card";
-    const tools = (p.tools || []).slice(0, 7).map(t => `<span>${esc(t.name || t.function?.name || t)}</span>`).join("");
+    const tools = (p.tools || []).slice(0, 4).map(t => `<span>${esc(t.name || t.function?.name || t)}</span>`).join("");
     const running = p.running || p.enabled;
     card.innerHTML = `
       <div class="card-head"><b>${esc(p.name || p.id)}</b><span class="badge ${running ? "" : "off"}">${running ? "运行中" : "已停用"}</span></div>
@@ -411,7 +411,7 @@ async function loadConfig() {
     $("#setKey").placeholder = c.has_key ? ("已配置：" + (c.key_hint || "••••••")) + " · 留空不修改" : "填入 API Key";
     $("#setShell").checked = !!c.allow_shell;
     $("#setWorkspace").textContent = c.workspace || "—";
-    $("#setVersion").textContent = (info.name || "Free net") + " v" + (info.version || "—");
+    $("#setVersion").textContent = (info.name || "Ocean") + " v" + (info.version || "—");
     $("#appVersion").textContent = "v" + (info.version || "—");
     $("#modelHint").textContent = c.model || "未配置模型";
   } catch (e) { /* 静默 */ }
