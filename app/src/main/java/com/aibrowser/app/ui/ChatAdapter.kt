@@ -108,6 +108,13 @@ private const val TYPE_FILES = 4
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val item = items.getOrNull(position) ?: return
         val ctx = holder.itemView.context
+        // Ocean 3.0：气泡弹簧入场（轻微上浮 + 淡入）
+        val d = ctx.resources.displayMetrics.density
+        holder.itemView.animate().cancel()
+        holder.itemView.alpha = 0f
+        holder.itemView.translationY = 14f * d
+        holder.itemView.animate().alpha(1f).translationY(0f).setDuration(360)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(2.0f)).start()
         try {
 
         when (holder) {

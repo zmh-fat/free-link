@@ -118,6 +118,7 @@ class StartPage(
             true
         }
         b.btnImageClear.setOnClickListener { clearAttachment() }
+        setupHeroMotion()
         b.setupCard.setOnClickListener {
             host.startActivity(android.content.Intent(host, AiProfileActivity::class.java))
         }
@@ -212,7 +213,7 @@ class StartPage(
             ap.customPath.isNotBlank() -> ap.name
             else -> shortName(ap.name)
         }
-        if (cloudOn && b.cloudBanner.visibility != View.VISIBLE) showCloudBanner()
+        if (cloudOn && ChatController.items.isEmpty() && b.cloudBanner.visibility != View.VISIBLE) showCloudBanner()
     }
 
     /** 标签位置窄，长名字截一下。 */
@@ -282,7 +283,7 @@ class StartPage(
                 }
             }
         }
-        if (CloudModeStore.enabled(host) && b.cloudBanner.visibility != View.VISIBLE && !cloudBannerHidden) showCloudBanner()
+        if (CloudModeStore.enabled(host) && ChatController.items.isEmpty() && b.cloudBanner.visibility != View.VISIBLE && !cloudBannerHidden) showCloudBanner()
     }
 
     private fun startCloudPolling() {
@@ -317,6 +318,10 @@ class StartPage(
         val hasMessages = ChatController.items.isNotEmpty()
         b.heroScroll.visibility = if (hasMessages) View.GONE else View.VISIBLE
         b.messageList.visibility = if (hasMessages) View.VISIBLE else View.GONE
+        if (hasMessages) {
+            b.cloudBanner.visibility = View.GONE
+            b.scrollTools.visibility = View.GONE
+        }
     }
 
     fun focusInput() = input.focus()
@@ -476,13 +481,46 @@ class StartPage(
         }
     }
 
+    // ------------------------------------------------------------------ Ocean 3.0 光影与动效
+    private fun setupHeroMotion() {
+        val orb = b.heroOrb
+        orb.alpha = 0f
+        orb.scaleX = 0.72f
+        orb.scaleY = 0.72f
+        orb.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(900)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.05f)).start()
+        OceanMotion.reveal(b.txtHeroTag, 120, 14f, 0.92f, 520)
+        OceanMotion.reveal(b.txtGreeting, 190, 18f)
+        OceanMotion.reveal(b.txtHeroSub, 300, 14f)
+        OceanMotion.reveal(b.quickActions, 390, 16f)
+        OceanMotion.reveal(b.startInput.root, 470, 22f, 0.98f)
+        OceanMotion.press(b.btnStartDrawer)
+        OceanMotion.press(b.btnStartNewChat)
+        OceanMotion.press(b.btnModeTop)
+        OceanMotion.press(b.modelChip)
+        OceanMotion.press(b.btnUsage)
+        OceanMotion.press(b.quick1); OceanMotion.press(b.quick2)
+        OceanMotion.press(b.quick3); OceanMotion.press(b.quick4)
+        b.quick1.setOnClickListener { quickAsk("帮我看看电脑屏幕，告诉我现在是什么界面。") }
+        b.quick2.setOnClickListener { quickAsk("写一个 Python 函数：列表去重并保持原顺序。给出完整可运行代码。") }
+        b.quick3.setOnClickListener { quickAsk("帮我把桌面整理一下：按文件类型分类，先告诉我你打算怎么做。") }
+        b.quick4.setOnClickListener { quickAsk("用长思考方式回答：怎样把一件复杂的事真正做好？请分步骤、给可执行的检查清单。") }
+    }
+
+    private fun quickAsk(text: String) {
+        OceanMotion.pop(b.quickActions)
+        input.setText(text)
+        submitCurrentInput()
+    }
+
     /** 推理强度滑块：0 关 / 1 标准 / 2 深度。 */
     private fun setupReasoning() {
         val level = com.aibrowser.app.data.ReasoningPref.level(host)
         b.pickerReason.level = level
         b.pickerReason.onLevelChange = { lv ->
             com.aibrowser.app.data.ReasoningPref.set(host, lv)
-            host.toast("推理强度：" + com.aibrowser.app.data.ReasoningPref.label(lv))
+            host.toast("推理强度：" + com.aibrowser.app.data.ReasoningPref.label(lv) +
+                if (lv == 2) "（长思考奖励已开启）" else "")
         }
     }
 

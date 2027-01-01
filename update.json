@@ -1,6 +1,6 @@
 {
-  "url": "http://189.24.78.12/download/ocean-android-26.0.6.89.apk",
-  "code": 26000690,
-  "version": "26.0.6.89",
-  "notes": "Cadence 3.0 Thinking 默认模型：思考式 Coding Agent（Coder-Plus/Qwen3.7/Qwen3.8 候选 + 双自测 + 可信修复）；手机默认云端模式、逐动作审批→弹窗/通知、电脑↔手机消息同步、多模态看屏幕、连续多命令排队"
+  "url": "http://189.24.78.12/download/ocean-android-26.0.7.0.apk",
+  "code": 26000700,
+  "version": "26.0.7.0",
+  "notes": "Ocean Glass 3.0 UI 重构：动态极光背景、能量球、液态玻璃卡片/输入框/浮动 Dock、弹簧按压与入场动效、全局深色光影；Blue 接千问、长思考激励（默认深度推理+奖励）；Cadence 3.0 Thinking / Thinking-Fast Blue"
 }

@@ -44,14 +44,7 @@ class AuthActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_auth)
 
-        // 光斑高斯模糊：API 31+ 才有 RenderEffect，低版本保留半透明光晕
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            for (id in listOf(R.id.authGlowA, R.id.authGlowB)) {
-                findViewById<View>(id)?.setRenderEffect(
-                    RenderEffect.createBlurEffect(80f, 80f, Shader.TileMode.CLAMP)
-                )
-            }
-        }
+        // Ocean 3.0：登录页使用动态极光背景（AuroraBackdropView 同款），不再叠静态光斑
 
         findViewById<View>(R.id.authBack).setOnClickListener { finish() }
         findViewById<TextView>(R.id.authBrand).text = Brand.NAME

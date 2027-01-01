@@ -20,6 +20,7 @@ object AppTheme {
     private const val PREF = "app_theme"
     private const val KEY_MODE = "mode"
     private const val KEY_PALETTE = "palette"
+    private const val KEY_DARK_MIGRATED = "dark_default_30"
 
     /** id -> (显示名, 主题 style) */
     val PALETTES: List<Triple<String, String, Int>> = listOf(
@@ -33,14 +34,21 @@ object AppTheme {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
-    fun mode(ctx: Context = App.ctx): String =
-        prefs(ctx).getString(KEY_MODE, MODE_SYSTEM) ?: MODE_SYSTEM
+    fun mode(ctx: Context = App.ctx): String {
+        val p = prefs(ctx)
+        if (!p.getBoolean(KEY_DARK_MIGRATED, false)) {
+            // Ocean 3.0：默认深海液态玻璃（深色）；用户仍可在设置里改回浅色/跟随系统
+            p.edit().putBoolean(KEY_DARK_MIGRATED, true).putString(KEY_MODE, MODE_DARK).apply()
+            return MODE_DARK
+        }
+        return p.getString(KEY_MODE, MODE_DARK) ?: MODE_DARK
+    }
 
     fun palette(ctx: Context = App.ctx): String =
         prefs(ctx).getString(KEY_PALETTE, "blue") ?: "blue"
 
     fun setMode(ctx: Context, mode: String) {
-        prefs(ctx).edit().putString(KEY_MODE, mode).apply()
+        prefs(ctx).edit().putString(KEY_MODE, mode).putBoolean(KEY_DARK_MIGRATED, true).apply()
         applyNightMode(ctx)
     }
 

@@ -94,8 +94,9 @@ object OceanModels {
                 // 手机端模型：每个建一份独立配置
                 list.filter { it.backend == "phone" }.forEach { m ->
                     val name = OceanPresets.NAME_HOMER
-                    val p = AiProfileStore.all().firstOrNull { it.name == name }
+                    val p = AiProfileStore.all().firstOrNull { it.name == name || it.name == "Cadence Homer（手机端）" }
                         ?: AiProfile().apply { this.name = name }
+                    p.name = name
                     p.baseUrl = "http://189.24.78.12"
                     p.customPath = m.endpoint
                     p.model = ""

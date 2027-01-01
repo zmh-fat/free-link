@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="Theme.AIBrowser" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.AIBrowser" parent="Theme.Material3.Dark.NoActionBar">
         <item name="brandColor">@color/brand_primary</item>
         <item name="materialButtonStyle">@style/Widget.AIBrowser.Button</item>
         <item name="colorPrimary">@color/brand_primary</item>
@@ -9,12 +9,26 @@
         <item name="colorPrimaryContainer">@color/brand_primary_container</item>
         <item name="colorOnPrimaryContainer">@color/brand_on_primary_container</item>
         <item name="colorSecondary">@color/brand_secondary</item>
+        <item name="colorSecondaryContainer">@color/ocean_tonal</item>
+        <item name="colorOnSecondaryContainer">@color/on_surface</item>
+        <item name="colorSurfaceContainer">@color/surface_variant</item>
+        <item name="colorSurfaceContainerHigh">@color/section_card</item>
+        <item name="colorSurfaceContainerHighest">@color/section_card</item>
+        <item name="colorSurfaceContainerLow">@color/section_card</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="colorOutlineVariant">@color/outline</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorSurfaceVariant">@color/surface_variant</item>
-        <item name="android:statusBarColor">@color/surface</item>
-        <item name="android:navigationBarColor">@color/surface</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
-        <item name="android:windowBackground">@drawable/bg_auth_gradient</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowBackground">@drawable/bg_ocean_aurora</item>
+        <item name="android:windowAnimationStyle">@style/OceanWindowAnimation</item>
+        <item name="android:colorAccent">?attr/brandColor</item>
+        <item name="android:textColorPrimary">@color/on_surface</item>
+        <item name="android:textColorSecondary">@color/on_surface_variant</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.AIBrowser.Dialog</item>
     </style>
 
@@ -60,7 +74,7 @@
 
     <!-- 配色方案 -->
     <style name="Theme.AIBrowser.Blue" parent="Theme.AIBrowser">
-        <item name="brandColor">#4A6CFF</item>
+        <item name="brandColor">#4D8DFF</item>
     </style>
     <style name="Theme.AIBrowser.Purple" parent="Theme.AIBrowser">
         <item name="brandColor">#7C4DFF</item>
@@ -83,5 +97,29 @@
         <item name="cornerRadius">24dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
+    </style>
+    <style name="OceanWindowAnimation" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/ocean_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/ocean_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/ocean_pop_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/ocean_pop_exit</item>
+        <item name="android:taskOpenEnterAnimation">@anim/ocean_enter</item>
+        <item name="android:taskOpenExitAnimation">@anim/ocean_exit</item>
+        <item name="android:taskCloseEnterAnimation">@anim/ocean_pop_enter</item>
+        <item name="android:taskCloseExitAnimation">@anim/ocean_pop_exit</item>
+    </style>
+    <style name="OceanNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">#334D8DFF</item>
+        <item name="android:width">64dp</item>
+        <item name="android:height">34dp</item>
+    </style>
+    <style name="OceanTonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="backgroundTint">@color/ocean_tonal</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="cornerRadius">26dp</item>
+        <item name="strokeColor">@color/ocean_tonal_stroke</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="rippleColor">@color/ocean_tonal_ripple</item>
     </style>
 </resources>

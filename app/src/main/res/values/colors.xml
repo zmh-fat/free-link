@@ -3,59 +3,63 @@
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
 
-    <color name="brand_primary">#FF3D5AFE</color>
-    <color name="brand_primary_container">#FFDDE1FF</color>
-    <color name="brand_on_primary_container">#FF00105C</color>
-    <color name="brand_secondary">#FF00BFA5</color>
+    <!-- Ocean Glass 3.0 · 深海蓝黑 + 极光 -->
+    <color name="brand_primary">#FF4D8DFF</color>
+    <color name="brand_primary_container">#FF132B52</color>
+    <color name="brand_on_primary_container">#FFCFE7FF</color>
+    <color name="brand_secondary">#FF35E3C6</color>
 
-    <color name="surface">#FFFDFCFF</color>
-    <color name="surface_variant">#FFEEF0F6</color>
-    <color name="on_surface">#FF1A1C1E</color>
-    <color name="on_surface_variant">#FF44474E</color>
-    <color name="outline">#FFC4C6CF</color>
+    <color name="surface">#FF050B16</color>
+    <color name="surface_variant">#FF0E1A2C</color>
+    <color name="on_surface">#FFF2F8FF</color>
+    <color name="on_surface_variant">#FF9FB2CC</color>
+    <color name="outline">#FF263A55</color>
 
-    <color name="scrim">#99000000</color>
+    <color name="scrim">#B3000000</color>
     <color name="transparent">#00000000</color>
 
     <!-- 对话气泡 -->
-    <color name="bubble_user">#FF3D5AFE</color>
+    <color name="bubble_user">#FF3F7DFF</color>
     <color name="bubble_user_text">#FFFFFFFF</color>
-    <color name="bubble_ai">#FFEEF0F6</color>
-    <color name="bubble_ai_text">#FF1A1C1E</color>
-    <color name="tool_card_bg">#FFFFF4E5</color>
-    <color name="tool_card_text">#FF6B4B00</color>
-    <color name="error_red">#FFB3261E</color>
-    <color name="success_green">#FF1B7F4B</color>
+    <color name="bubble_ai">#FF0F1C30</color>
+    <color name="bubble_ai_text">#FFEAF3FF</color>
+    <color name="tool_card_bg">#FF18223A</color>
+    <color name="tool_card_text">#FFFFE0A3</color>
+    <color name="error_red">#FFFF6B7A</color>
+    <color name="success_green">#FF4DE3A8</color>
 
-    <!-- 任务胶囊：始终深色底 + 白字，保证悬浮在任何 App 上方都清晰可读 -->
-    <color name="capsule_bg">#F01A1C1E</color>
+    <!-- 任务胶囊：始终深色底 + 白字 -->
+    <color name="capsule_bg">#F00B1424</color>
     <color name="capsule_bg_wait">#F03A2A00</color>
-    <color name="capsule_stroke">#26FFFFFF</color>
+    <color name="capsule_stroke">#2EFFFFFF</color>
     <color name="capsule_text">#FFFFFFFF</color>
     <color name="capsule_text_dim">#B3FFFFFF</color>
 
     <!-- 面板 / 起始页 -->
-    <color name="panel_bg">#CCFFFFFF</color>
-    <color name="field_bg">#FFEEF0F6</color>
-    <color name="field_stroke">#00000000</color>
-    <color name="chip_selected">#FFDDE1FF</color>
-    <color name="chip_selected_text">#FF00105C</color>
-    <color name="top_site_bg">#FFEEF0F6</color>
-    <color name="bar_bg">#FFF7F8FC</color>
-    <color name="bar_stroke">#14000000</color>
-    <color name="section_card">#FFF4F5FA</color>
-    <color name="skill_icon_bg">#FFEDF0FF</color>
+    <color name="panel_bg">#CC050B16</color>
+    <color name="field_bg">#FF0D182A</color>
+    <color name="field_stroke">#FF223654</color>
+    <color name="chip_selected">#FF17315C</color>
+    <color name="chip_selected_text">#FFD7EAFF</color>
+    <color name="top_site_bg">#FF0B1526</color>
+    <color name="bar_bg">#FF07101D</color>
+    <color name="bar_stroke">#FF1C2D47</color>
+    <color name="section_card">#FF0D1829</color>
+    <color name="skill_icon_bg">#FF15243C</color>
 
     <!-- Ocean 云端 -->
-    <color name="ocean_bg">#FF04101A</color>
-    <color name="ocean_card">#FF0C1D2B</color>
-    <color name="ocean_line">#FF1D394C</color>
+    <color name="ocean_bg">#FF040B14</color>
+    <color name="ocean_card">#FF0C1C2D</color>
+    <color name="ocean_line">#FF1E3A52</color>
     <color name="ocean_text">#FFEAF7FF</color>
-    <color name="ocean_dim">#FF8FA9BA</color>
+    <color name="ocean_dim">#FF91AEC5</color>
     <color name="ocean_faint">#FF6B8798</color>
     <color name="ocean_accent">#FF7FE9FF</color>
     <color name="ocean_accent_deep">#FF4FB6FF</color>
     <color name="ocean_mint">#FF6FF2D2</color>
     <color name="ocean_offline">#FFFF8E99</color>
     <color name="ocean_ink_dark">#FF04121C</color>
+    <color name="ocean_tonal">#CC12223A</color>
+    <color name="ocean_tonal_stroke">#339CD8FF</color>
+    <color name="ocean_tonal_ripple">#334D8DFF</color>
 </resources>

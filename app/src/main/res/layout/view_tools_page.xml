@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface"
+    android:background="@android:color/transparent"
     android:fillViewport="true"
     android:scrollbars="none">
 
@@ -42,7 +42,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolAutomation"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/OceanTonal"
                 android:layout_width="0dp"
                 android:layout_height="112dp"
                 android:layout_columnWeight="1"
@@ -55,7 +55,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolCollab"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/OceanTonal"
                 android:layout_width="0dp"
                 android:layout_height="112dp"
                 android:layout_columnWeight="1"
@@ -68,7 +68,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolFiles"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/OceanTonal"
                 android:layout_width="0dp"
                 android:layout_height="112dp"
                 android:layout_columnWeight="1"
@@ -81,7 +81,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolCloud"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/OceanTonal"
                 android:layout_width="0dp"
                 android:layout_height="112dp"
                 android:layout_columnWeight="1"
@@ -94,7 +94,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolCloudPc"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/OceanTonal"
                 android:layout_width="0dp"
                 android:layout_height="112dp"
                 android:layout_columnWeight="1"
@@ -107,7 +107,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolDesktop"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/OceanTonal"
                 android:layout_width="0dp"
                 android:layout_height="112dp"
                 android:layout_columnWeight="1"
@@ -120,7 +120,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolAccess"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/OceanTonal"
                 android:layout_width="0dp"
                 android:layout_height="112dp"
                 android:layout_columnWeight="1"
@@ -133,7 +133,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/toolGlass"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/OceanTonal"
                 android:layout_width="0dp"
                 android:layout_height="112dp"
                 android:layout_columnWeight="1"

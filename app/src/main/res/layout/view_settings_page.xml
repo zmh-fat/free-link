@@ -43,7 +43,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/setAuth"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/OceanTonal"
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:layout_marginTop="8dp"
@@ -64,7 +64,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/setAiProfiles"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/OceanTonal"
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:layout_marginTop="8dp"
@@ -76,7 +76,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/setSwitchProfile"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/OceanTonal"
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:layout_marginTop="8dp"
@@ -88,7 +88,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/setMode"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/OceanTonal"
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:layout_marginTop="8dp"
@@ -109,7 +109,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/setPermissions"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/OceanTonal"
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:layout_marginTop="8dp"
@@ -121,7 +121,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/setAppearance"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/OceanTonal"
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:layout_marginTop="8dp"
@@ -133,7 +133,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/setAdvanced"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/OceanTonal"
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:layout_marginTop="8dp"

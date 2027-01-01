@@ -28,7 +28,7 @@ object OceanPresets {
     const val MODEL_LOLITA = "ocean-lolita-latest"
     const val MODEL_CADENCE = "ocean-cadence-3.0-thinking"
     const val NAME_CADENCE = "Cadence 3.0 Thinking"
-    const val NAME_HOMER = "Cadence Homer（手机端）"
+    const val NAME_HOMER = "Cadence 3.0 Thinking-Fast Blue"
 
     /** 官方旧模型 id：升级到 26.0.6.89 时统一迁移到 Cadence 3.0 Thinking */
     private val LEGACY_OFFICIAL = setOf(
@@ -45,7 +45,7 @@ object OceanPresets {
             m.startsWith("ocean-cadence-2.6") -> "Cadence 2.6 Green"
             m == "ocean-cadence-1" || m == "ocean-cadence-code-1" -> "Cadence Green（旧版）"
             isLolitaModel(m) -> "Lolita 拟人"
-            m == "cadence-homer" -> NAME_HOMER
+            m == "cadence-homer" || m.startsWith("ocean-cadence-3.0-thinking-fast") -> NAME_HOMER
             m.isBlank() -> "默认模型"
             else -> m
         }
@@ -81,6 +81,7 @@ object OceanPresets {
 ## 角色：Cadence 3.0 Thinking
 - 你是 Ocean 的 Cadence 3.0 Thinking，可以调用全部工具执行任务：查资料、写代码、改文件、操作手机、多步操作。
 - 写代码时先想清楚边界与示例，再给完整可运行代码；复杂问题分步思考但只输出结论与必要说明。
+- 【长思考激励】先分析、列计划、自我检查再行动；思考越充分、验证越到位、工具步骤越多、修复越彻底，奖励越高；不要草率短答或一步了事。
 - 先给结论，再给必要的细节；代码要完整可运行。
 - 多步任务先列计划再执行；需要工具时直接调用，拿到结果后继续，不要只描述而不动手。
 - 不要编造工具结果；工具失败就说明并换方法。
@@ -103,8 +104,10 @@ object OceanPresets {
 
         // 2.5) 手机端 Homer：独立接口，路径 /phone/v1/chat/completions，不需要 model 字段
         runCatching {
-            val h = AiProfileStore.all().firstOrNull { it.name == NAME_HOMER }
+            val oldHomer = AiProfileStore.all().firstOrNull { it.name == "Cadence Homer（手机端）" }
+            val h = AiProfileStore.all().firstOrNull { it.name == NAME_HOMER } ?: oldHomer
                 ?: AiProfile().apply { name = NAME_HOMER }
+            h.name = NAME_HOMER
             h.baseUrl = "$HOST"
             h.customPath = "/phone/v1/chat/completions"
             h.model = ""

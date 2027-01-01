@@ -1,34 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  输入框：左边一个模式标签（聊天 / 询问 / 完全权限 / 无障碍），右边发送。
-  手机端没有浏览器，所有输入都交给 AI。
--->
+<!-- Ocean Glass 3.0 输入框：液态玻璃胶囊 + 渐变发光发送键 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/unifiedRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_search_field"
+    android:background="@drawable/bg_ocean_input"
     android:gravity="bottom"
-    android:minHeight="50dp"
+    android:minHeight="58dp"
     android:orientation="horizontal"
-    android:paddingStart="5dp"
-    android:paddingTop="5dp"
-    android:paddingEnd="5dp"
-    android:paddingBottom="5dp">
+    android:paddingStart="7dp"
+    android:paddingTop="7dp"
+    android:paddingEnd="7dp"
+    android:paddingBottom="7dp">
 
     <LinearLayout
         android:id="@+id/modeChip"
         android:layout_width="wrap_content"
-        android:layout_height="34dp"
+        android:layout_height="36dp"
         android:layout_marginBottom="3dp"
-        android:background="@drawable/bg_mode_chip"
+        android:background="@drawable/bg_ocean_chip"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="9dp"
-        android:paddingEnd="10dp">
+        android:paddingStart="11dp"
+        android:paddingEnd="11dp">
 
         <TextView
             android:id="@+id/modeText"
@@ -42,15 +39,15 @@
 
     <ImageButton
         android:id="@+id/btnPhoto"
-        android:layout_width="34dp"
-        android:layout_height="34dp"
-        android:layout_marginEnd="2dp"
-        android:layout_marginBottom="3dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_marginStart="3dp"
+        android:layout_marginBottom="2dp"
+        android:background="@drawable/bg_ocean_icon_btn"
         android:contentDescription="添加图片或文件"
-        android:padding="8dp"
+        android:padding="10dp"
         android:src="@drawable/ic_add"
-        app:tint="@color/on_surface_variant" />
+        app:tint="@color/on_surface" />
 
     <EditText
         android:id="@+id/inputField"
@@ -63,24 +60,25 @@
         android:importantForAutofill="no"
         android:inputType="textMultiLine|textCapSentences"
         android:maxLines="4"
-        android:minHeight="40dp"
-        android:paddingStart="10dp"
-        android:paddingTop="9dp"
+        android:minHeight="42dp"
+        android:paddingStart="11dp"
+        android:paddingTop="10dp"
         android:paddingEnd="6dp"
-        android:paddingBottom="9dp"
+        android:paddingBottom="10dp"
         android:textColor="@color/on_surface"
         android:textColorHint="@color/on_surface_variant"
-        android:textSize="14.5sp" />
+        android:textSize="15sp" />
 
     <ImageButton
         android:id="@+id/btnSubmit"
-        android:layout_width="38dp"
-        android:layout_height="38dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:layout_marginStart="2dp"
-        android:layout_marginBottom="1dp"
         android:background="@drawable/bg_submit_circle"
         android:contentDescription="@string/ai_send"
-        android:padding="10dp"
+        android:elevation="8dp"
+        android:outlineSpotShadowColor="#994D8DFF"
+        android:padding="11dp"
         android:src="@drawable/ic_ai"
         app:tint="@color/white" />
 </LinearLayout>

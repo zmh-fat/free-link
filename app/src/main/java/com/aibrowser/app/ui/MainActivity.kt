@@ -139,12 +139,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     private fun applyBackdropBlur() {
         if (android.os.Build.VERSION.SDK_INT < 31) return
         runCatching {
-            val fx = android.graphics.RenderEffect.createBlurEffect(
-                80f, 80f, android.graphics.Shader.TileMode.CLAMP
-            )
-            for (id in listOf(com.aibrowser.app.R.id.mainGlowA, com.aibrowser.app.R.id.mainGlowB)) {
-                findViewById<android.view.View>(id)?.setRenderEffect(fx)
-            }
+            // Ocean 3.0：极光背景由 AuroraBackdropView 自行绘制，不再额外做全屏模糊
+            findViewById<android.view.View>(com.aibrowser.app.R.id.auroraBackdrop)?.setRenderEffect(null)
         }
     }
 
@@ -1546,6 +1542,11 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             true
         }
         nav.selectedItemId = com.aibrowser.app.R.id.nav_chat
+        // 底部 Dock 入场：从下方轻微浮起
+        nav.alpha = 0f
+        nav.translationY = 28f * resources.displayMetrics.density
+        nav.animate().alpha(1f).translationY(0f).setStartDelay(180).setDuration(620)
+            .setInterpolator(android.view.animation.DecelerateInterpolator(2.0f)).start()
 
         fun click(id: Int, action: () -> Unit) {
             findViewById<android.view.View>(id)?.setOnClickListener { action() }
@@ -1567,19 +1568,40 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         click(com.aibrowser.app.R.id.setMode) { showModePicker() }
         click(com.aibrowser.app.R.id.setPermissions) { openAccessibilitySettings() }
         click(com.aibrowser.app.R.id.setAdvanced) { openSettings() }
+        // Ocean 3.0：整页按钮都带弹簧按压 + 触感
+        listOf(
+            com.aibrowser.app.R.id.toolAutomation, com.aibrowser.app.R.id.toolCollab,
+            com.aibrowser.app.R.id.toolFiles, com.aibrowser.app.R.id.toolCloud,
+            com.aibrowser.app.R.id.toolCloudPc, com.aibrowser.app.R.id.toolDesktop,
+            com.aibrowser.app.R.id.toolAccess, com.aibrowser.app.R.id.toolGlass,
+            com.aibrowser.app.R.id.setAuth, com.aibrowser.app.R.id.setAiProfiles,
+            com.aibrowser.app.R.id.setSwitchProfile, com.aibrowser.app.R.id.setMode,
+            com.aibrowser.app.R.id.setPermissions, com.aibrowser.app.R.id.setAppearance,
+            com.aibrowser.app.R.id.setAdvanced
+        ).forEach { id -> OceanMotion.press(findViewById(id), 0.965f) }
     }
 
     private fun switchTab(index: Int) {
         currentTab = index
         if (index != 0) hideIme()
-        findViewById<android.view.View>(com.aibrowser.app.R.id.startPage)?.visibility =
-            if (index == 0) android.view.View.VISIBLE else android.view.View.GONE
-        findViewById<android.view.View>(com.aibrowser.app.R.id.toolsPage)?.visibility =
-            if (index == 1) android.view.View.VISIBLE else android.view.View.GONE
-        findViewById<android.view.View>(com.aibrowser.app.R.id.settingsPage)?.visibility =
-            if (index == 2) android.view.View.VISIBLE else android.view.View.GONE
-        findViewById<android.view.View>(com.aibrowser.app.R.id.smartPage)?.visibility =
-            if (index == 3) android.view.View.VISIBLE else android.view.View.GONE
+        val ids = intArrayOf(
+            com.aibrowser.app.R.id.startPage, com.aibrowser.app.R.id.toolsPage,
+            com.aibrowser.app.R.id.settingsPage, com.aibrowser.app.R.id.smartPage
+        )
+        val target = findViewById<android.view.View>(ids[index])
+        ids.forEach { id ->
+            val v = findViewById<android.view.View>(id) ?: return@forEach
+            if (v === target) {
+                v.visibility = android.view.View.VISIBLE
+                v.alpha = 0f
+                v.translationY = 16f * resources.displayMetrics.density
+                v.animate().alpha(1f).translationY(0f).setDuration(360)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator(2.2f)).start()
+            } else {
+                v.visibility = android.view.View.GONE
+            }
+        }
+        runCatching { findViewById<android.view.View>(com.aibrowser.app.R.id.bottomNav)?.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP) }
         if (index != 3) smartPanel?.onPause()
         if (index == 3) {
             smartPanel?.let { if (!smartBuilt) { it.build(); smartBuilt = true } }

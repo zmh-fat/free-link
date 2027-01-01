@@ -1,12 +1,7 @@
 # Ocean 手机端 App · 转接文档
 
-> 更新：2027-01-01 11:30 · 当前版本 **26.0.6.89**（版本码 26000690）；电脑端 **Ocean 2.2.0**；**Cadence 3.0 Thinking 发布日**
-> 26.0.6.89：默认模型 **Cadence 3.0 Thinking**（`ocean-cadence-3.0-thinking`；底座 2.8、无新权重；思考式 Coding Agent + 思考式对话）；默认云端模式、逐动作审批→手机弹窗/通知、电脑↔手机同步、多命令排队、多模态看屏幕。
-> 26.0.6.86：云端电脑（中继连家里电脑）；26.0.6.87：模式选云端/本地、去左上角云图标、半透明状态条、多模态看屏幕；**26.0.6.88：默认云端模式、云端逐动作审批→手机弹窗/通知、电脑↔手机消息同步、连续多命令排队修复**。
-> 26.0.6.83：**默认官方模型 = Cadence 2.8 Green（ocean-cadence-2.8）**；**支持全部工具调用**（40+ 工具，含 shell/脚本/设备操作）。
-> 26.0.6.84：**修复长对话上下文溢出**（80B 扩到 48K；App 自动按 token 裁剪历史；服务端安全裁剪；提示明确）。
-> 26.0.6.85：**上下文目标 241K**（`AiProfile.contextTokens=241664`；待 80B 按 `-c 241664` 启动后生效；当前 48K 配置下 App 不会再主动裁剪）。真机安装验证。
-> 读者：接手开发的另一个 AI / 工程师
+> 更新：2027-01-01 22:00 · 当前版本 **26.0.7.0**（版本码 26000700，tag `v26.0.7.0`）；电脑端 **Ocean 2.2.0**
+> 26.0.7.0：**Ocean Glass 3.0 UI 重构**（动态极光、能量球、液态玻璃、弹簧动效、默认深色）；**Blue 闲聊接千问 Qwen3.8-Flash-Next**；**长思考激励**（默认深度推理、奖励选优、奖励显示）；Cadence 3.0 Thinking / Thinking-Fast Blue。
 
 ---
 
@@ -414,3 +409,11 @@ C:\Users\Administrator\Desktop\Homer-排查清单.md
 - 网站/模型列表：`index.html`、`/api/models`、`/v1/models` 均为 3.0 Thinking；APK 26.0.6.89 已上传；版本清单已更新。
 - Coding 验证：旧 47/50；实验 A（coder 优先）45/50 退步；实验 B（hybrid）目标 7 题 5/7；全量低并发结果见《Cadence3.0发布筹备/Cadence3.0-Thinking-发布记录.md》（只报真实结果）。
 - 风险/回滚：旧流水线备份 `cadence28_v28_backup.py/json`；App 上一版 26.0.6.88；`/v1` 普通账号周六 00:00 开放（API Key/root 今天可用）。
+
+---
+
+## Ocean Glass 3.0（26.0.7.0，2027-01-01）
+- UI：全 App 深色 Ocean 液态玻璃 + 动态极光（AuroraBackdropView）+ 能量球 + 浮动 Dock + 弹簧按压/入场/转场；主界面、工具、设置、对话、抽屉、登录、云端、多点智能已重排；其余页继承全局主题/组件/转场。
+- Blue：`ocean-cadence-3.0-thinking-fast` 闲聊接 **Qwen3.8-Flash-Next**（3.6–5.1s），手机隧道 8082 兜底；编程走 3.0 Thinking 快通道（13.4s 实测）。
+- 长思考：`ReasoningPref` 默认深度；3.0/Blue/云端/PC/App 角色卡加长思考激励；编码 reward 选优；云端/PC 最多 6 步并显示「长思考奖励 +N」；云端 `_brain` 修复为 Qwen3.8-Flash-Next/27B。
+- 产物：App 26.0.7.0（P50 Pro 已装；双 APK 已上传）；截图 `Ocean 项目/UI重构-26.0.7.0/`；记录 `Ocean 项目/Ocean Glass-UI重构与长思考激励-记录.md`。

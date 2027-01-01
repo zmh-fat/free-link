@@ -2,26 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_auth_gradient">
-
-    <!-- 高斯模糊光斑（API 31+ 在代码里加 RenderEffect） -->
-    <View
-        android:id="@+id/authGlowA"
-        android:layout_width="260dp"
-        android:layout_height="260dp"
-        android:layout_gravity="top|end"
-        android:layout_marginTop="-70dp"
-        android:layout_marginEnd="-70dp"
-        android:background="@drawable/bg_auth_glow_a" />
-
-    <View
-        android:id="@+id/authGlowB"
-        android:layout_width="320dp"
-        android:layout_height="320dp"
-        android:layout_gravity="bottom|start"
-        android:layout_marginBottom="-90dp"
-        android:layout_marginStart="-90dp"
-        android:background="@drawable/bg_auth_glow_b" />
+    android:background="@drawable/bg_ocean_aurora">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -55,9 +36,12 @@
 
             <ImageView
                 android:id="@+id/authLogo"
-                android:layout_width="86dp"
-                android:layout_height="86dp"
+                android:layout_width="88dp"
+                android:layout_height="88dp"
                 android:layout_marginTop="14dp"
+                android:background="@drawable/bg_ocean_glass"
+                android:clipToOutline="true"
+                android:scaleType="centerCrop"
                 android:src="@mipmap/ic_launcher"
                 android:contentDescription="@string/app_name" />
 

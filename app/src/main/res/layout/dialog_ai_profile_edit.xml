@@ -97,7 +97,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFetchModels"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/OceanTonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"

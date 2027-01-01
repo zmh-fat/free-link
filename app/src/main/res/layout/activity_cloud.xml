@@ -167,7 +167,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnUpload"
-            style="@style/Widget.Material3.Button.TonalButton"
+            style="@style/OceanTonal"
             android:layout_width="0dp"
             android:layout_height="46dp"
             android:layout_weight="1"
