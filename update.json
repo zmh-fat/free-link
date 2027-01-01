@@ -1,6 +1,6 @@
 {
-  "url": "http://189.24.78.12/download/ocean-android-26.0.6.88.apk",
-  "code": 26000689,
-  "version": "26.0.6.88",
-  "notes": "新增：进入 App 默认云端模式；云端每次操作先发权限请求，手机弹窗+通知允许/拒绝；电脑与手机消息/进度双向同步；修复连续多条命令只执行第一条（排队执行）；Ocean 云端页简约圆角；多模态看屏幕/看图片"
+  "url": "http://189.24.78.12/download/ocean-android-26.0.6.89.apk",
+  "code": 26000690,
+  "version": "26.0.6.89",
+  "notes": "Cadence 3.0 Thinking 默认模型：思考式 Coding Agent（Coder-Plus/Qwen3.7/Qwen3.8 候选 + 双自测 + 可信修复）；手机默认云端模式、逐动作审批→弹窗/通知、电脑↔手机消息同步、多模态看屏幕、连续多命令排队"
 }
