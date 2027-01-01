@@ -299,8 +299,16 @@ class StartPage(
                     if (res.error.contains("登录")) cloudPcs = emptyList()
                 }
                 renderCloudBanner()
-                if (CloudModeStore.enabled(host)) refreshMode()
-                delay(8000)
+                // 电脑 ↔ 手机 消息/进度同步：把未读的共享线程消息并入当前对话
+                val tr = withContext(Dispatchers.IO) { CloudPc.thread(host, 0, 60) }
+                if (tr.ok && tr.entries.isNotEmpty()) {
+                    val added = ChatController.syncThreadEntries(tr.entries)
+                    if (added > 0) {
+                        syncState()
+                        scrollToBottom()
+                    }
+                }
+                delay(3000)
             }
         }
     }

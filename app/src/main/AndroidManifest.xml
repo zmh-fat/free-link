@@ -231,6 +231,12 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:theme="@style/Theme.AIBrowser" />
 
+        <!-- Ocean 云端：后台消息/权限请求推送 -->
+        <service
+            android:name=".cloud.CloudNotifyService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- 定时任务到点触发 -->
         <receiver
             android:name=".scheduler.TaskReceiver"

@@ -12,6 +12,10 @@ const S = {
   market: [],
   appVersion: "",
   name: "Ocean",
+  threadSeen: new Set(),
+  threadAfter: 0,
+  threadInit: false,
+  queue: [],
 };
 
 function esc(v) {
@@ -173,7 +177,12 @@ function buildMeta(j) {
 
 async function sendText(raw) {
   const text = String(raw == null ? "" : raw).trim();
-  if (!text || S.busy) return;
+  if (!text) return;
+  if (S.busy) {
+    S.queue.push(text);
+    toast("上一条还在做，已排队 " + S.queue.length + " 条，做完自动发");
+    return;
+  }
   const input = $("#input");
   if (input) input.value = "";
   autoGrow();
@@ -192,6 +201,7 @@ async function sendText(raw) {
   try {
     const j = await api("/api/app/chat", { method: "POST", body: { text } });
     think.remove();
+    for (const tid of (j.thread_ids || [])) S.threadSeen.add(String(tid));
     addMsg({ role: "ai", text: j.reply || "好了。", cards: j.cards || [], meta: buildMeta(j) });
     if (!j.ok) toast("这次没做成：" + (j.reply || ""));
   } catch (e) {
@@ -200,7 +210,62 @@ async function sendText(raw) {
     toast("出错了：" + e.message);
   } finally {
     S.busy = false; updateSend(); scrollBottom();
+    if (S.queue.length) {
+      const next = S.queue.shift();
+      setTimeout(() => sendText(next), 120);
+    }
   }
+}
+
+/* ------------------------------------------------------------ 电脑 ↔ 手机 消息同步 */
+function threadMeta(e) {
+  if (e.role === "user") return e.source === "phone" ? "来自手机" : "";
+  const who = e.source === "phone" ? "手机" : "电脑";
+  return who + (e.meta ? " · " + e.meta : "");
+}
+
+function appendThreadEntries(entries) {
+  let added = 0;
+  for (const e of entries || []) {
+    const id = String(e.id);
+    if (!id || S.threadSeen.has(id)) continue;
+    S.threadSeen.add(id);
+    if (e.role === "user") {
+      if (!e.text) continue;
+      addMsg({ role: "user", text: e.text, meta: threadMeta(e) });
+    } else {
+      if (!e.text) continue;
+      addMsg({ role: "ai", text: e.text, cards: [], meta: threadMeta(e) });
+    }
+    added++;
+    S.threadAfter = Math.max(S.threadAfter, Number(e.id) || 0);
+  }
+  if (added) {
+    const chat = $("#view-chat");
+    if (chat) chat.classList.add("chatting");
+    scrollBottom();
+  }
+  return added;
+}
+
+async function loadThreadInitial() {
+  try {
+    const j = await api("/api/app/thread?limit=60");
+    appendThreadEntries(j.entries || []);
+    const last = Number(j.last || 0);
+    if (last > S.threadAfter) S.threadAfter = last;
+  } catch (e) { /* 手机连接没开时静默 */ }
+  S.threadInit = true;
+}
+
+async function pollThread() {
+  if (!S.threadInit) return;
+  try {
+    const j = await api("/api/app/thread?after=" + S.threadAfter + "&limit=40");
+    appendThreadEntries(j.entries || []);
+    const last = Number(j.last || 0);
+    if (last > S.threadAfter) S.threadAfter = last;
+  } catch (e) { /* 静默 */ }
 }
 
 function autoGrow() {
@@ -466,6 +531,8 @@ function initWindow() {
   loadCloud();
   loadPlugins();
   setInterval(loadCloud, 5000);
+  loadThreadInitial();
+  setInterval(pollThread, 3000);
   const h = location.hash.replace("#", "");
   if (h && document.getElementById("view-" + h)) switchView(h);
   const q = new URLSearchParams(location.search).get("q");

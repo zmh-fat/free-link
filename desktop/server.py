@@ -25,7 +25,7 @@ from core.mcp import PluginManager, MARKET              # noqa: E402
 from cloud_link import LINK as CLOUD, start_if_enabled   # noqa: E402
 from local_agent import LOCAL_AI, SHOT_DIR               # noqa: E402
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 APP_NAME = "Ocean"
 
 
@@ -166,6 +166,14 @@ class Handler(BaseHTTPRequestHandler):
     def _api_get(self, path, qs):
         if path == "/api/cloud/status":
             return self._send_json(CLOUD.status())
+        if path == "/api/app/thread":
+            try:
+                after = int(qs.get("after", ["0"])[0])
+                limit = int(qs.get("limit", ["60"])[0])
+            except Exception:
+                after, limit = 0, 60
+            j = CLOUD.fetch_thread(after, limit)
+            return self._send_json({"ok": True, "entries": j.get("entries") or [], "last": j.get("last", after)})
         if path == "/api/app/config":
             return self._send_json({"ok": True, "config": LOCAL_AI.config_view(),
                                     "version": VERSION, "name": APP_NAME})
@@ -324,7 +332,34 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json({"ok": True, "result": out})
             if path == "/api/app/chat":
                 body = self._body_json() or {}
-                return self._send_json(LOCAL_AI.chat(body.get("text")))
+                res = LOCAL_AI.chat(body.get("text"))
+                if isinstance(res, dict) and res.get("ok"):
+                    try:
+                        text = str(body.get("text") or "").strip()
+                        steps = res.get("steps") or []
+                        meta = []
+                        if steps:
+                            names = []
+                            for st in steps:
+                                nm = str(st.get("tool") or "")
+                                if nm and nm not in names:
+                                    names.append(nm)
+                            meta.append("已执行 %d 个动作（%s）" % (len(steps), ", ".join(names)))
+                        if res.get("model"):
+                            meta.append(str(res.get("model")))
+                        if res.get("elapsed") is not None:
+                            meta.append("%ss" % res.get("elapsed"))
+                        ids = []
+                        tid = CLOUD.push_thread("user", text, "")
+                        if tid:
+                            ids.append(str(tid))
+                        tid = CLOUD.push_thread("assistant", str(res.get("reply") or ""), " · ".join(meta))
+                        if tid:
+                            ids.append(str(tid))
+                        res["thread_ids"] = ids
+                    except Exception:
+                        traceback.print_exc()
+                return self._send_json(res)
             if path == "/api/app/config":
                 body = self._body_json() or {}
                 return self._send_json({"ok": True, "config": LOCAL_AI.save(body)})

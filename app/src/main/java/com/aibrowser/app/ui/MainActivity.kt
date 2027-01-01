@@ -66,6 +66,11 @@ import com.aibrowser.app.data.CloudModeStore
 import com.aibrowser.app.data.OceanAccount
 import com.aibrowser.app.cloud.CloudPc
 import com.aibrowser.app.cloud.CloudReply
+import com.aibrowser.app.cloud.CloudApproval
+import com.aibrowser.app.cloud.CloudNotifyService
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 /**
  * 手机端主界面。
@@ -111,6 +116,14 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     private var lastBackPressAt = 0L
     private var pendingImageDesc: String? = null
 
+    // 云端：默认模式、权限请求弹窗、消息通知
+    private var uiActive = false
+    private var wasStopped = false
+    private var approvalJob: Job? = null
+    private var approvalDialogShowing = false
+    private val approvalQueue = ArrayDeque<CloudApproval>()
+    private val queuedApprovalIds = HashSet<String>()
+
     /** 附加的文本文件内容 */
     private var pendingFileText: String? = null
 
@@ -153,6 +166,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         drawer = DrawerPanel(this, binding)
         drawer.init()
 
+        // 每次进入 App 默认云端模式（用户仍可在模式选择里切本地）
+        runCatching { CloudModeStore.set(this, true) }
         startPage = StartPage(this, binding)
         smartPanel = SmartHomePanel(this, binding.smartPage)
         startPage.init()
@@ -174,6 +189,9 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         applyBackdropBlur()
         showLastCrash()
         startPage.refresh()
+        startApprovalPolling()
+        CloudNotifyService.start(this)
+        requestNotifyPermissionIfNeeded()
         // 启动即检查更新（走自家服务器，6 小时内只查一次）
         runCatching { checkUpdateOnLaunch() }
 
@@ -189,6 +207,23 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         handleIntent(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        uiActive = true
+        // 从后台/其它页面重新进入 App：默认回到云端模式
+        if (wasStopped) {
+            wasStopped = false
+            runCatching { CloudModeStore.set(this, true) }
+            runCatching { startPage.refreshMode() }
+        }
+    }
+
+    override fun onStop() {
+        uiActive = false
+        wasStopped = true
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         syncCapsuleOverlay()
@@ -196,9 +231,64 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
     }
 
     override fun onDestroy() {
+        approvalJob?.cancel()
+        approvalJob = null
+        if (isFinishing) runCatching { stopService(Intent(this, CloudNotifyService::class.java)) }
         ChatController.detach(this)
         startPage.detach()
         super.onDestroy()
+    }
+
+    // ------------------------------------------------------------------ 云端权限请求（手机弹窗）
+    private fun startApprovalPolling() {
+        approvalJob?.cancel()
+        approvalJob = lifecycleScope.launch {
+            while (isActive) {
+                if (uiActive && CloudModeStore.enabled(this@MainActivity) && OceanAccount.loggedIn(this@MainActivity)) {
+                    val r = withContext(Dispatchers.IO) { CloudPc.approvals(this@MainActivity) }
+                    if (r.ok) {
+                        for (a in r.items) {
+                            if (queuedApprovalIds.add(a.id)) approvalQueue.addLast(a)
+                        }
+                        showNextApproval()
+                    }
+                }
+                delay(1500)
+            }
+        }
+    }
+
+    private fun showNextApproval() {
+        if (approvalDialogShowing || approvalQueue.isEmpty() || isFinishing || isDestroyed) return
+        val a = approvalQueue.removeFirst()
+        approvalDialogShowing = true
+        MaterialAlertDialogBuilder(this)
+            .setTitle("电脑请求权限")
+            .setMessage("「" + a.pcName + "」请求：\n\n" + a.detail + "\n\n允许它在这台电脑上执行吗？")
+            .setCancelable(false)
+            .setPositiveButton("允许") { _, _ -> decideApproval(a, true) }
+            .setNegativeButton("拒绝") { _, _ -> decideApproval(a, false) }
+            .setOnDismissListener {
+                approvalDialogShowing = false
+                showNextApproval()
+            }
+            .show()
+    }
+
+    private fun decideApproval(a: CloudApproval, allow: Boolean) {
+        CloudNotifyService.cancelApproval(this, a.id)
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) { CloudPc.decide(this@MainActivity, a.id, allow) }
+            toast(if (ok) (if (allow) "已允许电脑执行" else "已拒绝") else "请求已过期或网络失败")
+        }
+    }
+
+    private fun requestNotifyPermissionIfNeeded() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            runCatching { requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 991) }
+        }
     }
 
     private fun setupBackHandling() {
@@ -734,7 +824,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             setTextColor(ContextCompat.getColor(this@MainActivity, if (cloudOn) R.color.brand_primary else R.color.on_surface))
         })
         cloudRow.addView(android.widget.TextView(this).apply {
-            text = "主页面直接交给家里的电脑：看文件、跑命令、截屏、看屏幕、开应用。想用手机自己的 AI，就选下面的本地模式。"
+            text = "主页面直接交给家里的电脑：看文件、跑命令、截屏、看屏幕、开应用；权限请求会弹到手机确认，电脑和手机消息实时同步。想用手机自己的 AI，就选下面的本地模式。"
             textSize = 12f
             setPadding(0, dp(4), 0, 0)
             setTextColor(ContextCompat.getColor(this@MainActivity, R.color.on_surface_variant))

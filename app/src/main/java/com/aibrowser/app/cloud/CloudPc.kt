@@ -31,7 +31,42 @@ data class CloudReply(
     val cards: List<String> = emptyList(),
     val error: String = "",
     val model: String = "",
-    val pcName: String = ""
+    val pcName: String = "",
+    /** 这条问答在共享线程里的 id（用于跨端去重） */
+    val threadIds: List<String> = emptyList()
+)
+
+/** 共享线程里的一条消息（电脑 ↔ 手机同步）。 */
+data class CloudThreadEntry(
+    val id: Long,
+    val source: String,
+    val role: String,
+    val text: String,
+    val meta: String = ""
+)
+
+data class ThreadResult(
+    val ok: Boolean,
+    val entries: List<CloudThreadEntry> = emptyList(),
+    val last: Long = 0,
+    val error: String = ""
+)
+
+/** 云端请求的权限（电脑发来，手机弹窗确认）。 */
+data class CloudApproval(
+    val id: String,
+    val pcId: String,
+    val pcName: String,
+    val kind: String,
+    val title: String,
+    val detail: String,
+    val createdAt: Long = 0
+)
+
+data class ApprovalsResult(
+    val ok: Boolean,
+    val items: List<CloudApproval> = emptyList(),
+    val error: String = ""
 )
 
 /**
@@ -139,10 +174,82 @@ object CloudPc {
                 cards = cards,
                 error = if (j.optBoolean("ok", false)) "" else j.optString("error").ifBlank { j.optString("detail") },
                 model = j.optString("model"),
-                pcName = j.optJSONObject("pc")?.optString("name").orEmpty()
+                pcName = j.optJSONObject("pc")?.optString("name").orEmpty(),
+                threadIds = run {
+                    val ids = ArrayList<String>()
+                    j.optJSONArray("thread_ids")?.let { arr ->
+                        for (i in 0 until arr.length()) {
+                            val v = arr.opt(i)
+                            if (v != null && v.toString().isNotBlank()) ids.add(v.toString())
+                        }
+                    }
+                    ids
+                }
             )
         } catch (e: Exception) {
             CloudReply(false, error = "中继返回异常")
         }
+    }
+
+    /** 拉取共享线程：手机与电脑的对话/进度都在这。after=0 取最近 limit 条。 */
+    fun thread(ctx: Context, after: Long = 0, limit: Int = 60): ThreadResult {
+        if (!OceanAccount.loggedIn(ctx)) return ThreadResult(false, error = "请先登录 Ocean 账号")
+        val (code, text) = request(ctx, "GET", "/api/cloud/thread?after=" + after + "&limit=" + limit, null, 12000)
+        if (code != 200) return ThreadResult(false, error = if (code == 401) "请先登录 Ocean 账号" else "连不上中继服务器")
+        return try {
+            val j = JSONObject(text)
+            val arr = j.optJSONArray("entries") ?: JSONArray()
+            val list = ArrayList<CloudThreadEntry>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                list.add(
+                    CloudThreadEntry(
+                        id = o.optLong("id"),
+                        source = o.optString("source"),
+                        role = o.optString("role"),
+                        text = o.optString("text"),
+                        meta = o.optString("meta")
+                    )
+                )
+            }
+            ThreadResult(true, list, j.optLong("last", 0))
+        } catch (e: Exception) {
+            ThreadResult(false, error = "中继返回异常")
+        }
+    }
+
+    /** 待处理的云端权限请求。 */
+    fun approvals(ctx: Context, status: String = "pending"): ApprovalsResult {
+        if (!OceanAccount.loggedIn(ctx)) return ApprovalsResult(false, error = "请先登录 Ocean 账号")
+        val (code, text) = request(ctx, "GET", "/api/cloud/approvals?status=" + status, null, 12000)
+        if (code != 200) return ApprovalsResult(false, error = if (code == 401) "请先登录 Ocean 账号" else "连不上中继服务器")
+        return try {
+            val arr = JSONObject(text).optJSONArray("approvals") ?: JSONArray()
+            val list = ArrayList<CloudApproval>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                list.add(
+                    CloudApproval(
+                        id = o.optString("id"),
+                        pcId = o.optString("pc_id"),
+                        pcName = o.optString("pc_name").ifBlank { "家里的电脑" },
+                        kind = o.optString("kind"),
+                        title = o.optString("title"),
+                        detail = o.optString("detail"),
+                        createdAt = o.optLong("created_at")
+                    )
+                )
+            }
+            ApprovalsResult(true, list)
+        } catch (e: Exception) {
+            ApprovalsResult(false, error = "中继返回异常")
+        }
+    }
+
+    /** 允许 / 拒绝电脑的权限请求。 */
+    fun decide(ctx: Context, id: String, approve: Boolean): Boolean {
+        if (!OceanAccount.loggedIn(ctx)) return false
+        val (code, _) = request(ctx, "POST", "/api/cloud/approval", JSONObject().put("id", id).put("approve", approve), 15000)
+        return code == 200
     }
 }

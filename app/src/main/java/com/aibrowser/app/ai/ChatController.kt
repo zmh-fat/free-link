@@ -482,20 +482,27 @@ object ChatController {
 
     /**
      * 云端模式：主页面直接把消息交给家里的电脑（经 189.24.78.12 中继）。
-     * chat 由调用方提供（负责网络与在线电脑选择）；这里只管界面、历史和持久化。
+     * 连续发送多条时进入队列逐条执行（之前 busy 会丢掉后面的命令）。
      */
+    private val cloudQueue = ArrayDeque<String>()
+    private var cloudChat: (suspend (List<Pair<String, String>>) -> CloudReply)? = null
+
     fun sendCloud(userText: String, chat: suspend (List<Pair<String, String>>) -> CloudReply) {
         val text = userText.trim()
         if (text.isEmpty()) return
+        cloudChat = chat
         if (busy) {
-            addItem(ChatItem.Note(nextKey(), "上一轮还没结束，稍等几秒再发。", true))
+            cloudQueue.addLast(text)
+            addItem(ChatItem.User(nextKey(), text))
+            addItem(ChatItem.Note(nextKey(), "已排队（前面还有 " + cloudQueue.size + " 条），上一条做完接着执行。", false))
+            persist()
             return
         }
-        lastTurnWasUrlOpen = false
-        lastTurnOpenedUrl = false
-        lastTurnAnswerChars = 0
-        filesThisTurn.clear()
-        addItem(ChatItem.User(nextKey(), text))
+        startCloudTurn(text, chat, alreadyShown = false)
+    }
+
+    private fun startCloudTurn(text: String, chat: suspend (List<Pair<String, String>>) -> CloudReply, alreadyShown: Boolean) {
+        if (!alreadyShown) addItem(ChatItem.User(nextKey(), text))
         apiMessages.add(ApiMessage(role = "user", content = text))
         persist()
         running = scope.launch {
@@ -510,6 +517,7 @@ object ChatController {
                     .takeLast(8)
                     .map { it.role to (it.content ?: "") }
                 val r = chat(history)
+                if (r.threadIds.isNotEmpty()) markThreadSynced(r.threadIds)
                 dropThinking()
                 if (r.ok) {
                     var body = r.reply.ifBlank { "好了。" }
@@ -544,13 +552,73 @@ object ChatController {
                 setBusy(false)
                 setStatus("")
                 persist()
+                if (cloudQueue.isNotEmpty()) {
+                    val next = cloudQueue.removeFirst()
+                    val c = cloudChat
+                    if (c != null) {
+                        scope.launch {
+                            delay(120)
+                            startCloudTurn(next, c, alreadyShown = true)
+                        }
+                    }
+                }
             }
         }
+    }
+
+    // ------------------------------------------------------------------ 电脑 ↔ 手机 共享线程同步
+    private val syncPrefs by lazy {
+        com.aibrowser.app.App.ctx.getSharedPreferences("ocean_cloud_sync", android.content.Context.MODE_PRIVATE)
+    }
+    private val syncedThreadIds: MutableSet<String> by lazy {
+        syncPrefs.getStringSet("ids", emptySet())?.toMutableSet() ?: HashSet()
+    }
+
+    fun markThreadSynced(ids: List<String>) {
+        if (ids.isEmpty()) return
+        syncedThreadIds.addAll(ids.map { it.toString() })
+        syncPrefs.edit().putStringSet("ids", syncedThreadIds).apply()
+    }
+
+    /** 把电脑上/其它端发的消息并入当前对话，返回新增条数。 */
+    fun syncThreadEntries(entries: List<com.aibrowser.app.cloud.CloudThreadEntry>): Int {
+        if (entries.isEmpty()) return 0
+        var added = 0
+        for (e in entries) {
+            val sid = e.id.toString()
+            if (sid in syncedThreadIds) continue
+            syncedThreadIds.add(sid)
+            if (e.role == "user") {
+                if (e.text.isBlank()) continue
+                if (e.source == "pc") addItem(ChatItem.Note(nextKey(), "💻 电脑上发来的消息", false))
+                addItem(ChatItem.User(nextKey(), e.text))
+                apiMessages.add(ApiMessage(role = "user", content = e.text))
+                added++
+            } else if (e.role == "assistant") {
+                if (e.text.isBlank()) continue
+                val meta = buildString {
+                    append(if (e.source == "pc") "电脑" else if (e.source == "phone") "手机" else "云端")
+                    if (e.meta.isNotBlank()) append(" · ").append(e.meta)
+                }
+                addItem(ChatItem.Assistant(nextKey(), e.text, streaming = false, meta = meta, brand = "ocean"))
+                apiMessages.add(ApiMessage(role = "assistant", content = e.text))
+                added++
+            }
+        }
+        if (added > 0) {
+            syncPrefs.edit().putStringSet("ids", syncedThreadIds).apply()
+            persist()
+        }
+        return added
     }
 
     fun stop() {
         // 先断网络：阻塞读不打断的话，取消协程看起来像没反应
         runCatching { OpenAiClient.cancelActive() }
+        if (cloudQueue.isNotEmpty()) {
+            cloudQueue.clear()
+            addItem(ChatItem.Note(nextKey(), "已停止，后面的排队消息已取消。", false))
+        }
         running?.cancel()
         running = null
         setBusy(false)

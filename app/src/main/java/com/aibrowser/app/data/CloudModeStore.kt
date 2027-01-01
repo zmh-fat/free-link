@@ -13,7 +13,7 @@ object CloudModeStore {
     private const val KEY = "on"
 
     fun enabled(ctx: Context): Boolean =
-        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean(KEY, false)
+        ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).getBoolean(KEY, true)
 
     fun set(ctx: Context, on: Boolean) {
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit().putBoolean(KEY, on).apply()

@@ -401,6 +401,32 @@ class CloudLink:
             "last_error": s.get("last_error") or "",
         }
 
+    # ---- 共享线程（电脑 ↔ 手机同步消息/进度）
+    def push_thread(self, role, text, meta="", source="pc"):
+        if not (self.cfg.get("secret") and self.cfg.get("pc_id")):
+            return None
+        try:
+            r = requests.post(self._relay() + "/api/cloud/pc/thread", headers=self._headers(),
+                              json={"role": role, "text": str(text or "")[:10000],
+                                    "meta": str(meta or "")[:300], "source": source}, timeout=10)
+            if r.status_code == 200:
+                return (r.json() or {}).get("id")
+        except Exception as e:
+            log("push_thread fail: %s" % str(e)[:80])
+        return None
+
+    def fetch_thread(self, after=0, limit=60):
+        if not self.cfg.get("secret"):
+            return {"ok": False, "entries": [], "last": after}
+        try:
+            r = requests.get(self._relay() + "/api/cloud/thread?after=%d&limit=%d" % (int(after), int(limit)),
+                             headers=self._headers(), timeout=10)
+            if r.status_code == 200:
+                return r.json()
+        except Exception as e:
+            log("fetch_thread fail: %s" % str(e)[:80])
+        return {"ok": False, "entries": [], "last": after}
+
     def _ensure_registered(self):
         # 串行化：HTTP 线程和轮询线程都可能同时调用，之前会注册出两台电脑、配对码对不上
         with self._reg_lock:
