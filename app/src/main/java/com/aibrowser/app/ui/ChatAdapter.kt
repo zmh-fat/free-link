@@ -32,6 +32,8 @@ private const val TYPE_FILES = 4
     }
 
     private val items: List<ChatItem> get() = ChatController.items
+    /** 只给「第一次出现」的条目做入场动画；流式/重绑定不再重置位移，避免回答框上下跳。 */
+    private val seenKeys = HashSet<String>()
 
     private val blinkHandler = Handler(Looper.getMainLooper())
     private var blinkOn = true
@@ -58,6 +60,7 @@ private const val TYPE_FILES = 4
         val author: TextView = v.findViewById(R.id.txtAuthor)
         val time: TextView = v.findViewById(R.id.txtTime)
         val text: TextView = v.findViewById(R.id.txtAi)
+        val images: android.widget.LinearLayout = v.findViewById(R.id.aiImages)
         val artifacts: android.widget.LinearLayout = v.findViewById(R.id.artifactRow)
         val meta: TextView = v.findViewById(R.id.txtMeta)
         val actionRow: android.widget.LinearLayout = v.findViewById(R.id.actionRow)
@@ -108,13 +111,18 @@ private const val TYPE_FILES = 4
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val item = items.getOrNull(position) ?: return
         val ctx = holder.itemView.context
-        // Ocean 3.0：气泡弹簧入场（轻微上浮 + 淡入）
-        val d = ctx.resources.displayMetrics.density
+        // Ocean 3.0：仅新条目做一次轻微上浮淡入；更新/流式重绑定保持原位，避免回答框上下跳动
         holder.itemView.animate().cancel()
-        holder.itemView.alpha = 0f
-        holder.itemView.translationY = 14f * d
-        holder.itemView.animate().alpha(1f).translationY(0f).setDuration(360)
-            .setInterpolator(android.view.animation.DecelerateInterpolator(2.0f)).start()
+        if (seenKeys.add(item.key)) {
+            val d = ctx.resources.displayMetrics.density
+            holder.itemView.alpha = 0f
+            holder.itemView.translationY = 10f * d
+            holder.itemView.animate().alpha(1f).translationY(0f).setDuration(280)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(2.2f)).start()
+        } else {
+            holder.itemView.alpha = 1f
+            holder.itemView.translationY = 0f
+        }
         try {
 
         when (holder) {
@@ -213,6 +221,8 @@ private const val TYPE_FILES = 4
                     holder.meta.visibility = View.GONE
                     holder.actionRow.visibility = View.GONE
                     holder.artifacts.visibility = View.GONE
+                    holder.images.removeAllViews()
+                    holder.images.visibility = View.GONE
                     return
                 }
 
@@ -297,6 +307,31 @@ private const val TYPE_FILES = 4
                             }
                         }
                         holder.artifacts.addView(chip)
+                    }
+                }
+
+                // 云端返回的截图/多张图片：直接在主页面气泡里展示，点击全屏
+                holder.images.removeAllViews()
+                if (m.images.isEmpty()) {
+                    holder.images.visibility = View.GONE
+                } else {
+                    holder.images.visibility = View.VISIBLE
+                    val iw = ctx.dp(252)
+                    m.images.forEach { url ->
+                        val iv = ImageView(ctx).apply {
+                            adjustViewBounds = true
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            maxHeight = ctx.dp(420)
+                            background = ContextCompat.getDrawable(ctx, R.drawable.bg_ocean_glass)
+                            clipToOutline = true
+                            contentDescription = "云端截图"
+                            layoutParams = android.widget.LinearLayout.LayoutParams(
+                                iw, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { bottomMargin = ctx.dp(7) }
+                            setOnClickListener { CloudImageLoader.preview(ctx, url) }
+                        }
+                        holder.images.addView(iv)
+                        CloudImageLoader.load(url, iv)
                     }
                 }
             }
@@ -398,6 +433,11 @@ private const val TYPE_FILES = 4
 
     override fun onItemChanged(index: Int) {
         if (index in 0 until itemCount) notifyItemChanged(index) else notifyDataSetChanged()
+        syncBlink()
+    }
+
+    override fun onItemRemoved(index: Int) {
+        if (index in 0..itemCount) notifyItemRemoved(index) else notifyDataSetChanged()
         syncBlink()
     }
 

@@ -849,7 +849,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         })
         manageRow.setOnClickListener {
             runCatching { sheet.dismiss() }
-            openCloudPc()
+            openCloudPcPairing()
         }
         box.addView(manageRow)
 
@@ -970,7 +970,23 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     fun openCloud() = startActivity(Intent(this, CloudActivity::class.java))
 
-    fun openCloudPc() = startActivity(Intent(this, CloudPcActivity::class.java))
+    /** 云端模式全部统一到主页面：直接在首页对话里指挥家里的电脑（含截图/多轮/多命令）。 */
+    fun openCloudHome() {
+        switchTab(0)
+        runCatching { CloudModeStore.set(this, true) }
+        cachedTools = null
+        startPage.refreshMode()
+        syncCapsuleOverlay()
+        if (!OceanAccount.loggedIn(this)) {
+            toast("先登录 Ocean 账号（设置 → 账号与登录）")
+        }
+        startPage.focusInput()
+    }
+
+    /** 仅配对/管理电脑时进入的独立页（输入 6 位配对码、查看在线状态）。 */
+    fun openCloudPcPairing() = startActivity(Intent(this, CloudPcActivity::class.java))
+
+    fun openCloudPc() = openCloudHome()
 
     fun openFiles() = startActivity(Intent(this, FilesActivity::class.java))
 

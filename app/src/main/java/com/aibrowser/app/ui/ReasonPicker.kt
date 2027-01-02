@@ -38,7 +38,7 @@ class ReasonPicker @JvmOverloads constructor(
     private var animator: ValueAnimator? = null
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x1F000000
+        color = 0x26FFFFFF
     }
     private val highPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -92,7 +92,7 @@ class ReasonPicker @JvmOverloads constructor(
         labels.forEachIndexed { i, s ->
             val cx = seg * i + seg / 2f
             val near = kotlin.math.abs(visualPos - i) < 0.5f
-            textPaint.color = if (near) 0xFFFFFFFF.toInt() else 0x99000000.toInt()
+            textPaint.color = if (near) 0xFFFFFFFF.toInt() else 0xCCD7E6FF.toInt()
             canvas.drawText(s, cx, cy, textPaint)
         }
     }

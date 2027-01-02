@@ -1,7 +1,7 @@
 # Ocean 手机端 App · 转接文档
 
-> 更新：2027-01-01 22:00 · 当前版本 **26.0.7.0**（版本码 26000700，tag `v26.0.7.0`）；电脑端 **Ocean 2.2.0**
-> 26.0.7.0：**Ocean Glass 3.0 UI 重构**（动态极光、能量球、液态玻璃、弹簧动效、默认深色）；**Blue 闲聊接千问 Qwen3.8-Flash-Next**；**长思考激励**（默认深度推理、奖励选优、奖励显示）；Cadence 3.0 Thinking / Thinking-Fast Blue。
+> 更新：2027-01-02 10:00 · 当前版本 **26.0.7.1**（版本码 26000701）；电脑端 **Ocean 2.2.0**
+> 26.0.7.1：主页去掉能量球；云端全部收进主页面（截图直接显示在对话里、可点开全屏、多轮/多命令排队、共享线程带图）；修复回答框上下跳动；替换云端口令气泡误报。
 
 ---
 
@@ -417,3 +417,13 @@ C:\Users\Administrator\Desktop\Homer-排查清单.md
 - Blue：`ocean-cadence-3.0-thinking-fast` 闲聊接 **Qwen3.8-Flash-Next**（3.6–5.1s），手机隧道 8082 兜底；编程走 3.0 Thinking 快通道（13.4s 实测）。
 - 长思考：`ReasoningPref` 默认深度；3.0/Blue/云端/PC/App 角色卡加长思考激励；编码 reward 选优；云端/PC 最多 6 步并显示「长思考奖励 +N」；云端 `_brain` 修复为 Qwen3.8-Flash-Next/27B。
 - 产物：App 26.0.7.0（P50 Pro 已装；双 APK 已上传）；截图 `Ocean 项目/UI重构-26.0.7.0/`；记录 `Ocean 项目/Ocean Glass-UI重构与长思考激励-记录.md`。
+
+---
+
+## Ocean Glass 3.0.1（26.0.7.1，2027-01-02）
+- 主页：移除蓝色能量球（OceanOrbView 已删）；快捷提问接云端（看看屏幕/截个屏/桌面文件/打开微信），本地模式仍为写代码/整理桌面/长思考。
+- 云端合并进主页面：`openCloudPc()` 改为回主页面开云端模式，仅配对/管理用 `openCloudPcPairing()` 进原 CloudPcActivity；云端截图 `images` 直接在聊天气泡内展示（CloudImageLoader，内存缓存 + 点击全屏）；`cloud_api` 线程 meta 带 `imgs=`，`syncThreadEntries` 解析后带图并入主页面；多轮/多命令排队沿用 `cloudQueue`。
+- 修复回答框上下跳动：ChatAdapter 只对新 key 做一次入场动画，流式/重绑定不再重置 translationY；`dropThinking` / 空气泡改为 `notifyItemRemoved` 局部刷新；`scrollToBottom` 改瞬时；`onItemRemoved` 观察者补齐。
+- 视觉：推理分段控件深色对比度修正（「深度」可见）；云端思考文案改「正在连家里的电脑 / 仍在处理（权限确认/截图）」，不再误报直连问题。
+- 构建 26.0.7.1（26000701）；P50 Pro 已装；双 APK 已上传；`version.json`/`touchfish.json` 已更新。
+- 已知：FreeAI 视觉模型今晚大面积 500（`qwen/qwen3-vl-plus:free` 不可用），「看看屏幕」的视觉描述会走“截图已返回/稍后再试”，视觉额度恢复后自动恢复；截图本身仍会显示在主页面。

@@ -199,13 +199,14 @@ class StartPage(
                 com.aibrowser.app.data.ChatFlags.suffix(host)
         input.hideModeChip()
         b.startInput.inputField.hint = if (cloudOn) "让 Ocean 云端做点什么…" else defaultHint
+        bindQuickActions(cloudOn)
         b.modelText.text = if (cloudOn) {
             val pc = cloudPcs.firstOrNull { it.online } ?: cloudPcs.firstOrNull()
             when {
                 !OceanAccount.loggedIn(host) -> "未登录"
-                pc == null -> "Ocean 云端"
-                pc.online -> "Ocean 云端 · " + pc.name
-                else -> "Ocean 云端 · 离线"
+                pc == null -> "云端"
+                pc.online -> pc.name
+                else -> pc.name + " · 离线"
             }
         } else when {
             ap == null -> "未配置"
@@ -228,7 +229,9 @@ class StartPage(
     private fun dp(v: Int): Int = (v * host.resources.displayMetrics.density + 0.5f).toInt()
 
     private fun setupCloudBanner() {
-        b.cloudBanner.setOnClickListener { host.openCloudPc() }
+        b.cloudBanner.setOnClickListener {
+            if (cloudPcs.any { it.online }) host.openCloudHome() else host.openCloudPcPairing()
+        }
         b.heroScroll.setOnScrollChangeListener { _, _, scrollY, _, _ ->
             if (scrollY > 6) hideCloudBanner() else showCloudBanner()
         }
@@ -293,8 +296,10 @@ class StartPage(
                 val res: PcsResult = withContext(Dispatchers.IO) { CloudPc.pcs(host) }
                 cloudLoaded = true
                 if (res.ok) {
+                    val changed = cloudPcs != res.pcs
                     cloudPcs = res.pcs
                     cloudError = ""
+                    if (changed && CloudModeStore.enabled(host)) refreshMode()
                 } else {
                     cloudError = res.error
                     if (res.error.contains("登录")) cloudPcs = emptyList()
@@ -416,7 +421,8 @@ class StartPage(
     private fun scrollToBottom() {
         if (chatAdapter.itemCount == 0) return
         b.messageList.post {
-            runCatching { b.messageList.smoothScrollToPosition(chatAdapter.itemCount - 1) }
+            // 瞬时贴底，避免 smoothScroll 与新气泡高度变化互相打断造成上下跳
+            runCatching { b.messageList.scrollToPosition(chatAdapter.itemCount - 1) }
         }
     }
 
@@ -455,6 +461,10 @@ class StartPage(
         if (index >= chatAdapter.itemCount - 1) followBottom()
     }
 
+    override fun onItemRemoved(index: Int) {
+        if (b.messageList.visibility != View.VISIBLE) syncState()
+    }
+
     override fun onBusyChanged(busy: Boolean) = Unit
     override fun onStatusChanged(text: String) = Unit
     override fun onTaskChanged(state: TaskState) = Unit
@@ -483,12 +493,6 @@ class StartPage(
 
     // ------------------------------------------------------------------ Ocean 3.0 光影与动效
     private fun setupHeroMotion() {
-        val orb = b.heroOrb
-        orb.alpha = 0f
-        orb.scaleX = 0.72f
-        orb.scaleY = 0.72f
-        orb.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(900)
-            .setInterpolator(android.view.animation.OvershootInterpolator(1.05f)).start()
         OceanMotion.reveal(b.txtHeroTag, 120, 14f, 0.92f, 520)
         OceanMotion.reveal(b.txtGreeting, 190, 18f)
         OceanMotion.reveal(b.txtHeroSub, 300, 14f)
@@ -501,10 +505,31 @@ class StartPage(
         OceanMotion.press(b.btnUsage)
         OceanMotion.press(b.quick1); OceanMotion.press(b.quick2)
         OceanMotion.press(b.quick3); OceanMotion.press(b.quick4)
-        b.quick1.setOnClickListener { quickAsk("帮我看看电脑屏幕，告诉我现在是什么界面。") }
-        b.quick2.setOnClickListener { quickAsk("写一个 Python 函数：列表去重并保持原顺序。给出完整可运行代码。") }
-        b.quick3.setOnClickListener { quickAsk("帮我把桌面整理一下：按文件类型分类，先告诉我你打算怎么做。") }
-        b.quick4.setOnClickListener { quickAsk("用长思考方式回答：怎样把一件复杂的事真正做好？请分步骤、给可执行的检查清单。") }
+        bindQuickActions(CloudModeStore.enabled(host))
+    }
+
+    /** 主页面快捷提问：云端模式=直接指挥电脑；本地模式=通用能力 + 长思考。 */
+    private fun bindQuickActions(cloud: Boolean) {
+        val items: List<Pair<String, String>> = if (cloud) listOf(
+            "看看屏幕" to "看看我电脑屏幕上是什么",
+            "截个屏" to "截个屏",
+            "桌面文件" to "看看我电脑桌面上有什么文件",
+            "打开微信" to "在电脑上打开微信"
+        ) else listOf(
+            "看看屏幕" to "帮我看看电脑屏幕，告诉我现在是什么界面。",
+            "写段代码" to "写一个 Python 函数：列表去重并保持原顺序。给出完整可运行代码。",
+            "整理桌面" to "帮我把桌面整理一下：按文件类型分类，先告诉我你打算怎么做。",
+            "长思考" to "用长思考方式回答：怎样把一件复杂的事真正做好？请分步骤、给可执行的检查清单。"
+        )
+        val views = listOf(b.quick1, b.quick2, b.quick3, b.quick4)
+        views.forEachIndexed { i, v ->
+            val (label, prompt) = items[i]
+            v.text = label
+            v.setOnClickListener { quickAsk(prompt) }
+            val accent = (!cloud && i == 3)
+            v.setTextColor(androidx.core.content.ContextCompat.getColor(host, if (accent) R.color.brand_secondary else R.color.chip_selected_text))
+            v.setTypeface(null, if (accent) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        }
     }
 
     private fun quickAsk(text: String) {

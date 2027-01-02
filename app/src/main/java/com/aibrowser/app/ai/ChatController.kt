@@ -40,7 +40,9 @@ sealed class ChatItem {
         /** 品牌 key，用来画对应图标 */
         var brand: String = "",
         /** 气泡右下角的时间 */
-        val time: String = nowTime()
+        val time: String = nowTime(),
+        /** 云端返回的截图/图片（主页面直接展示） */
+        val images: List<String> = emptyList()
     ) : ChatItem()
 
     /** 本轮生成/修改的文件清单 */
@@ -84,6 +86,7 @@ interface ChatObserver {
     fun onItemsReset()
     fun onItemInserted(index: Int)
     fun onItemChanged(index: Int)
+    fun onItemRemoved(index: Int) {}
     fun onBusyChanged(busy: Boolean)
     fun onStatusChanged(text: String)
 
@@ -159,6 +162,10 @@ object ChatController {
 
     private fun notifyChange(index: Int) {
         observers.forEach { it.onItemChanged(index) }
+    }
+
+    private fun notifyRemove(index: Int) {
+        observers.forEach { it.onItemRemoved(index) }
     }
 
     private fun notifyBusy(b: Boolean) {
@@ -520,10 +527,7 @@ object ChatController {
                 if (r.threadIds.isNotEmpty()) markThreadSynced(r.threadIds)
                 dropThinking()
                 if (r.ok) {
-                    var body = r.reply.ifBlank { "好了。" }
-                    if (r.cards.isNotEmpty()) {
-                        body += "\n\n📷 截图已保存：\n" + r.cards.joinToString("\n")
-                    }
+                    val body = r.reply.ifBlank { if (r.cards.isNotEmpty()) "截图已返回，见下图。" else "好了。" }
                     val meta = buildString {
                         append("Ocean 云端")
                         if (r.pcName.isNotBlank()) append(" · ").append(r.pcName)
@@ -531,10 +535,11 @@ object ChatController {
                     }
                     addItem(
                         ChatItem.Assistant(
-                            nextKey(), body, streaming = false, meta = meta, brand = "ocean"
+                            nextKey(), body, streaming = false, meta = meta, brand = "ocean",
+                            images = r.cards
                         )
                     )
-                    apiMessages.add(ApiMessage(role = "assistant", content = r.reply.ifBlank { "好了。" }))
+                    apiMessages.add(ApiMessage(role = "assistant", content = body))
                     lastTurnAnswerChars = body.length
                     persist()
                 } else {
@@ -580,7 +585,20 @@ object ChatController {
         syncPrefs.edit().putStringSet("ids", syncedThreadIds).apply()
     }
 
-    /** 把电脑上/其它端发的消息并入当前对话，返回新增条数。 */
+    private fun parseThreadMeta(raw: String): Pair<List<String>, String> {
+        val imgs = ArrayList<String>()
+        val m = Regex("imgs=([^\\s·]+)").find(raw)
+        if (m != null) {
+            for (u in m.groupValues[1].split(",")) {
+                val t = u.trim()
+                if (t.isNotEmpty()) imgs.add(if (t.startsWith("/")) com.aibrowser.app.cloud.CloudPc.BASE + t else t)
+            }
+        }
+        val clean = raw.replace(Regex("\\s*·?\\s*imgs=\\S+"), "").trim().trim('·', ' ').trim()
+        return imgs to clean
+    }
+
+    /** 把电脑上/其它端发的消息并入当前对话（含截图，多轮/多次发送都落在主页面），返回新增条数。 */
     fun syncThreadEntries(entries: List<com.aibrowser.app.cloud.CloudThreadEntry>): Int {
         if (entries.isEmpty()) return 0
         var added = 0
@@ -595,13 +613,15 @@ object ChatController {
                 apiMessages.add(ApiMessage(role = "user", content = e.text))
                 added++
             } else if (e.role == "assistant") {
-                if (e.text.isBlank()) continue
+                val (imgs, cleanMeta) = parseThreadMeta(e.meta)
+                if (e.text.isBlank() && imgs.isEmpty()) continue
                 val meta = buildString {
                     append(if (e.source == "pc") "电脑" else if (e.source == "phone") "手机" else "云端")
-                    if (e.meta.isNotBlank()) append(" · ").append(e.meta)
+                    if (cleanMeta.isNotBlank()) append(" · ").append(cleanMeta)
                 }
-                addItem(ChatItem.Assistant(nextKey(), e.text, streaming = false, meta = meta, brand = "ocean"))
-                apiMessages.add(ApiMessage(role = "assistant", content = e.text))
+                val txt = e.text.ifBlank { "截图已返回，见下图。" }
+                addItem(ChatItem.Assistant(nextKey(), txt, streaming = false, meta = meta, brand = "ocean", images = imgs))
+                apiMessages.add(ApiMessage(role = "assistant", content = txt))
                 added++
             }
         }
@@ -938,7 +958,7 @@ object ChatController {
                         if (item.text.isBlank()) {
                             // 没有任何文字（纯工具调用轮），移除空气泡
                             _items.removeAt(i)
-                            notifyReset()
+                            notifyRemove(i)
                         } else {
                             notifyChange(i)
                         }
@@ -1128,7 +1148,11 @@ object ChatController {
                 val item = _items.getOrNull(i) as? ChatItem.Assistant ?: break
                 if (!item.thinking) break
                 val who = if (currentAuthor.isBlank()) "AI" else currentAuthor
-                item.text = if (secs >= 20) {
+                val cloudTurn = runCatching { com.aibrowser.app.data.CloudModeStore.enabled(com.aibrowser.app.App.ctx) }.getOrDefault(false)
+                item.text = if (cloudTurn) {
+                    if (secs >= 20) "$who 仍在处理（${secs}s）· 电脑操作/截图/权限确认中，请稍候"
+                    else "$who 正在连家里的电脑 · ${secs}s"
+                } else if (secs >= 20) {
                     "$who 仍在等待（${secs}s）· 该接口可能无法直连，建议换中转或换模型"
                 } else {
                     "$who 思考 $secs 秒"
@@ -1144,7 +1168,7 @@ object ChatController {
         val i = currentIndexOf(key)
         if (i >= 0) {
             _items.removeAt(i)
-            notifyReset()
+            notifyRemove(i)
         }
     }
 

@@ -13,7 +13,7 @@ object ReasoningPref {
 
     private const val PREF = "reasoning"
     private const val KEY = "level"
-    private const val KEY_DEEP_MIGRATED = "default_deep_30"
+    private const val KEY_DEEP_MIGRATED = "default_deep_31"
 
     /** 3.0 起默认「深度」：鼓励 AI 长思考；首次启动迁移一次。 */
     fun level(ctx: Context): Int {
