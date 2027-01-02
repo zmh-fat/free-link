@@ -143,6 +143,19 @@
                 android:text="液态玻璃\n效果预览"
                 android:textSize="14sp"
                 app:cornerRadius="24dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/toolJoyAi"
+                style="@style/OceanTonal"
+                android:layout_width="0dp"
+                android:layout_height="112dp"
+                android:layout_columnWeight="1"
+                android:layout_margin="6dp"
+                android:gravity="start|center_vertical"
+                android:paddingStart="18dp"
+                android:text="实时交互\nJoyAI · 看屏主动说话"
+                android:textSize="14sp"
+                app:cornerRadius="24dp" />
         </GridLayout>
     </LinearLayout>
 </ScrollView>

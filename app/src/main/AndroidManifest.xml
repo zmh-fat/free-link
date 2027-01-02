@@ -209,6 +209,12 @@
             android:label="我的文件" />
 
         <activity
+            android:name=".ui.JoyAiActivity"
+            android:exported="false"
+            android:label="实时交互"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.CloudPcActivity"
             android:exported="false"
             android:label="Ocean 云端"

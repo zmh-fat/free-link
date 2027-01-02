@@ -25,6 +25,8 @@ try:
 except Exception:  # pragma: no cover
     requests = None
 
+from pc_input import INPUT_EXECUTORS
+
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(APP_DIR, "data")
 CFG_FILE = os.path.join(DATA_DIR, "cloud.json")
@@ -301,6 +303,9 @@ EXECUTORS = {
     "read_image": ex_read_image,
     "system_info": ex_system_info,
 }
+# 电脑「鼠标/键盘」computer-use 工具（点击/双击/右键/拖动/滚动/输入/组合键/等待/状态）
+EXECUTORS.update(INPUT_EXECUTORS)
+RETRY_ONCE = {"mouse_move", "mouse_click", "mouse_drag", "mouse_scroll", "key_type", "key_press", "pc_state"}
 
 
 # ------------------------------------------------------------------ 连接器
@@ -522,7 +527,19 @@ class CloudLink:
             fn = EXECUTORS.get(kind)
             if not fn:
                 raise RuntimeError("未知指令：%s" % kind)
-            out = fn(args)
+            attempts = 2 if kind in RETRY_ONCE else 1
+            last_err = None
+            for attempt in range(attempts):
+                try:
+                    out = fn(args)
+                    last_err = None
+                    break
+                except Exception as e:
+                    last_err = e
+                    if attempt + 1 < attempts:
+                        time.sleep(0.28)
+            if last_err is not None:
+                raise last_err
             if isinstance(out, dict):
                 result = str(out.get("text") or "")
                 image_b64 = out.get("image_b64") or ""

@@ -1,7 +1,7 @@
 # Ocean 手机端 App · 转接文档
 
-> 更新：2027-01-02 10:00 · 当前版本 **26.0.7.1**（版本码 26000701）；电脑端 **Ocean 2.2.0**
-> 26.0.7.1：主页去掉能量球；云端全部收进主页面（截图直接显示在对话里、可点开全屏、多轮/多命令排队、共享线程带图）；修复回答框上下跳动；替换云端口令气泡误报。
+> 更新：2027-01-02 15:10 · 当前版本 **26.0.8.0**（版本码 26000800，tag `v26.0.8.0`）；电脑端 **Ocean 2.2.0**
+> 26.0.8.0：JoyAI-VL-Interaction 实时交互页（截屏/选图、会话、主动说话/保持沉默/委托）；委托→电脑 Agent；电脑鼠标键盘 Computer Use（点击/双击/右键/拖动/滚动/输入/组合键，手机审批+重试+画面变化验证）；需在 App 填 JD Cloud sk- Key。
 
 ---
 
@@ -427,3 +427,12 @@ C:\Users\Administrator\Desktop\Homer-排查清单.md
 - 视觉：推理分段控件深色对比度修正（「深度」可见）；云端思考文案改「正在连家里的电脑 / 仍在处理（权限确认/截图）」，不再误报直连问题。
 - 构建 26.0.7.1（26000701）；P50 Pro 已装；双 APK 已上传；`version.json`/`touchfish.json` 已更新。
 - 已知：FreeAI 视觉模型今晚大面积 500（`qwen/qwen3-vl-plus:free` 不可用），「看看屏幕」的视觉描述会走“截图已返回/稍后再试”，视觉额度恢复后自动恢复；截图本身仍会显示在主页面。
+
+---
+
+## JoyAI 实时交互 + 电脑操作（26.0.8.0，2027-01-02）
+- `joyai_client.py` + `api.py` `/api/joyai/{status,config,reset,frame}`：JD Cloud JoyRouter（JoyAI-VL-Interaction）客户端；session；speak/silence/delegate 解析；delegate → cloud Agent；Key 存 `joyai_secrets.json`（App 内配置）；视觉兜底 `cloud_api._vision → JoyAI`。
+- App `JoyAiActivity`：截屏（无障碍）/选图、主动说话/保持沉默/委托电脑、自动监听、交互记录卡、审批弹窗、Key 配置、会话复位；入口工具/抽屉。
+- 电脑：`desktop/pc_input.py` + `cloud_link.py` 注册 `pc_state/mouse_move/mouse_click/mouse_drag/mouse_scroll/key_type/key_press/wait`；云端 Agent 6→10 步 + 电脑操作工作流；每动作手机审批（pc_state/wait 免）；失败重试一次；返回前台窗口与画面变化。
+- 验证：本机 Notepad 点击/中文输入/Enter；云端 `mouse_move(500,520)` 审批后成功；JoyAiActivity 内审批弹窗允许后截图成功；JoyAI mock 验证 speak/silence/delegate/reset；**mock 已移除**，生产等 Key。
+- 待办：用户提供 `sk-` Key、SkyDive 链接/截图、手机开启无障碍；详见 `Ocean 项目/JoyAI实时交互-与电脑操作-记录.md`。

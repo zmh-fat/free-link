@@ -970,6 +970,8 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
 
     fun openCloud() = startActivity(Intent(this, CloudActivity::class.java))
 
+    fun openJoyAi() = startActivity(Intent(this, JoyAiActivity::class.java))
+
     /** 云端模式全部统一到主页面：直接在首页对话里指挥家里的电脑（含截图/多轮/多命令）。 */
     fun openCloudHome() {
         switchTab(0)
@@ -1576,6 +1578,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
         click(com.aibrowser.app.R.id.toolDesktop) { openDesktopWorkbench() }
         click(com.aibrowser.app.R.id.toolAccess) { openAccessibilitySettings() }
         click(com.aibrowser.app.R.id.toolGlass) { openGlassPreview() }
+        click(com.aibrowser.app.R.id.toolJoyAi) { openJoyAi() }
         // 设置页
         click(com.aibrowser.app.R.id.setAuth) { startActivity(android.content.Intent(this, AuthActivity::class.java)) }
         click(com.aibrowser.app.R.id.setAppearance) { openSettings() }
@@ -1593,7 +1596,7 @@ class MainActivity : BaseActivity(), ToolHost, ChatObserver {
             com.aibrowser.app.R.id.setAuth, com.aibrowser.app.R.id.setAiProfiles,
             com.aibrowser.app.R.id.setSwitchProfile, com.aibrowser.app.R.id.setMode,
             com.aibrowser.app.R.id.setPermissions, com.aibrowser.app.R.id.setAppearance,
-            com.aibrowser.app.R.id.setAdvanced
+            com.aibrowser.app.R.id.setAdvanced, com.aibrowser.app.R.id.toolJoyAi
         ).forEach { id -> OceanMotion.press(findViewById(id), 0.965f) }
     }
 

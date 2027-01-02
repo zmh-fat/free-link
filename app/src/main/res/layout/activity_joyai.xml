@@ -1,0 +1,343 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface">
+
+    <com.aibrowser.app.ui.AuroraBackdropView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingTop="26dp">
+
+        <!-- 顶栏 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp">
+
+            <ImageButton
+                android:id="@+id/btnBack"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_ocean_icon_btn"
+                android:contentDescription="返回"
+                android:padding="11dp"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@color/on_surface" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="实时交互"
+                    android:textColor="@color/on_surface"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:text="JOYAI-VL-INTERACTION · 看屏主动说话 / 沉默 / 委托"
+                    android:textColor="@color/brand_secondary"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.05" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnConfig"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_ocean_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="配置 Key"
+                android:textColor="@color/chip_selected_text"
+                android:textSize="11.5sp" />
+
+            <TextView
+                android:id="@+id/btnReset"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_ocean_chip"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="复位会话"
+                android:textColor="@color/chip_selected_text"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/txtSession"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="18dp"
+            android:layout_marginTop="6dp"
+            android:text="会话：—"
+            android:textColor="@color/on_surface_variant"
+            android:textSize="10.5sp" />
+
+        <TextView
+            android:id="@+id/txtKeyBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="14dp"
+            android:background="@drawable/bg_ocean_banner"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingStart="14dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="9dp"
+            android:text="未配置 JoyAI Key · 点这里填入 JD Cloud 的 sk- Key"
+            android:textColor="@color/tool_card_text"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <!-- 预览（固定高度，按钮永远可见） -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="206dp"
+            android:layout_marginStart="14dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="14dp"
+            android:background="@drawable/bg_ocean_glass"
+            android:clipToOutline="true">
+
+            <ImageView
+                android:id="@+id/imgPreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="当前画面"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/txtPreviewHint"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:padding="18dp"
+                android:text="点「截屏」抓取手机当前画面，或「选图」上传一张截图\nJoyAI 会看画面，自己决定主动说话 / 保持沉默 / 委托电脑"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="12sp"
+                android:lineSpacingExtra="5dp" />
+
+            <TextView
+                android:id="@+id/txtState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_ocean_chip"
+                android:paddingStart="10dp"
+                android:paddingTop="5dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="5dp"
+                android:text="就绪"
+                android:textColor="@color/chip_selected_text"
+                android:textSize="10.5sp" />
+        </FrameLayout>
+
+        <!-- 三动作 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="14dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSpeak"
+                style="@style/OceanTonal"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:backgroundTint="#3D4D8DFF"
+                android:text="主动说话"
+                android:textColor="@color/on_surface"
+                android:textSize="13sp"
+                app:cornerRadius="24dp"
+                app:icon="@drawable/ic_ai"
+                app:iconSize="16dp"
+                app:iconTint="@color/brand_secondary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSilence"
+                style="@style/OceanTonal"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:text="保持沉默"
+                android:textColor="@color/on_surface"
+                android:textSize="13sp"
+                app:cornerRadius="24dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDelegate"
+                style="@style/OceanTonal"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:text="委托电脑"
+                android:textColor="@color/tool_card_text"
+                android:textSize="13sp"
+                app:cornerRadius="24dp" />
+        </LinearLayout>
+
+        <!-- 辅助动作 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginEnd="14dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCapture"
+                style="@style/OceanTonal"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_weight="1"
+                android:text="截屏"
+                android:textSize="12.5sp"
+                app:cornerRadius="21dp"
+                app:icon="@drawable/ic_screenshot"
+                app:iconSize="15dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGallery"
+                style="@style/OceanTonal"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:text="选图"
+                android:textSize="12.5sp"
+                app:cornerRadius="21dp"
+                app:icon="@drawable/ic_photo"
+                app:iconSize="15dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAuto"
+                style="@style/OceanTonal"
+                android:layout_width="0dp"
+                android:layout_height="42dp"
+                android:layout_marginStart="7dp"
+                android:layout_weight="1"
+                android:text="自动监听：关"
+                android:textSize="12.5sp"
+                app:cornerRadius="21dp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="18dp"
+            android:layout_marginTop="10dp"
+            android:text="交互记录"
+            android:textColor="@color/on_surface_variant"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <!-- 仅记录区滚动，按钮/预览固定 -->
+        <ScrollView
+            android:id="@+id/scroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never"
+            android:paddingStart="14dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="14dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/resultList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="6dp" />
+        </ScrollView>
+
+        <!-- 底部输入（可选提问/委托内容） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_ocean_input"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="5dp"
+            android:paddingBottom="4dp">
+
+            <EditText
+                android:id="@+id/edPrompt"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="可选：问 JoyAI / 委托任务，如「帮我看看这个页面该怎么点」"
+                android:imeOptions="actionSend|flagNoEnterAction"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLines="3"
+                android:minHeight="44dp"
+                android:paddingStart="4dp"
+                android:paddingTop="9dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="9dp"
+                android:textColor="@color/on_surface"
+                android:textColorHint="@color/on_surface_variant"
+                android:textSize="13.5sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSend"
+                style="@style/OceanTonal"
+                android:layout_width="46dp"
+                android:layout_height="42dp"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                android:text="问"
+                android:textSize="13sp"
+                app:cornerRadius="21dp"
+                app:icon="@drawable/ic_ai"
+                app:iconSize="16dp"
+                app:iconGravity="textStart" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
